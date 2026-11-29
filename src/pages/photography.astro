@@ -175,12 +175,14 @@ const photos = photosData;
   <script>
     document.addEventListener('DOMContentLoaded', function() {
       const lightbox = document.getElementById('lightbox');
-      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
       const lightboxTitle = document.getElementById('lightbox-title');
       const closeBtn = document.getElementById('lightbox-close');
       const triggers = document.querySelectorAll('#photo-grid button');
 
-      function openLightbox(src, title, alt) {
+      if (!lightbox || !lightboxImg || !lightboxTitle || !closeBtn) return;
+
+      function openLightbox(src: string, title: string, alt: string) {
         lightboxImg.src = src;
         lightboxImg.alt = alt || title;
         lightboxTitle.textContent = title;
@@ -197,9 +199,14 @@ const photos = photosData;
         lightboxImg.src = '';
       }
 
-      triggers.forEach(btn => {
+      triggers.forEach((btn) => {
         btn.addEventListener('click', () => {
-          openLightbox(btn.dataset.src, btn.dataset.title, btn.dataset.alt);
+          const el = btn as HTMLButtonElement;
+          openLightbox(
+            el.dataset.src || '',
+            el.dataset.title || '',
+            el.dataset.alt || ''
+          );
         });
       });
 
