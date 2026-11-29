@@ -88,13 +88,12 @@ const photos = photosData;
               src={photo.src}
               alt={photo.alt}
               width={1200}
-              height={800}
-              widths={[400, 800, 1200]}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              height={1200}
+              layout="constrained"
               class="w-full h-auto rounded-lg shadow-lg transition-transform duration-300 group-hover:scale-[1.02] group-hover:shadow-2xl"
               loading={index < 6 ? "eager" : "lazy"}
               format="webp"
-              quality={80}
+              quality={85}
             />
           </button>
           <figcaption class="mt-2 text-sm font-medium text-honey-crusted-chicken">
