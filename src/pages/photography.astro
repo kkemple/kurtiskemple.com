@@ -174,13 +174,18 @@ const photos = photosData;
 
   <script>
     document.addEventListener('DOMContentLoaded', function() {
-      const lightbox = document.getElementById('lightbox');
-      const lightboxImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
-      const lightboxTitle = document.getElementById('lightbox-title');
-      const closeBtn = document.getElementById('lightbox-close');
+      const lightboxEl = document.getElementById('lightbox');
+      const lightboxImgEl = document.getElementById('lightbox-img');
+      const lightboxTitleEl = document.getElementById('lightbox-title');
+      const closeBtnEl = document.getElementById('lightbox-close');
       const triggers = document.querySelectorAll('#photo-grid button');
 
-      if (!lightbox || !lightboxImg || !lightboxTitle || !closeBtn) return;
+      if (!lightboxEl || !lightboxImgEl || !lightboxTitleEl || !closeBtnEl) return;
+
+      const lightbox = lightboxEl;
+      const lightboxImg = lightboxImgEl as HTMLImageElement;
+      const lightboxTitle = lightboxTitleEl;
+      const closeBtn = closeBtnEl;
 
       function openLightbox(src: string, title: string, alt: string) {
         lightboxImg.src = src;
