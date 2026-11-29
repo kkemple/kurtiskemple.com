@@ -72,29 +72,31 @@ const photos = photosData;
       </p>
     </div>
 
-    <!-- Masonry Grid Layout -->
-    <div class="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 space-y-4" id="photo-grid">
+    <!-- Consistent CSS Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="photo-grid">
       {photos.map((photo, index) => (
-        <figure class="break-inside-avoid mb-4 group">
+        <figure class="group">
           <button
             type="button"
-            class="w-full text-left focus:outline-none focus:ring-2 focus:ring-honey-crusted-chicken rounded-lg"
+            class="w-full text-left focus:outline-none focus:ring-2 focus:ring-honey-crusted-chicken rounded-lg overflow-hidden"
             aria-label={`View larger: ${photo.title}`}
             data-src={photo.src}
             data-title={photo.title}
             data-alt={photo.alt}
           >
-            <Image
-              src={photo.src}
-              alt={photo.alt}
-              width={1200}
-              height={1200}
-              layout="constrained"
-              class="w-full h-auto rounded-lg shadow-lg transition-transform duration-300 group-hover:scale-[1.02] group-hover:shadow-2xl"
-              loading={index < 6 ? "eager" : "lazy"}
-              format="webp"
-              quality={85}
-            />
+            <div class="aspect-square bg-gray-800 rounded-lg overflow-hidden">
+              <Image
+                src={photo.src}
+                alt={photo.alt}
+                width={800}
+                height={800}
+                layout="constrained"
+                class="w-full h-full object-cover"
+                loading={index < 8 ? "eager" : "lazy"}
+                format="webp"
+                quality={80}
+              />
+            </div>
           </button>
           <figcaption class="mt-2 text-sm font-medium text-honey-crusted-chicken">
             {photo.title}
@@ -133,39 +135,7 @@ const photos = photosData;
   </div>
 
   <style>
-    .columns-1 > div:first-child,
-    .columns-1 > figure:first-child {
-      margin-top: 0;
-    }
-
-    @media (max-width: 480px) {
-      .columns-1 {
-        column-count: 1;
-      }
-    }
-
-    @media (min-width: 640px) {
-      .columns-1 {
-        column-count: 2;
-      }
-    }
-
-    @media (min-width: 1024px) {
-      .columns-1 {
-        column-count: 3;
-      }
-    }
-
-    @media (min-width: 1280px) {
-      .columns-1 {
-        column-count: 4;
-      }
-    }
-
     @media (prefers-reduced-motion: reduce) {
-      .group-hover\:scale-\[1\.02\] {
-        transform: none !important;
-      }
       * {
         transition-duration: 0.01ms !important;
       }
