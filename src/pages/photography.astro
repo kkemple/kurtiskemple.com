@@ -108,22 +108,26 @@ const photos = photosData;
     <!-- Lightbox -->
     <div
       id="lightbox"
-      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 p-4"
+      class="fixed inset-0 z-50 hidden flex-col items-center justify-end bg-black/90 p-4 pb-8"
       role="dialog"
       aria-modal="true"
       aria-labelledby="lightbox-title"
     >
       <button
         id="lightbox-close"
-        class="absolute top-4 right-4 text-white text-3xl hover:text-honey-crusted-chicken focus:outline-none focus:ring-2 focus:ring-white"
+        class="absolute top-4 right-4 text-white text-3xl hover:text-honey-crusted-chicken focus:outline-none focus:ring-2 focus:ring-white z-10"
         aria-label="Close"
       >
         &times;
       </button>
-      <div class="max-w-5xl max-h-full flex flex-col items-center">
-        <img id="lightbox-img" class="max-w-full max-h-[80vh] object-contain rounded-lg" alt="" />
-        <p id="lightbox-title" class="mt-4 text-xl text-white text-center"></p>
+      <div class="w-full max-w-5xl flex-1 flex items-center justify-center min-h-0">
+        <img
+          id="lightbox-img"
+          class="max-w-full max-h-full object-contain rounded-lg opacity-0 transition-opacity duration-500"
+          alt=""
+        />
       </div>
+      <p id="lightbox-title" class="mt-4 text-xl text-white text-center flex-shrink-0"></p>
     </div>
 
     <!-- Back to Home -->
@@ -158,6 +162,8 @@ const photos = photosData;
       const closeBtn = closeBtnEl;
 
       function openLightbox(src: string, title: string, alt: string) {
+        lightboxImg.classList.remove('opacity-100');
+        lightboxImg.classList.add('opacity-0');
         lightboxImg.src = src;
         lightboxImg.alt = alt || title;
         lightboxTitle.textContent = title;
@@ -172,7 +178,14 @@ const photos = photosData;
         lightbox.classList.remove('flex');
         document.body.style.overflow = '';
         lightboxImg.src = '';
+        lightboxImg.classList.remove('opacity-100');
+        lightboxImg.classList.add('opacity-0');
       }
+
+      lightboxImg.addEventListener('load', () => {
+        lightboxImg.classList.remove('opacity-0');
+        lightboxImg.classList.add('opacity-100');
+      });
 
       triggers.forEach((btn) => {
         btn.addEventListener('click', () => {
