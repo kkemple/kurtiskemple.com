@@ -1,29 +1,34 @@
 ---
+import BaseHead from "../components/BaseHead.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Banner from "../components/Banner.astro";
+import SkipLink from "../components/SkipLink.astro";
 import { bio } from "../data/bio";
+import katexCss from "katex/dist/katex.min.css?url";
 import "../styles/global.css";
 
 interface Props {
   frontmatter: {
     description: string;
-    image: string;
+    image?: string;
     title: string;
     pubDate: string;
     hide?: boolean;
+    math?: boolean;
   };
 }
 
 const { frontmatter } = Astro.props;
-const siteUrl = Astro.site ?? Astro.url ?? new URL("https://kurtiskemple.com");
-const canonicalUrl = Astro.url?.href ?? siteUrl.href;
-const defaultOgImage = "/images/og/homepage.png";
+const siteUrl = Astro.site ?? new URL("https://kurtiskemple.com");
+const canonicalUrl = new URL(Astro.url.pathname, siteUrl).href;
 const ogImage = new URL(
-  frontmatter.image ?? defaultOgImage,
-  siteUrl
+  frontmatter.image ?? "/images/og/homepage.png",
+  siteUrl,
 ).href;
-const publishedDate = new Date(frontmatter.pubDate).toISOString();
+const published = new Date(frontmatter.pubDate);
+const publishedDate = published.toISOString();
+const markdownPath = `${Astro.url.pathname.replace(/\/$/, "")}/md`;
 const articleSchema = {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
@@ -39,7 +44,6 @@ const articleSchema = {
   image: ogImage,
   mainEntityOfPage: canonicalUrl,
 };
-const articleSchemaJson = JSON.stringify(articleSchema);
 
 function formatDate(dateString: string) {
   const date = new Date(dateString);
@@ -55,7 +59,7 @@ function formatDate(dateString: string) {
   const day = parts.find((part) => part.type === "day")?.value ?? "";
   const year = parts.find((part) => part.type === "year")?.value ?? "";
 
-  return `${month} ${day}${getOrdinalSuffix(Number.parseInt(day))}, ${year}`;
+  return `${month} ${day}${getOrdinalSuffix(Number.parseInt(day, 10))}, ${year}`;
 }
 
 function getOrdinalSuffix(day: number) {
@@ -68,60 +72,28 @@ function getOrdinalSuffix(day: number) {
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="generator" content={Astro.generator} />
-
-    <!-- Basic metadata -->
-    <title>{`${frontmatter.title} | Kurtis Kemple`}</title>
-    <meta name="description" content={frontmatter.description} />
-    {frontmatter.hide && <meta name="robots" content="noindex, nofollow" />}
-    <link rel="canonical" href={canonicalUrl} />
-
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="article" />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:title" content={`${frontmatter.title}`} />
-    <meta property="og:description" content={frontmatter.description} />
-    <meta property="og:image" content={ogImage} />
-    <meta property="og:site_name" content="Kurtis Kemple" />
-
-    <!-- Twitter -->
-    <meta name="twitter:creator" content="@_digitalvandal" />
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content={canonicalUrl} />
-    <meta property="twitter:title" content={`${frontmatter.title}`} />
-    <meta property="twitter:description" content={frontmatter.description} />
-    <meta property="twitter:image" content={ogImage} />
-
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Open+Sans:wght@400;600&display=swap"
-      rel="stylesheet prefetch"
+    <BaseHead
+      title={`${frontmatter.title} | Kurtis Kemple`}
+      ogTitle={frontmatter.title}
+      description={frontmatter.description}
+      image={frontmatter.image}
+      ogType="article"
+      publishedTime={publishedDate}
+      noindex={frontmatter.hide === true}
+      jsonLd={articleSchema}
     />
-    <link
-      href="https://cdn.jsdelivr.net/npm/katex@0.15.2/dist/katex.min.css"
-      rel="stylesheet prefetch"
-    />
-    <script
-      type="application/ld+json"
-      is:inline
-      set:html={articleSchemaJson}
-    ></script>
+    {frontmatter.math === true && (
+      <link rel="stylesheet" href={katexCss} />
+    )}
   </head>
-  <body class="font-sans bg-naval min-h-screen">
+  <body class="font-sans bg-naval-night min-h-screen">
+    <SkipLink />
     <div class="relative min-h-screen overflow-hidden">
-      <Banner
-        callout="From cost center to strategic function, Effective DevRel, out now."
-        ctaLabel="Get the book"
-        ctaHref="https://link.springer.com/book/9798868823725"
-        id="effective-devrel-available"
-      />
+      <Banner />
 
       <Header />
 
-      <main class="pt-24 md:pt-32 max-w-xl mx-auto px-8 md:px-6 lg:px-0">
+      <main id="main" tabindex="-1" class="pt-24 md:pt-32 max-w-xl mx-auto px-8 md:px-6 lg:px-0">
         <h1
           class="text-4xl md:text-5xl text-honey-crusted-chicken mb-12"
           style="line-height: 1.1 !important;"
@@ -129,10 +101,15 @@ function getOrdinalSuffix(day: number) {
           {frontmatter.title}
         </h1>
         <div class="flex items-center mb-4">
-          <span class="text-autumn-fire font-bold">
+          <time class="text-autumn-fire font-bold" datetime={publishedDate}>
             {formatDate(frontmatter.pubDate)}
-          </span>
-          <button id="copy-markdown-btn" class="ml-4 text-xs px-3 py-1 border border-honey-crusted-chicken text-honey-crusted-chicken rounded-full font-bold transition-colors duration-300 hover:bg-honey-crusted-chicken hover:text-naval-night">
+          </time>
+          <button
+            id="copy-markdown-btn"
+            type="button"
+            data-markdown-path={markdownPath}
+            class="ml-4 text-xs px-3 py-1 border border-honey-crusted-chicken text-honey-crusted-chicken rounded-full font-bold transition-colors duration-300 hover:bg-honey-crusted-chicken hover:text-naval-night focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-honey-crusted-chicken"
+          >
             Copy Post
           </button>
         </div>
@@ -148,15 +125,19 @@ function getOrdinalSuffix(day: number) {
     const btn = document.getElementById('copy-markdown-btn');
     if (btn) {
       btn.addEventListener('click', async () => {
-        const raw = (window as any).__rawMarkdown || '';
+        const path = btn.dataset.markdownPath;
+        if (!path) return;
+        const original = btn.textContent;
         try {
-          await navigator.clipboard.writeText(raw);
+          const response = await fetch(path);
+          if (!response.ok) throw new Error('request failed');
+          await navigator.clipboard.writeText(await response.text());
           btn.textContent = 'Copied!';
         } catch {
           btn.textContent = 'Failed to copy';
         }
         setTimeout(() => {
-          btn.textContent = 'Copy Post';
+          btn.textContent = original ?? 'Copy Post';
         }, 2000);
       });
     }

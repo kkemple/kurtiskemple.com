@@ -1,4 +1,5 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
 
 const homepageSectionSchema = z.enum([
@@ -13,7 +14,7 @@ const blog = defineCollection({
 	schema: z.object({
 		title: z.string(),
 		description: z.string(),
-		pubDate: z.string().transform((str) => new Date(str)),
+		pubDate: z.coerce.date(),
 		image: z.string().optional(),
 		featured: z.boolean().optional(),
 		hide: z.boolean().optional(),
