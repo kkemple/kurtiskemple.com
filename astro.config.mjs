@@ -1,3 +1,4 @@
+import { sep } from "node:path";
 import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@astrojs/tailwind";
@@ -8,6 +9,45 @@ import rehypeKatex from "rehype-katex";
 import { hiddenBlogPaths } from "./utils/hidden-blog-paths";
 import { rehypeTableWrapper } from "./src/plugins/rehype-table-wrapper";
 import { remarkMarkMath } from "./src/plugins/remark-mark-math";
+
+// Latin subset Google Fonts served for these files.
+const latinUnicodeRange = [
+  "U+0000-00FF",
+  "U+0131",
+  "U+0152-0153",
+  "U+02BB-02BC",
+  "U+02C6",
+  "U+02DA",
+  "U+02DC",
+  "U+0304",
+  "U+0308",
+  "U+0329",
+  "U+2000-206F",
+  "U+20AC",
+  "U+2122",
+  "U+2191",
+  "U+2193",
+  "U+2212",
+  "U+2215",
+  "U+FEFF",
+  "U+FFFD",
+];
+
+// KaTeX's CSS lists woff2, then woff, then ttf. Drop the fallbacks before Vite
+// copies them so only woff2 is deployed.
+function katexWoff2Only() {
+  return {
+    name: "katex-woff2-only",
+    enforce: "pre",
+    transform(code, id) {
+      const file = id.split("?", 1)[0];
+      if (!file.includes(`${sep}katex${sep}`) || !file.endsWith(".css")) return;
+      return code
+        .replace(/,url\([^)]+\.(?:woff|ttf)\) format\("[^"]+"\)/g, "")
+        .replace(/url\((fonts\/[^)]+\.woff2)\)/g, "url($1?no-inline)");
+    },
+  };
+}
 
 // https://astro.build/config
 export default defineConfig({
@@ -31,6 +71,9 @@ export default defineConfig({
   ],
   output: "static",
   adapter: netlify(),
+  vite: {
+    plugins: [katexWoff2Only()],
+  },
   fonts: [
     {
       provider: fontProviders.local(),
@@ -43,11 +86,13 @@ export default defineConfig({
             src: ["./src/assets/fonts/open-sans-latin.woff2"],
             weight: 400,
             style: "normal",
+            unicodeRange: latinUnicodeRange,
           },
           {
             src: ["./src/assets/fonts/open-sans-latin.woff2"],
             weight: 600,
             style: "normal",
+            unicodeRange: latinUnicodeRange,
           },
         ],
       },
@@ -63,6 +108,7 @@ export default defineConfig({
             src: ["./src/assets/fonts/abril-fatface-latin.woff2"],
             weight: 400,
             style: "normal",
+            unicodeRange: latinUnicodeRange,
           },
         ],
       },
