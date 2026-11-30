@@ -7,14 +7,14 @@ const photographyDescription =
 
 // Photo data with proper public URL references
 const photosData = [
-  { src: "/images/photography/abstract.jpg", title: "Abstract", alt: "Abstract artistic composition" },
-  { src: "/images/photography/all-roads-lead-to.jpg", title: "All Roads Lead To", alt: "Roads converging in perspective" },
-  { src: "/images/photography/barriers.jpg", title: "Barriers", alt: "Urban barriers and boundaries" },
-  { src: "/images/photography/brooklyn-sunrise.jpg", title: "Brooklyn Sunrise", alt: "Sunrise over Brooklyn landscape" },
+  { src: "/images/photography/abstract.jpg", title: "Abstract", alt: "Abstract composition of lines and shapes" },
+  { src: "/images/photography/all-roads-lead-to.jpg", title: "All Roads Lead To", alt: "Roads converging in perspective toward the horizon" },
+  { src: "/images/photography/barriers.jpg", title: "Barriers", alt: "Urban barriers and boundaries in the city" },
+  { src: "/images/photography/brooklyn-sunrise.jpg", title: "Brooklyn Sunrise", alt: "Sunrise over the Brooklyn landscape" },
   { src: "/images/photography/china-town-vibe.jpeg", title: "Chinatown Vibe", alt: "Street scene in Chinatown" },
   { src: "/images/photography/coffee-to-the-people.jpg", title: "Coffee to the People", alt: "Coffee shop street culture" },
   { src: "/images/photography/convergence.jpg", title: "Convergence", alt: "Lines and forms coming together" },
-  { src: "/images/photography/cool-and-collected.jpeg", title: "Cool and Collected", alt: "Portrait of composed individual" },
+  { src: "/images/photography/cool-and-collected.jpeg", title: "Cool and Collected", alt: "Portrait of a composed individual" },
   { src: "/images/photography/erin.jpg", title: "Erin", alt: "Portrait of Erin" },
   { src: "/images/photography/faith.jpg", title: "Faith", alt: "Moment of spiritual reflection" },
   { src: "/images/photography/food-cart.jpg", title: "Food Cart", alt: "Street food vendor scene" },
@@ -22,21 +22,20 @@ const photosData = [
   { src: "/images/photography/headed-home.jpg", title: "Headed Home", alt: "Journey homeward" },
   { src: "/images/photography/henri.jpg", title: "Henri", alt: "Portrait of Henri" },
   { src: "/images/photography/hey-now-cowboy.jpg", title: "Hey Now Cowboy", alt: "Western-inspired street portrait" },
-  { src: "/images/photography/ice-with-the-fire.jpg", title: "Ice with the Fire", alt: "Contrast of elements" },
-  { src: "/images/photography/idk-building-or-something.jpg", title: "IDK Building or Something", alt: "Architectural urban study" },
+  { src: "/images/photography/ice-with-the-fire.jpg", title: "Ice with the Fire", alt: "Contrast of ice and fire elements" },
+  { src: "/images/photography/idk-building-or-something.jpg", title: "Architectural Study", alt: "Architectural urban study of a building" },
   { src: "/images/photography/if-we-could-all-be-so-lucky.jpg", title: "If We Could All Be So Lucky", alt: "Fortunate moment captured" },
   { src: "/images/photography/introspection-records.jpg", title: "Introspection Records", alt: "Music and contemplation" },
   { src: "/images/photography/joy.jpg", title: "Joy", alt: "Pure expression of happiness" },
   { src: "/images/photography/las-vegas.jpg", title: "Las Vegas", alt: "Vegas street life" },
   { src: "/images/photography/last-years-war.jpg", title: "Last Year's War", alt: "Reflective urban scene" },
   { src: "/images/photography/late-night-eats.jpg", title: "Late Night Eats", alt: "Late night food culture" },
-  { src: "/images/photography/love-of-my-life.jpg", title: "Love of My Life", alt: "Intimate portrait moment" },
   { src: "/images/photography/mj.jpg", title: "MJ", alt: "Portrait of MJ" },
   { src: "/images/photography/murica.jpg", title: "Murica", alt: "American street culture" },
   { src: "/images/photography/new-friend.jpg", title: "New Friend", alt: "Fresh connection moment" },
   { src: "/images/photography/nice-day-for-a-walk.jpg", title: "Nice Day for a Walk", alt: "Peaceful walking scene" },
-  { src: "/images/photography/NZF_5215.jpg", title: "NZF 5215", alt: "Street photography composition" },
-  { src: "/images/photography/NZF_5372.JPG", title: "NZF 5372", alt: "Urban documentary moment" },
+  { src: "/images/photography/NZF_5215.jpg", title: "Street Composition", alt: "Street photography composition" },
+  { src: "/images/photography/NZF_5372.JPG", title: "Urban Documentary", alt: "Urban documentary moment" },
   { src: "/images/photography/nyc-moses.jpg", title: "NYC Moses", alt: "New York character study" },
   { src: "/images/photography/nyc-smiles.jpg", title: "NYC Smiles", alt: "Happy moment in New York" },
   { src: "/images/photography/nyc-steam-punk.jpg", title: "NYC Steam Punk", alt: "Alternative culture in NYC" },
@@ -55,7 +54,6 @@ const photosData = [
   { src: "/images/photography/youth.jpg", title: "Youth", alt: "Young energy captured" },
 ];
 
-// Use photos directly, shuffle will happen client-side
 const photos = photosData;
 ---
 
@@ -73,28 +71,62 @@ const photos = photosData;
       </p>
     </div>
 
-        <!-- Masonry Grid Layout -->
-    <div class="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 space-y-4 opacity-0 transition-opacity duration-1000" id="photo-grid">
-      {photos.map((photo) => (
-        <div class="break-inside-avoid mb-4">
-          <div class="group">
-            <Image
-              src={photo.src}
-              alt={photo.alt}
-              width={1200}
-              height={1200}
-              layout="constrained"
-              class="w-full h-auto rounded-lg shadow-lg transition-transform duration-300 group-hover:scale-[1.02] group-hover:shadow-2xl"
-              loading="eager"
-              format="webp"
-              quality={85}
-            />
-            <div class="opacity-0 group-hover:opacity-100 transition-opacity duration-300 mt-2">
-              <cite class="text-sm font-medium text-honey-crusted-chicken">{photo.title}</cite>
+    <!-- Consistent CSS Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="photo-grid">
+      {photos.map((photo, index) => (
+        <figure class="group">
+          <button
+            type="button"
+            class="w-full text-left focus:outline-none focus:ring-2 focus:ring-honey-crusted-chicken rounded-lg overflow-hidden"
+            aria-label={`View larger: ${photo.title}`}
+            data-src={photo.src}
+            data-title={photo.title}
+            data-alt={photo.alt}
+          >
+            <div class="aspect-square bg-gray-800 rounded-lg overflow-hidden">
+              <Image
+                src={photo.src}
+                alt={photo.alt}
+                width={800}
+                height={800}
+                layout="constrained"
+                class="w-full h-full object-cover"
+                loading={index < 8 ? "eager" : "lazy"}
+                format="webp"
+                quality={80}
+              />
             </div>
-          </div>
-        </div>
+          </button>
+          <figcaption class="mt-2 text-sm font-medium text-honey-crusted-chicken">
+            {photo.title}
+          </figcaption>
+        </figure>
       ))}
+    </div>
+
+    <!-- Lightbox -->
+    <div
+      id="lightbox"
+      class="fixed inset-0 z-50 hidden flex-col items-center justify-end bg-black/90 p-4 pb-8"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lightbox-title"
+    >
+      <button
+        id="lightbox-close"
+        class="absolute top-4 right-4 text-white text-3xl hover:text-honey-crusted-chicken focus:outline-none focus:ring-2 focus:ring-white z-10"
+        aria-label="Close"
+      >
+        &times;
+      </button>
+      <div class="w-full max-w-5xl flex-1 flex items-center justify-center min-h-0">
+        <img
+          id="lightbox-img"
+          class="max-w-full max-h-full object-contain rounded-lg opacity-0 transition-opacity duration-500"
+          alt=""
+        />
+      </div>
+      <p id="lightbox-title" class="mt-4 text-xl text-white text-center flex-shrink-0"></p>
     </div>
 
     <!-- Back to Home -->
@@ -105,83 +137,76 @@ const photos = photosData;
     </div>
   </div>
 
-    <!-- Custom Styles -->
   <style>
-    /* Ensure smooth scrolling and proper spacing */
-    .columns-1 > div:first-child {
-      margin-top: 0;
-    }
-
-    /* Responsive adjustments for very small screens */
-    @media (max-width: 480px) {
-      .columns-1 {
-        column-count: 1;
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition-duration: 0.01ms !important;
       }
     }
-
-    /* Better responsive image handling */
-    @media (min-width: 640px) {
-      .columns-1 {
-        column-count: 2;
-      }
-    }
-
-    @media (min-width: 1024px) {
-      .columns-1 {
-        column-count: 3;
-      }
-    }
-
-    @media (min-width: 1280px) {
-      .columns-1 {
-        column-count: 4;
-      }
-    }
-
-
   </style>
 
-    <script>
-    // Shuffle and fade in images once loaded
+  <script>
     document.addEventListener('DOMContentLoaded', function() {
-      const container = document.querySelector('#photo-grid');
-      if (!container) return;
+      const lightboxEl = document.getElementById('lightbox');
+      const lightboxImgEl = document.getElementById('lightbox-img');
+      const lightboxTitleEl = document.getElementById('lightbox-title');
+      const closeBtnEl = document.getElementById('lightbox-close');
+      const triggers = document.querySelectorAll('#photo-grid button');
 
-      const images = container.querySelectorAll('img');
-      let loadedCount = 0;
+      if (!lightboxEl || !lightboxImgEl || !lightboxTitleEl || !closeBtnEl) return;
 
-      function checkAllLoaded() {
-        if (!container) return;
-        loadedCount++;
-        if (loadedCount === images.length) {
-          // All images loaded, now shuffle and fade in
-          const items = Array.from(container.children);
+      const lightbox = lightboxEl;
+      const lightboxImg = lightboxImgEl as HTMLImageElement;
+      const lightboxTitle = lightboxTitleEl;
+      const closeBtn = closeBtnEl;
 
-          // Fisher-Yates shuffle
-          for (let i = items.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [items[i], items[j]] = [items[j], items[i]];
-          }
-
-          // Re-append shuffled items
-          items.forEach(item => container.appendChild(item));
-
-          // Fade in the grid
-          container.classList.remove('opacity-0');
-          container.classList.add('opacity-100');
-        }
+      function openLightbox(src: string, title: string, alt: string) {
+        lightboxImg.classList.remove('opacity-100');
+        lightboxImg.classList.add('opacity-0');
+        lightboxImg.src = src;
+        lightboxImg.alt = alt || title;
+        lightboxTitle.textContent = title;
+        lightbox.classList.remove('hidden');
+        lightbox.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+        closeBtn.focus();
       }
 
-      // Wait for all images to load
-      images.forEach(img => {
-        if (img.complete) {
-          checkAllLoaded();
-        } else {
-          img.addEventListener('load', checkAllLoaded);
-          img.addEventListener('error', checkAllLoaded); // Handle errors too
+      function closeLightbox() {
+        lightbox.classList.add('hidden');
+        lightbox.classList.remove('flex');
+        document.body.style.overflow = '';
+        lightboxImg.src = '';
+        lightboxImg.classList.remove('opacity-100');
+        lightboxImg.classList.add('opacity-0');
+      }
+
+      lightboxImg.addEventListener('load', () => {
+        lightboxImg.classList.remove('opacity-0');
+        lightboxImg.classList.add('opacity-100');
+      });
+
+      triggers.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const el = btn as HTMLButtonElement;
+          openLightbox(
+            el.dataset.src || '',
+            el.dataset.title || '',
+            el.dataset.alt || ''
+          );
+        });
+      });
+
+      closeBtn.addEventListener('click', closeLightbox);
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) closeLightbox();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !lightbox.classList.contains('hidden')) {
+          closeLightbox();
         }
       });
     });
   </script>
-
 </Layout>
