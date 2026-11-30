@@ -1,5 +1,6 @@
 # ignored
 dist/
+public/vendor/katex/
 .astro/
 .cursor/
 .netlify/

@@ -10,7 +10,6 @@ interface Props {
   publishedTime?: string;
   noindex?: boolean;
   jsonLd?: unknown;
-  katex?: boolean;
 }
 
 const {
@@ -22,7 +21,6 @@ const {
   publishedTime,
   noindex = false,
   jsonLd,
-  katex = false,
 } = Astro.props;
 
 const siteUrl = Astro.site ?? new URL("https://kurtiskemple.com");
@@ -74,15 +72,6 @@ const jsonLdText =
 
 <Font cssVariable="--font-open-sans" preload />
 <Font cssVariable="--font-abril-fatface" preload />
-
-{
-  katex && (
-    <link
-      href="https://cdn.jsdelivr.net/npm/katex@0.15.2/dist/katex.min.css"
-      rel="stylesheet"
-    />
-  )
-}
 
 {
   jsonLdText && (

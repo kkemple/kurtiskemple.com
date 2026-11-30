@@ -162,12 +162,12 @@ const photos = await Promise.all(
   </div>
 
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const lightbox = document.getElementById("lightbox");
-      const lightboxImg = document.getElementById("lightbox-img");
-      const lightboxTitle = document.getElementById("lightbox-title");
-      const closeBtn = document.getElementById("lightbox-close");
-      const triggers = document.querySelectorAll<HTMLButtonElement>("#photo-grid button");
+    document.addEventListener('DOMContentLoaded', () => {
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxTitle = document.getElementById('lightbox-title');
+      const closeBtn = document.getElementById('lightbox-close');
+      const triggers = document.querySelectorAll<HTMLButtonElement>('#photo-grid button');
 
       if (
         !(lightbox instanceof HTMLElement) ||
@@ -189,57 +189,57 @@ const photos = await Promise.all(
           document.activeElement instanceof HTMLElement
             ? document.activeElement
             : null;
-        image.classList.remove("opacity-100");
-        image.classList.add("opacity-0");
+        image.classList.remove('opacity-100');
+        image.classList.add('opacity-0');
         image.src = src;
         image.alt = alt || title;
         titleEl.textContent = title;
-        dialog.classList.remove("hidden");
-        dialog.classList.add("flex");
-        document.body.style.overflow = "hidden";
+        dialog.classList.remove('hidden');
+        dialog.classList.add('flex');
+        document.body.style.overflow = 'hidden';
         close.focus();
       }
 
       function closeLightbox() {
-        if (dialog.classList.contains("hidden")) return;
-        dialog.classList.add("hidden");
-        dialog.classList.remove("flex");
-        document.body.style.overflow = "";
-        image.src = "";
-        image.classList.remove("opacity-100");
-        image.classList.add("opacity-0");
+        if (dialog.classList.contains('hidden')) return;
+        dialog.classList.add('hidden');
+        dialog.classList.remove('flex');
+        document.body.style.overflow = '';
+        image.src = '';
+        image.classList.remove('opacity-100');
+        image.classList.add('opacity-0');
         lastTrigger?.focus();
         lastTrigger = null;
       }
 
-      image.addEventListener("load", () => {
-        image.classList.remove("opacity-0");
-        image.classList.add("opacity-100");
+      image.addEventListener('load', () => {
+        image.classList.remove('opacity-0');
+        image.classList.add('opacity-100');
       });
 
       for (const btn of triggers) {
-        btn.addEventListener("click", () => {
+        btn.addEventListener('click', () => {
           openLightbox(
-            btn.dataset.src ?? "",
-            btn.dataset.title ?? "",
-            btn.dataset.alt ?? "",
+            btn.dataset.src ?? '',
+            btn.dataset.title ?? '',
+            btn.dataset.alt ?? '',
           );
         });
       }
 
-      close.addEventListener("click", closeLightbox);
-      dialog.addEventListener("click", (event) => {
+      close.addEventListener('click', closeLightbox);
+      dialog.addEventListener('click', (event) => {
         if (event.target === dialog) closeLightbox();
       });
-      dialog.addEventListener("keydown", (event) => {
-        if (event.key === "Tab") {
+      dialog.addEventListener('keydown', (event) => {
+        if (event.key === 'Tab') {
           event.preventDefault();
           close.focus();
         }
       });
 
-      document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") closeLightbox();
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeLightbox();
       });
     });
   </script>

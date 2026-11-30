@@ -80,8 +80,10 @@ function getOrdinalSuffix(day: number) {
       publishedTime={publishedDate}
       noindex={frontmatter.hide === true}
       jsonLd={articleSchema}
-      katex={frontmatter.math === true}
     />
+    {frontmatter.math === true && (
+      <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
+    )}
   </head>
   <body class="font-sans bg-naval-night min-h-screen">
     <SkipLink />
@@ -119,22 +121,22 @@ function getOrdinalSuffix(day: number) {
     </div>
   </body>
   <script>
-    const btn = document.getElementById("copy-markdown-btn");
+    const btn = document.getElementById('copy-markdown-btn');
     if (btn) {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener('click', async () => {
         const path = btn.dataset.markdownPath;
         if (!path) return;
         const original = btn.textContent;
         try {
           const response = await fetch(path);
-          if (!response.ok) throw new Error("request failed");
+          if (!response.ok) throw new Error('request failed');
           await navigator.clipboard.writeText(await response.text());
-          btn.textContent = "Copied!";
+          btn.textContent = 'Copied!';
         } catch {
-          btn.textContent = "Failed to copy";
+          btn.textContent = 'Failed to copy';
         }
-        window.setTimeout(() => {
-          btn.textContent = original ?? "Copy Post";
+        setTimeout(() => {
+          btn.textContent = original ?? 'Copy Post';
         }, 2000);
       });
     }
