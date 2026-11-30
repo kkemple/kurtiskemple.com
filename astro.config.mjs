@@ -1,4 +1,3 @@
-import { sep } from "node:path";
 import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@astrojs/tailwind";
@@ -34,17 +33,29 @@ const latinUnicodeRange = [
 ];
 
 // KaTeX's CSS lists woff2, then woff, then ttf. Drop the fallbacks before Vite
-// copies them so only woff2 is deployed.
+// copies them so only woff2 is deployed. Vite module ids always use "/".
 function katexWoff2Only() {
   return {
     name: "katex-woff2-only",
     enforce: "pre",
     transform(code, id) {
       const file = id.split("?", 1)[0];
-      if (!file.includes(`${sep}katex${sep}`) || !file.endsWith(".css")) return;
-      return code
-        .replace(/,url\([^)]+\.(?:woff|ttf)\) format\("[^"]+"\)/g, "")
-        .replace(/url\((fonts\/[^)]+\.woff2)\)/g, "url($1?no-inline)");
+      if (!/[\\/]katex[\\/]/.test(file) || !file.endsWith(".css")) return;
+      // `*.css?url` is a JS module that re-exports the transformed stylesheet.
+      if (code.includes("export default")) return;
+      const stripped = code.replace(
+        /,url\([^)]+\.(?:woff|ttf)\) format\("[^"]+"\)/g,
+        "",
+      );
+      if (stripped === code) {
+        this.warn(
+          "KaTeX CSS has no woff/ttf url() fallbacks to remove; the stylesheet format may have changed.",
+        );
+      }
+      return stripped.replace(
+        /url\((fonts\/[^)]+\.woff2)\)/g,
+        "url($1?no-inline)",
+      );
     },
   };
 }
