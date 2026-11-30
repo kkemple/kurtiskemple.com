@@ -1,7 +1,9 @@
 ---
+import BaseHead from "../components/BaseHead.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Banner from "../components/Banner.astro";
+import SkipLink from "../components/SkipLink.astro";
 import { bio } from "../data/bio";
 import "../styles/global.css";
 
@@ -9,16 +11,9 @@ interface Props {
   title: string;
   description?: string;
   image?: string;
-  canonical?: string;
 }
 
-const { title, description, image, canonical } = Astro.props;
-
-const siteUrl = Astro.site ?? Astro.url ?? new URL("https://kurtiskemple.com");
-const defaultOgImage = "/images/og/homepage.png";
-const metaDescription = description ?? bio.synopsis;
-const metaImage = new URL(image ?? defaultOgImage, siteUrl).href;
-const canonicalUrl = canonical ?? Astro.url?.href ?? siteUrl.href;
+const { title, description = bio.synopsis, image } = Astro.props;
 const personSchema = {
   "@context": "https://schema.org",
   "@type": "Person",
@@ -31,61 +26,21 @@ const personSchema = {
     "https://kurtiskemple.com",
   ],
 };
-const personSchemaJson = JSON.stringify(personSchema);
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="generator" content={Astro.generator} />
-
-    <!-- Basic metadata -->
-    <title>{`${title}`}</title>
-    <meta name="description" content={metaDescription} />
-    <link rel="canonical" href={canonicalUrl} />
-
-    <!-- Open Graph -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:title" content={`${title}`} />
-    <meta property="og:description" content={metaDescription} />
-    <meta property="og:image" content={metaImage} />
-    <meta property="og:site_name" content="Kurtis Kemple" />
-
-    <!-- Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:creator" content="@_digitalvandal" />
-    <meta property="twitter:url" content={canonicalUrl} />
-    <meta property="twitter:title" content={`${title}`} />
-    <meta property="twitter:description" content={metaDescription} />
-    <meta property="twitter:image" content={metaImage} />
-
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Open+Sans:wght@400;600&display=swap"
-      rel="stylesheet prefetch"
-    />
-    <script
-      type="application/ld+json"
-      is:inline
-      set:html={personSchemaJson}
-    ></script>
+    <BaseHead title={title} description={description} image={image} jsonLd={personSchema} />
   </head>
-  <body class="font-sans bg-naval-night text-charcoal min-h-screen">
+  <body class="font-sans bg-naval-night min-h-screen">
+    <SkipLink />
     <div class="relative min-h-screen overflow-hidden">
-      <Banner
-        callout="From cost center to strategic function, Effective DevRel, out now."
-        ctaLabel="Get the book"
-        ctaHref="https://link.springer.com/book/9798868823725"
-        id="effective-devrel-available"
-      />
+      <Banner />
 
       <Header />
 
-      <main class="max md:py-8 lg:py-16 xl:py-24">
+      <main id="main" tabindex="-1" class="md:py-8 lg:py-16 xl:py-24">
         <slot />
       </main>
 

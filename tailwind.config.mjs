@@ -16,8 +16,8 @@ export default {
         'autumn-fire': '#C44E4F',
       },
       fontFamily: {
-        sans: ['Open Sans', ...defaultTheme.fontFamily.sans],
-        heading: ['Abril Fatface', ...defaultTheme.fontFamily.serif],
+        sans: ['var(--font-open-sans)', ...defaultTheme.fontFamily.sans],
+        heading: ['var(--font-abril-fatface)', ...defaultTheme.fontFamily.serif],
       },
       fontSize: {
         'h1': ['clamp(1.4rem, 2.8vw, 2.1rem)', { lineHeight: '1.2' }],

@@ -1,6 +1,25 @@
 ---
+import { join } from "node:path";
+import sharp from "sharp";
 import Layout from "../layouts/Layout.astro";
-import { Image } from "astro:assets";
+import { Image, getImage } from "astro:assets";
+
+const lightboxMaxEdge = 2400;
+
+async function lightboxSrc(publicPath: string) {
+  const metadata = await sharp(join(process.cwd(), "public", publicPath)).metadata();
+  const sourceWidth = metadata.width ?? lightboxMaxEdge;
+  const sourceHeight = metadata.height ?? lightboxMaxEdge;
+  const scale = Math.min(1, lightboxMaxEdge / Math.max(sourceWidth, sourceHeight));
+  const image = await getImage({
+    src: publicPath,
+    width: Math.max(1, Math.round(sourceWidth * scale)),
+    height: Math.max(1, Math.round(sourceHeight * scale)),
+    format: "webp",
+    quality: 82,
+  });
+  return image.src;
+}
 
 const photographyDescription =
   "Street and portrait photography by Kurtis Kemple. Gallery-featured work exploring urban life, people, and place.";
@@ -54,13 +73,17 @@ const photosData = [
   { src: "/images/photography/youth.jpg", title: "Youth", alt: "Young energy captured" },
 ];
 
-const photos = photosData;
+const photos = await Promise.all(
+  photosData.map(async (photo) => ({
+    ...photo,
+    lightboxSrc: await lightboxSrc(photo.src),
+  })),
+);
 ---
 
 <Layout
   title="Photography | Kurtis Kemple"
   description={photographyDescription}
-  canonical="https://kurtiskemple.com/photography"
   image="/images/profile.jpg"
 >
   <div class="container mx-auto px-4">
@@ -79,7 +102,7 @@ const photos = photosData;
             type="button"
             class="w-full text-left focus:outline-none focus:ring-2 focus:ring-honey-crusted-chicken rounded-lg overflow-hidden"
             aria-label={`View larger: ${photo.title}`}
-            data-src={photo.src}
+            data-src={photo.lightboxSrc}
             data-title={photo.title}
             data-alt={photo.alt}
           >
@@ -114,6 +137,7 @@ const photos = photosData;
     >
       <button
         id="lightbox-close"
+        type="button"
         class="absolute top-4 right-4 text-white text-3xl hover:text-honey-crusted-chicken focus:outline-none focus:ring-2 focus:ring-white z-10"
         aria-label="Close"
       >
@@ -137,75 +161,85 @@ const photos = photosData;
     </div>
   </div>
 
-  <style>
-    @media (prefers-reduced-motion: reduce) {
-      * {
-        transition-duration: 0.01ms !important;
-      }
-    }
-  </style>
-
   <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      const lightboxEl = document.getElementById('lightbox');
-      const lightboxImgEl = document.getElementById('lightbox-img');
-      const lightboxTitleEl = document.getElementById('lightbox-title');
-      const closeBtnEl = document.getElementById('lightbox-close');
-      const triggers = document.querySelectorAll('#photo-grid button');
+    document.addEventListener("DOMContentLoaded", () => {
+      const lightbox = document.getElementById("lightbox");
+      const lightboxImg = document.getElementById("lightbox-img");
+      const lightboxTitle = document.getElementById("lightbox-title");
+      const closeBtn = document.getElementById("lightbox-close");
+      const triggers = document.querySelectorAll<HTMLButtonElement>("#photo-grid button");
 
-      if (!lightboxEl || !lightboxImgEl || !lightboxTitleEl || !closeBtnEl) return;
+      if (
+        !(lightbox instanceof HTMLElement) ||
+        !(lightboxImg instanceof HTMLImageElement) ||
+        !(lightboxTitle instanceof HTMLElement) ||
+        !(closeBtn instanceof HTMLButtonElement)
+      ) {
+        return;
+      }
 
-      const lightbox = lightboxEl;
-      const lightboxImg = lightboxImgEl as HTMLImageElement;
-      const lightboxTitle = lightboxTitleEl;
-      const closeBtn = closeBtnEl;
+      const dialog: HTMLElement = lightbox;
+      const image: HTMLImageElement = lightboxImg;
+      const titleEl: HTMLElement = lightboxTitle;
+      const close: HTMLButtonElement = closeBtn;
+      let lastTrigger: HTMLElement | null = null;
 
       function openLightbox(src: string, title: string, alt: string) {
-        lightboxImg.classList.remove('opacity-100');
-        lightboxImg.classList.add('opacity-0');
-        lightboxImg.src = src;
-        lightboxImg.alt = alt || title;
-        lightboxTitle.textContent = title;
-        lightbox.classList.remove('hidden');
-        lightbox.classList.add('flex');
-        document.body.style.overflow = 'hidden';
-        closeBtn.focus();
+        lastTrigger =
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+        image.classList.remove("opacity-100");
+        image.classList.add("opacity-0");
+        image.src = src;
+        image.alt = alt || title;
+        titleEl.textContent = title;
+        dialog.classList.remove("hidden");
+        dialog.classList.add("flex");
+        document.body.style.overflow = "hidden";
+        close.focus();
       }
 
       function closeLightbox() {
-        lightbox.classList.add('hidden');
-        lightbox.classList.remove('flex');
-        document.body.style.overflow = '';
-        lightboxImg.src = '';
-        lightboxImg.classList.remove('opacity-100');
-        lightboxImg.classList.add('opacity-0');
+        if (dialog.classList.contains("hidden")) return;
+        dialog.classList.add("hidden");
+        dialog.classList.remove("flex");
+        document.body.style.overflow = "";
+        image.src = "";
+        image.classList.remove("opacity-100");
+        image.classList.add("opacity-0");
+        lastTrigger?.focus();
+        lastTrigger = null;
       }
 
-      lightboxImg.addEventListener('load', () => {
-        lightboxImg.classList.remove('opacity-0');
-        lightboxImg.classList.add('opacity-100');
+      image.addEventListener("load", () => {
+        image.classList.remove("opacity-0");
+        image.classList.add("opacity-100");
       });
 
-      triggers.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const el = btn as HTMLButtonElement;
+      for (const btn of triggers) {
+        btn.addEventListener("click", () => {
           openLightbox(
-            el.dataset.src || '',
-            el.dataset.title || '',
-            el.dataset.alt || ''
+            btn.dataset.src ?? "",
+            btn.dataset.title ?? "",
+            btn.dataset.alt ?? "",
           );
         });
-      });
+      }
 
-      closeBtn.addEventListener('click', closeLightbox);
-      lightbox.addEventListener('click', (e) => {
-        if (e.target === lightbox) closeLightbox();
+      close.addEventListener("click", closeLightbox);
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) closeLightbox();
       });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !lightbox.classList.contains('hidden')) {
-          closeLightbox();
+      dialog.addEventListener("keydown", (event) => {
+        if (event.key === "Tab") {
+          event.preventDefault();
+          close.focus();
         }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeLightbox();
       });
     });
   </script>

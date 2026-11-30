@@ -65,15 +65,6 @@
 }
 
 @layer components {
-  .bg-gradient {
-    background: conic-gradient(from 0deg at 20% -3%, #011c39, #1e244b, #3c2a5a, #5b2e63, #7a3167, #973564, #b13e5b, #c44e4f); /* made at https://learnui.design/tools/gradient-generator.html */
-  }
-
-  .text-gradient {
-    @apply text-transparent bg-clip-text;
-    background-image: linear-gradient(to right, #011c39, #1e244b, #3c2a5a, #5b2e63, #7a3167, #973564, #b13e5b, #c44e4f);
-  }
-
   .border-gradient {
     position: relative;
     border: 2px solid transparent;
@@ -118,7 +109,7 @@
   }
 
   .blog-post table {
-    @apply w-full mb-6 overflow-x-auto block text-sm;
+    @apply w-full text-sm;
   }
 
   .blog-post table th {
@@ -140,8 +131,15 @@
   .blog-post .katex .mspace.newline {
     @apply mb-2;
   }
+}
 
-  .card-pill-container {
-    @apply flex flex-wrap gap-2 mb-4;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

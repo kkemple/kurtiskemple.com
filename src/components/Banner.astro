@@ -1,12 +1,17 @@
 ---
 interface Props {
-  callout: string;
-  ctaLabel: string;
-  ctaHref: string;
-  id: string;
+  callout?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  id?: string;
 }
 
-const { callout, ctaLabel, ctaHref, id } = Astro.props;
+const {
+  callout = "From cost center to strategic function, Effective DevRel, out now.",
+  ctaLabel = "Get the book",
+  ctaHref = "https://link.springer.com/book/9798868823725",
+  id = "effective-devrel-available",
+} = Astro.props;
 ---
 
 <div
@@ -27,7 +32,7 @@ const { callout, ctaLabel, ctaHref, id } = Astro.props;
     </a>
     <button
       id={`banner-close-${id}`}
-      class="absolute right-4 sm:relative sm:right-auto text-raptures-light/60 hover:text-raptures-light transition-colors duration-200 p-1 leading-none"
+      class="absolute right-4 sm:relative sm:right-auto text-raptures-light/60 hover:text-raptures-light transition-colors duration-200 p-1 leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-honey-crusted-chicken"
       aria-label="Dismiss banner"
     >
       ✕

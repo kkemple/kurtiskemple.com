@@ -27,7 +27,7 @@ const homepageSections = [
   },
 ] as const;
 
-const posts = await getCollection("blog");
+const posts = await getCollection("blog", ({ data }) => data.hide !== true);
 
 const sectionsWithPosts = homepageSections.map((section) => ({
   ...section,
@@ -45,7 +45,6 @@ const sectionsWithPosts = homepageSections.map((section) => ({
   title="Home | Kurtis Kemple"
   description={bio.synopsis}
   image="/images/og/homepage.png"
-  canonical="https://kurtiskemple.com/"
 >
   <div class="container mx-auto px-4">
     <div class="mb-24 lg:mb-48">
@@ -74,9 +73,9 @@ const sectionsWithPosts = homepageSections.map((section) => ({
     {
       sectionsWithPosts.map((section, index) => (
         <>
-          <h3 class="text-4xl font-semibold mb-8 text-raptures-light" id={section.id}>
+          <h2 class="text-4xl font-semibold mt-8 mb-8 text-raptures-light" id={section.id}>
             {section.title}
-          </h3>
+          </h2>
 
           <div class="mb-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {section.posts.map((post) => (
