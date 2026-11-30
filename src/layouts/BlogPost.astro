@@ -5,6 +5,7 @@ import Footer from "../components/Footer.astro";
 import Banner from "../components/Banner.astro";
 import SkipLink from "../components/SkipLink.astro";
 import { bio } from "../data/bio";
+import katexCss from "katex/dist/katex.min.css?url";
 import "../styles/global.css";
 
 interface Props {
@@ -82,7 +83,7 @@ function getOrdinalSuffix(day: number) {
       jsonLd={articleSchema}
     />
     {frontmatter.math === true && (
-      <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
+      <link rel="stylesheet" href={katexCss} />
     )}
   </head>
   <body class="font-sans bg-naval-night min-h-screen">
