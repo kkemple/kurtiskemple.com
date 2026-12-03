@@ -9,9 +9,19 @@ export async function getStaticPaths() {
   }));
 }
 
+function questionsMarkdown(
+  faq: { question: string; answer: string }[] | undefined,
+) {
+  if (!faq?.length) return "";
+  const blocks = faq
+    .map((item) => `### ${item.question}\n\n${item.answer}`)
+    .join("\n\n");
+  return `\n\n## Questions\n\n${blocks}\n`;
+}
+
 export const GET: APIRoute = ({ props }) => {
   const { entry } = props;
-  const body = `# ${entry.data.title}\n\n${entry.body}`;
+  const body = `# ${entry.data.title}\n\n${entry.body}${questionsMarkdown(entry.data.faq)}`;
 
   return new Response(body, {
     status: 200,

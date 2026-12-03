@@ -1,9 +1,15 @@
 ---
 layout: "../../layouts/BlogPost.astro"
-title: "Leaky Prompts: How Context Pollution Degrades AI Performance"
-description: "As model capabilities become commoditized, the quality of your context architecture determines success. Understanding how leaky prompts create context pollution is essential for building agentic systems that maintain focus and deliver consistent value."
+title: "Leaky Prompts: How Intent Drift and Noise Degrade Agents"
+description: "Leaky prompts are the intent drift and conversational noise that enter an agent's working context and degrade performance over a long session."
 image: "/images/og/leaky-prompts.png"
 pubDate: "7/12/2025"
+updatedDate: "12/03/2026"
+faq:
+  - question: "What is a leaky prompt?"
+    answer: "A leaky prompt is not a single bad instruction. It is the pattern in a long agent session where revisions loosen the original request and the window fills with corrections, tangents, and leftover commentary."
+  - question: "How does a leaky prompt create context pollution?"
+    answer: "Intent drift and conversational noise accumulate until the working context is no longer a clean representation of the user's intent. That distance is context pollution. Naming the pattern is the work of this post. Measuring the distance is a different post, and the formula stays there."
 homepage:
   section: "applied-ai-agentic-systems"
   order: 5
@@ -11,9 +17,7 @@ homepage:
 
 Your agentic workflow starts strong. The first interaction is crisp, focused, and delivers exactly what you want. But by the fifth or sixth exchange, something has shifted. The responses feel scattered, the agent seems confused about priorities, and the quality has noticeably degraded.
 
-As agentic systems become more sophisticated and conversations become longer, we're encountering a specific failure mode: **leaky prompts** that create **context pollution** and systematically degrade performance over time—it's a context architecture problem.
-
-> **🔗 Want to measure and manage context pollution?** This post explains the problem, for practical measurement techniques and systematic solutions, see [Measuring Context Pollution in Agentic Systems](/blog/measuring-context-pollution).
+A leaky prompt is not a single bad instruction. It is the pattern that appears in a long agent session when revisions loosen the original request and the window fills with corrections, tangents, and leftover commentary. The working context stops being a clean representation of the user's intent, and that distance is context pollution. The measurement of the distance is [Context Pollution: Measuring When an Agent Drifts from Intent](/blog/measuring-context-pollution).
 
 ## The Anatomy of Leaky Prompts
 
@@ -34,7 +38,7 @@ The technical impact is measurable: response quality decreases, consistency suff
 
 ## Context Management as Solution Architecture
 
-Understanding leaky prompts and context pollution reinforces why [context management](/blog/context-management) has become critical for agentic system design. When model capabilities are commoditized, the systems that excel are those that maintain clarity and focus through extended interactions.
+Understanding leaky prompts and context pollution reinforces why [context management](/blog/context-management) has become critical for agentic system design. When model capabilities are commoditized, the systems that excel are those that maintain clarity and focus through extended interactions. A long interview runs into the same pattern in [Context Management for Long-Running Knowledge Extraction Systems](/blog/context-management-for-long-running-knowledge-extraction-systems), where drift and conversational noise pull the session off the knowledge it was meant to capture.
 
 Effective context management addresses both the behavioral patterns and their technical consequences. This requires designing systems that can identify when prompts are becoming leaky and implement strategies to maintain context clarity.
 

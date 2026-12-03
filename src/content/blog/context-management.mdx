@@ -1,17 +1,18 @@
 ---
 layout: "../../layouts/BlogPost.astro"
 title: "Context Management: How Information Architecture Determines Agent Performance"
-description: "Context management is the practice of designing and maintaining the informational environment agents plan within. When that environment is coherent, agents maintain alignment and continuity over time; when it degrades, drift follows."
+description: "Context management is the practice of designing and maintaining the informational environment an agent plans within, so alignment holds as the work gets longer."
 image: "/images/og/context-management.png"
 pubDate: "7/12/2025"
+updatedDate: "12/03/2026"
 homepage:
   section: "applied-ai-agentic-systems"
   order: 4
 ---
 
-[Agentic Experience Design](/blog/agentic-experience-design) defines context as the informational environment an agent plans within. This post focuses on context management: the practice of designing and maintaining that environment so planning stays coherent over time.
+Context management is the practice of designing and maintaining the informational environment an agent plans within. [Agentic Experience Design](/blog/agentic-experience-design) names that environment. Prompt engineering decides the instruction for a single turn. [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) uses context engineering for the broader job of curating the tokens available at inference. Context management is the ongoing practice of keeping that environment coherent as the work gets longer.
 
-In that chain, context management is the operational practice that keeps the context layer coherent over time. When that environment is coherent, the agent can maintain continuity, reason from the right constraints, and keep planning toward the user's intent over time. When it degrades, stale decisions persist, irrelevant material accumulates, and [drift](/blog/leaky-prompts) follows.
+When that environment is coherent, the agent maintains continuity, reasons from the right constraints, and keeps planning toward the user's intent. When it degrades, stale decisions persist, irrelevant material accumulates, and [leaky prompts](/blog/leaky-prompts) follow. The signal for that movement is [measuring context pollution](/blog/measuring-context-pollution). A worked example is [Context Management for Long-Running Knowledge Extraction Systems](/blog/context-management-for-long-running-knowledge-extraction-systems), an interview that has to stay on the knowledge it is trying to surface.
 
 ## Why Context Management Matters
 
