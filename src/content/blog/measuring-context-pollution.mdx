@@ -1,21 +1,36 @@
 ---
 layout: "../../layouts/BlogPost.astro"
-title: "Measuring Context Pollution in Agentic Systems"
-description: "Context pollution measures the semantic distance between a user's original intent and an agent's current working context. When that distance grows unchecked, the agent drifts outside its authority—optimizing away from the user's intent while appearing to function normally."
+title: "Context Pollution: Measuring When an Agent Drifts from Intent"
+description: "Context pollution is the semantic distance between original intent and an agent's current working context. CP = 1 - cosine similarity. Re-anchor above 0.45."
 image: "/images/og/measuring-context-pollution.png"
 pubDate: "07/19/2025"
+updatedDate: "12/03/2026"
+about:
+  name: "Context pollution"
+  description: "Context pollution is the measurable semantic distance between a user's original intent and an agent's current working context."
+faq:
+  - question: "What is context pollution?"
+    answer: "Context pollution is the measurable semantic distance between a user's original intent and an agent's current working context. Revisions, side paths, and stale turns increase that distance while the agent continues to answer from the context it has."
+  - question: "How do you measure context pollution?"
+    answer: "Embed the original intent and the current working context, and subtract their cosine similarity from one. The score is CP = 1 - S(anchor, current), from 0 to 1. A higher score means the working context has moved farther from the intent."
+  - question: "What CP score means the agent should re-anchor?"
+    answer: "Below 0.10 the agent is aligned, and no corrective action is required. From 0.10 to 0.25 the drift is mild. From 0.25 to 0.45 the drift is noticeable, and responses can leave the original intent. Above 0.45 the misalignment is severe, and re-anchoring is required."
+  - question: "How is context pollution different from context rot or context poisoning?"
+    answer: "Context pollution is the measured distance from intent. Context rot is performance falling as the window gets longer, including when the added tokens are still on the topic. Context poisoning is a false or hallucinated claim that later turns treat as fact. Debris in the window is a source of pollution."
+  - question: "How do you reduce context pollution?"
+    answer: "Save an anchor embedding of the agreed intent, prune turns that are stale or in conflict, and restate the intent when the score rises. When CP exceeds 0.45, re-anchoring means confirming the intent with the user and replacing the anchor. Leaky prompts are the failure mode that produces the distance. Context management is the practice that keeps the environment coherent."
 homepage:
   section: "applied-ai-agentic-systems"
   order: 6
 ---
 
-[Leaky prompts create context pollution](/blog/leaky-prompts) that degrades agent performance over time. As agents take on longer, more complex workflows, maintaining alignment with the user's intent becomes a system problem. A conversation can accumulate revisions, side paths, clarifications, and stale context until the agent is no longer planning from the right informational environment.
-
-Context pollution measures that degradation. It captures the semantic distance between the user's original intent and the agent's current working context, giving the system a concrete signal for when re-anchoring or [correction](/blog/agentic-self-correction) is required.
-
-## Defining Context Pollution
+Context pollution is the measurable semantic distance between a user's original intent and an agent's current working context. Revisions, side paths, and stale turns increase that distance while the agent continues to answer as if the working context were still the original request. The distance is $CP = 1 - S(\text{anchor}, \text{current})$, one minus the cosine similarity of an embedding of the original intent and an embedding of the current working context. Below 0.10 the agent is aligned. Above 0.45, re-anchoring is required.
 
 > **Context pollution** is the measurable distance between original intent and current direction, created by the natural entropy of complex interactions.
+
+[Leaky Prompts](/blog/leaky-prompts) is the failure mode that produces the distance. [Context Management](/blog/context-management) is the practice that keeps the working environment coherent. [Context Management for Long-Running Knowledge Extraction Systems](/blog/context-management-for-long-running-knowledge-extraction-systems) is a worked example—an interview that has to stay on the knowledge it is trying to surface.
+
+## Defining Context Pollution
 
 ### Formula
 
@@ -44,6 +59,24 @@ Context pollution becomes actionable at defined thresholds.
 | **> 0.45**    | High Risk  | Severe misalignment. System is likely optimizing against outdated or polluted context. Re-anchoring required. |
 
 These thresholds turn drift into a decision point—the system either stays within bounds or triggers intervention.
+
+## Pollution, Rot, and Poisoning
+
+The same window failure gets three names, and the names are not interchangeable.
+
+**Context pollution** is the measurable drift of working context away from original intent—a worse signal-to-noise ratio, and intent that has actually diverged. Tool traces, dead-end branches, and stale plans are sources of that distance.
+
+**Context rot** is performance falling as the input gets longer. [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) treats context as a finite attention budget, and [Context Rot](https://www.trychroma.com/research/context-rot) measures the length effect directly. The same task grows less reliable as the token count grows, including when the extra tokens are still on the topic. A long window can remain aligned with the original intent. A short window can already be polluted.
+
+**Context poisoning** is a bad fact or a hallucination that later turns treat as given. [How Long Contexts Fail](https://www.dbreunig.com/2025/06/22/how-contexts-fail-and-how-to-fix-them.html) separates poisoning from distraction, confusion, and clash. Poisoning is a load-bearing error inside the window. Pollution is the distance from intent, and a poisoned fact is one way the distance grows.
+
+Debris, a dead-end branch, and a poisoned fact all lower $S(\text{anchor}, \text{current})$ and raise $CP$. The thresholds in the table above turn that score into a decision to stay within bounds, to review, or to re-anchor.
+
+## Sources in the Context Window
+
+The window fills with material the original request did not contain. Tool-call traces, exploratory dead ends, intermediate state, the agent's own verbose output, and plans the user has already replaced all occupy the context the model conditions on. A larger window stores more of that material and leaves the original distance intact.
+
+Those sources are inputs to $CP$. The controls stay the ones in this post: an anchor embedding of the agreed plan, pruning of turns that no longer serve the intent, and re-anchoring when $CP$ exceeds 0.45.
 
 ---
 
@@ -149,6 +182,6 @@ Context pollution makes that misalignment visible before it reaches the user. It
 
 [Leaky Prompts](/blog/leaky-prompts) describes the failure mode. Context pollution describes the technical cause. Context pollution measurement provides the signal that makes intervention possible.
 
-Measurement without action is monitoring. Measurement with action—re-anchoring, context pruning, threshold-triggered intervention—is the beginning of self-correction. The agent detects its own drift, surfaces the signal, and either realigns or escalates. [Context management](/blog/context-management) defines the environment. The measurement layer tells you when that environment is degrading. The correction loop brings it back.
+Measurement without action is monitoring. Measurement with action—re-anchoring, context pruning, threshold-triggered intervention—is the beginning of self-correction. The agent detects its own drift, surfaces the signal, and either realigns or escalates. [Context management](/blog/context-management) defines the environment. [Context Management for Long-Running Knowledge Extraction Systems](/blog/context-management-for-long-running-knowledge-extraction-systems) is that environment inside a long interview. The measurement layer tells you when that environment is degrading. The correction loop brings it back.
 
 The best agent systems will not be those that start strong. They will be the ones that stay aligned.

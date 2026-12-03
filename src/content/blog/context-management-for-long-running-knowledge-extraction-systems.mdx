@@ -1,14 +1,17 @@
 ---
 layout: "../../layouts/BlogPost.astro"
 title: "Context Management for Long-Running Knowledge Extraction Systems"
-description: "Long-running knowledge extraction systems degrade as drift, stale context, and conversational noise accumulate. Context management preserves coherence over time, keeping interviews, skill capture, and heuristic extraction aligned with the knowledge the system is trying to surface."
+description: "A worked example: drift, stale context, and conversational noise degrade long-running knowledge extraction, and context management keeps the interview aligned."
 image: "/images/og/context-management-long-running-extraction.png"
 pubDate: "09/07/2024"
+updatedDate: "12/03/2026"
 ---
 
 Knowledge extraction is easy to start and hard to keep coherent.
 
 The challenge is not generating questions. It is maintaining the informational conditions that let a system keep extracting the right knowledge over time. Once an interaction stretches across many turns, demonstrations, artifacts, clarifications, and follow-up branches, coherence starts to degrade. Tangents accumulate. Early assumptions go stale. Partial answers remain in circulation long after they should have been refined or discarded. The system is still active, but it is no longer planning from the right environment.
+
+The posts that followed split the problem into a practice, a failure mode, and a signal: [context management](/blog/context-management), [leaky prompts](/blog/leaky-prompts), and [measuring context pollution](/blog/measuring-context-pollution). Pollution is the signal that the interview has left the knowledge the system meant to capture.
 
 That is the core problem in long-running knowledge extraction systems. Whether the format is an expert interview, a retrospective, a skill deconstruction session, a heuristic elicitation workflow, or a collaborative expert discussion, the system has to stay aligned with the knowledge it is trying to surface. If it does not, extraction quality degrades even when the underlying model remains capable.
 

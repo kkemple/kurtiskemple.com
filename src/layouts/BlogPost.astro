@@ -8,14 +8,27 @@ import { bio } from "../data/bio";
 import katexCss from "katex/dist/katex.min.css?url";
 import "../styles/global.css";
 
+interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+interface DefinedTerm {
+  name: string;
+  description: string;
+}
+
 interface Props {
   frontmatter: {
     description: string;
     image?: string;
     title: string;
-    pubDate: string;
+    pubDate: string | Date;
+    updatedDate?: string | Date;
     hide?: boolean;
     math?: boolean;
+    about?: DefinedTerm;
+    faq?: FaqItem[];
   };
 }
 
@@ -26,11 +39,16 @@ const ogImage = new URL(
   frontmatter.image ?? "/images/og/homepage.png",
   siteUrl,
 ).href;
-const published = new Date(frontmatter.pubDate);
-const publishedDate = published.toISOString();
+const publishedDate = toIso(frontmatter.pubDate);
+const modifiedDate = frontmatter.updatedDate
+  ? toIso(frontmatter.updatedDate)
+  : undefined;
 const markdownPath = `${Astro.url.pathname.replace(/\/$/, "")}/md`;
-const articleSchema = {
-  "@context": "https://schema.org",
+const faqItems = (frontmatter.faq ?? []).filter(
+  (item) => item.question.trim() && item.answer.trim(),
+);
+
+const blogPosting: Record<string, unknown> = {
   "@type": "BlogPosting",
   headline: frontmatter.title,
   description: frontmatter.description,
@@ -45,8 +63,51 @@ const articleSchema = {
   mainEntityOfPage: canonicalUrl,
 };
 
-function formatDate(dateString: string) {
-  const date = new Date(dateString);
+if (modifiedDate) {
+  blogPosting.dateModified = modifiedDate;
+}
+
+if (frontmatter.about?.name && frontmatter.about.description) {
+  blogPosting.about = {
+    "@type": "DefinedTerm",
+    name: frontmatter.about.name,
+    description: frontmatter.about.description,
+  };
+}
+
+const articleSchema =
+  faqItems.length > 0
+    ? {
+        "@context": "https://schema.org",
+        "@graph": [
+          blogPosting,
+          {
+            "@type": "FAQPage",
+            "@id": `${canonicalUrl}#faq`,
+            url: canonicalUrl,
+            mainEntity: faqItems.map((item) => ({
+              "@type": "Question",
+              name: item.question,
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: item.answer,
+              },
+            })),
+          },
+        ],
+      }
+    : {
+        "@context": "https://schema.org",
+        ...blogPosting,
+      };
+
+function toIso(value: string | Date) {
+  const date = value instanceof Date ? value : new Date(value);
+  return date.toISOString();
+}
+
+function formatDate(value: string | Date) {
+  const date = value instanceof Date ? value : new Date(value);
 
   const formatter = new Intl.DateTimeFormat("en-US", {
     month: "long",
@@ -79,6 +140,7 @@ function getOrdinalSuffix(day: number) {
       image={frontmatter.image}
       ogType="article"
       publishedTime={publishedDate}
+      modifiedTime={modifiedDate}
       noindex={frontmatter.hide === true}
       jsonLd={articleSchema}
     />
@@ -100,21 +162,41 @@ function getOrdinalSuffix(day: number) {
         >
           {frontmatter.title}
         </h1>
-        <div class="flex items-center mb-4">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
           <time class="text-autumn-fire font-bold" datetime={publishedDate}>
             {formatDate(frontmatter.pubDate)}
           </time>
+          {
+            modifiedDate && frontmatter.updatedDate && (
+              <time class="text-autumn-fire" datetime={modifiedDate}>
+                Updated {formatDate(frontmatter.updatedDate)}
+              </time>
+            )
+          }
           <button
             id="copy-markdown-btn"
             type="button"
             data-markdown-path={markdownPath}
-            class="ml-4 text-xs px-3 py-1 border border-honey-crusted-chicken text-honey-crusted-chicken rounded-full font-bold transition-colors duration-300 hover:bg-honey-crusted-chicken hover:text-naval-night focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-honey-crusted-chicken"
+            class="text-xs px-3 py-1 border border-honey-crusted-chicken text-honey-crusted-chicken rounded-full font-bold transition-colors duration-300 hover:bg-honey-crusted-chicken hover:text-naval-night focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-honey-crusted-chicken"
           >
             Copy Post
           </button>
         </div>
         <div class="blog-post mb-16 rounded-lg">
           <slot />
+          {
+            faqItems.length > 0 && (
+              <section aria-labelledby="post-questions">
+                <h2 id="post-questions">Questions</h2>
+                {faqItems.map((item) => (
+                  <div>
+                    <p class="font-bold mb-2">{item.question}</p>
+                    <p>{item.answer}</p>
+                  </div>
+                ))}
+              </section>
+            )
+          }
         </div>
       </main>
 
