@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  site-origin:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
