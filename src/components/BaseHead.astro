@@ -1,5 +1,6 @@
 ---
 import { Font } from "astro:assets";
+import { requireSite } from "../site";
 
 interface Props {
   title: string;
@@ -23,7 +24,7 @@ const {
   jsonLd,
 } = Astro.props;
 
-const siteUrl = Astro.site ?? new URL("https://kurtiskemple.com");
+const siteUrl = requireSite(Astro.site);
 const canonicalUrl = new URL(Astro.url.pathname, siteUrl).href;
 const metaImage = new URL(image ?? "/images/og/homepage.png", siteUrl).href;
 const rssUrl = new URL("rss.xml", siteUrl).href;
