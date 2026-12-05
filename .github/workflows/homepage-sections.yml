@@ -1,0 +1,21 @@
+name: Homepage sections
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Check homepage section names
+        timeout-minutes: 2
+        run: node scripts/check-homepage-sections.mjs
