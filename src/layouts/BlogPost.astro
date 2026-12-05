@@ -5,6 +5,7 @@ import Footer from "../components/Footer.astro";
 import Banner from "../components/Banner.astro";
 import SkipLink from "../components/SkipLink.astro";
 import { bio } from "../data/bio";
+import { requireSite } from "../site";
 import katexCss from "katex/dist/katex.min.css?url";
 import "../styles/global.css";
 
@@ -20,7 +21,7 @@ interface Props {
 }
 
 const { frontmatter } = Astro.props;
-const siteUrl = Astro.site ?? new URL("https://kurtiskemple.com");
+const siteUrl = requireSite(Astro.site);
 const canonicalUrl = new URL(Astro.url.pathname, siteUrl).href;
 const ogImage = new URL(
   frontmatter.image ?? "/images/og/homepage.png",
@@ -39,7 +40,7 @@ const articleSchema = {
     "@type": "Person",
     name: "Kurtis Kemple",
     description: bio.synopsis,
-    url: "https://kurtiskemple.com",
+    url: siteUrl.origin,
   },
   image: ogImage,
   mainEntityOfPage: canonicalUrl,
