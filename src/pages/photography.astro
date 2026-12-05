@@ -3,6 +3,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import Layout from "../layouts/Layout.astro";
 import { Image, getImage } from "astro:assets";
+import { photographyDescription } from "../data/photography";
 
 const lightboxMaxEdge = 2400;
 
@@ -20,9 +21,6 @@ async function lightboxSrc(publicPath: string) {
   });
   return image.src;
 }
-
-const photographyDescription =
-  "Street and portrait photography by Kurtis Kemple. Gallery-featured work exploring urban life, people, and place.";
 
 // Photo data with proper public URL references
 const photosData = [

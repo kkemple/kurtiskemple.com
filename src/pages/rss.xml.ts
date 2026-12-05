@@ -1,21 +1,19 @@
 import rss from "@astrojs/rss";
 import { getCollection } from "astro:content";
 import type { APIContext } from "astro";
-import { bio } from "../data/bio";
+import { isPublishedPost } from "../blog";
+import { summary } from "../data/bio";
 import { requireSite } from "../site";
 
 export async function GET(context: APIContext) {
-  const posts = await getCollection(
-    "blog",
-    ({ data }) => data.hide !== true,
-  );
+  const posts = await getCollection("blog", ({ data }) => isPublishedPost(data));
   const sorted = posts.sort(
     (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime(),
   );
 
   return rss({
     title: "Kurtis Kemple",
-    description: bio.synopsis,
+    description: summary,
     site: requireSite(context.site).toString(),
     items: sorted.map((post) => ({
       title: post.data.title,

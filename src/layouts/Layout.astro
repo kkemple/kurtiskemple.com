@@ -4,7 +4,7 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Banner from "../components/Banner.astro";
 import SkipLink from "../components/SkipLink.astro";
-import { bio } from "../data/bio";
+import { role, summary } from "../data/bio";
 import { requireSite } from "../site";
 import "../styles/global.css";
 
@@ -14,13 +14,14 @@ interface Props {
   image?: string;
 }
 
-const { title, description = bio.synopsis, image } = Astro.props;
+const { title, description = summary, image } = Astro.props;
 const siteUrl = requireSite(Astro.site);
 const personSchema = {
   "@context": "https://schema.org",
   "@type": "Person",
   name: "Kurtis Kemple",
-  description: bio.synopsis,
+  description: summary,
+  jobTitle: role,
   url: siteUrl.origin,
   sameAs: [
     "https://www.linkedin.com/in/kurtiskemple/",
