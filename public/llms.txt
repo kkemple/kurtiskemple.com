@@ -8,7 +8,7 @@ Last updated: December 5, 2026
 
 The site is intentionally minimal — three pages plus individual blog posts.
 
-- **Homepage** (https://kurtiskemple.com): Introduces Kurtis and surfaces featured writing organized by theme — AI Strategy & Innovation, The Friction Economy, and Developer Relations.
+- **Homepage** (https://kurtiskemple.com): Introduces Kurtis and surfaces featured writing organized by theme — Applied AI & Agentic Systems, Market Research & Competitive Intelligence, Developer Enablement & Platform Strategy, and On Clarity, Power, and Agency.
 - **Blog index** (https://kurtiskemple.com/blog): Full archive of published writing.
 - **Individual blog posts** (https://kurtiskemple.com/blog/[slug]): All content linked throughout this document resolves here.
 - **Raw markdown versions** (https://kurtiskemple.com/blog/[slug]/md): Every post is also available as pure markdown at this path — useful for LLM ingestion, summarization, or any context where clean text is preferred over HTML.
