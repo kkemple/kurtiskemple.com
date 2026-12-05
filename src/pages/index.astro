@@ -2,32 +2,11 @@
 import Layout from "../layouts/Layout.astro";
 import ContentCard from "../components/ContentCard.astro";
 import { getCollection } from "astro:content";
-import { bio } from "../data/bio";
+import { isPublishedPost } from "../blog";
+import { bio, role, summary } from "../data/bio";
+import { homepageSections } from "../data/homepage";
 
-const homepageSections = [
-  {
-    key: "applied-ai-agentic-systems",
-    id: "ai-strategy",
-    title: "Applied AI & Agentic Systems",
-  },
-  {
-    key: "market-research-competitive-intelligence",
-    id: "market-research",
-    title: "Market Research & Competitive Intelligence",
-  },
-  {
-    key: "developer-enablement-platform-strategy",
-    id: "developer-enablement-platform-strategy",
-    title: "Developer Enablement & Platform Strategy",
-  },
-  {
-    key: "clarity-power-agency",
-    id: "clarity-power-agency",
-    title: "On Clarity, Power, and Agency",
-  },
-] as const;
-
-const posts = await getCollection("blog", ({ data }) => data.hide !== true);
+const posts = await getCollection("blog", ({ data }) => isPublishedPost(data));
 
 const sectionsWithPosts = homepageSections.map((section) => ({
   ...section,
@@ -43,11 +22,11 @@ const sectionsWithPosts = homepageSections.map((section) => ({
 
 <Layout
   title="Home | Kurtis Kemple"
-  description={bio.synopsis}
+  description={summary}
   image="/images/og/homepage.png"
 >
   <div class="container mx-auto px-4">
-    <div class="mb-24 lg:mb-48">
+    <div class="mb-12">
       <div class="text-center">
         <h1 class="text-5xl lg:text-7xl mb-6">Hey, I'm Kurt.</h1>
         <p
@@ -68,6 +47,17 @@ const sectionsWithPosts = homepageSections.map((section) => ({
           >
         </p>
       </div>
+    </div>
+
+    <div class="max-w-xl mx-auto mb-24 lg:mb-48">
+      <p class="text-xl md:text-2xl text-honey-crusted-chicken font-heading mb-8 text-center">
+        {role}
+      </p>
+      {
+        bio.split("\n\n").map((paragraph) => (
+          <p class="mb-6 text-lg leading-relaxed">{paragraph}</p>
+        ))
+      }
     </div>
 
     {

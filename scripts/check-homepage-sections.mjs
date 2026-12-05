@@ -6,34 +6,36 @@ function read(path) {
   return fs.readFileSync(new URL(path, root), "utf8");
 }
 
-const index = read("src/pages/index.astro");
-const start = index.indexOf("const homepageSections");
-const end = index.indexOf("] as const", start);
-const block = start >= 0 && end > start ? index.slice(start, end) : "";
+const data = read("src/data/homepage.ts");
+const start = data.indexOf("homepageSections");
+const end = data.indexOf("] as const", start);
+const block = start >= 0 && end > start ? data.slice(start, end) : "";
 const titles = [...block.matchAll(/title:\s*"([^"]+)"/g)].map((match) => match[1]);
 
 if (titles.length === 0) {
   console.error(
-    "Could not read homepage section titles from src/pages/index.astro (const homepageSections). Keep the titles in that array.",
+    "Could not read homepage section titles from src/data/homepage.ts (homepageSections).",
   );
   process.exit(1);
 }
 
-const llmsLines = read("public/llms.txt").split("\n");
-const homepageIndex = llmsLines.findIndex((line) => line.includes("**Homepage**"));
-if (homepageIndex < 0) {
-  console.error(
-    `public/llms.txt has no **Homepage** line. Name each homepage section from src/pages/index.astro on that line: ${titles.join("; ")}.`,
+const failures = [];
+const index = read("src/pages/index.astro");
+const llmsPage = read("src/pages/llms.txt.ts");
+
+if (!index.includes("homepageSections")) {
+  failures.push(
+    "src/pages/index.astro must render homepageSections from src/data/homepage.ts.",
   );
-  process.exit(1);
+}
+if (!llmsPage.includes("homepageSections")) {
+  failures.push(
+    "src/pages/llms.txt.ts must pass homepageSections into the llms.txt renderer.",
+  );
 }
 
-const homepageLine = llmsLines[homepageIndex];
-const missing = titles.filter((title) => !homepageLine.includes(title));
-if (missing.length > 0) {
-  console.error(
-    `public/llms.txt:${homepageIndex + 1} must name each homepage section from src/pages/index.astro. Missing ${missing.map((title) => `"${title}"`).join(", ")}. Replace the theme list on that line.`,
-  );
+if (failures.length > 0) {
+  console.error(failures.join("\n"));
   process.exit(1);
 }
 

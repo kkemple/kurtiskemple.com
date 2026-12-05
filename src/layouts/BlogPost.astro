@@ -4,7 +4,8 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Banner from "../components/Banner.astro";
 import SkipLink from "../components/SkipLink.astro";
-import { bio } from "../data/bio";
+import { markdownTwinPath } from "../blog";
+import { role, summary } from "../data/bio";
 import { requireSite } from "../site";
 import katexCss from "katex/dist/katex.min.css?url";
 import "../styles/global.css";
@@ -29,7 +30,7 @@ const ogImage = new URL(
 ).href;
 const published = new Date(frontmatter.pubDate);
 const publishedDate = published.toISOString();
-const markdownPath = `${Astro.url.pathname.replace(/\/$/, "")}/md`;
+const markdownPath = markdownTwinPath(Astro.url.pathname);
 const articleSchema = {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
@@ -39,7 +40,8 @@ const articleSchema = {
   author: {
     "@type": "Person",
     name: "Kurtis Kemple",
-    description: bio.synopsis,
+    description: summary,
+    jobTitle: role,
     url: siteUrl.origin,
   },
   image: ogImage,

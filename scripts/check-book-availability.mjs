@@ -7,43 +7,35 @@ function read(path) {
 }
 
 const bioSource = read("src/data/bio.ts");
-const synopsis = bioSource.match(/synopsis:\s*"([^"]*)"/)?.[1];
-const bio = bioSource.match(/bio:\s*`([\s\S]*?)`,/)?.[1];
+const bio = bioSource.match(/export const bio = `([\s\S]*?)`;/)?.[1];
+const role = bioSource.match(/export const role =\s*\n?\s*"([^"]*)"/)?.[1];
 const bookHref = read("src/components/Banner.astro").match(
   /ctaHref = "([^"]+)"/,
 )?.[1];
 
-if (!synopsis || !bio || !bookHref) {
+if (!bio || !role || !bookHref) {
   console.error(
-    "Could not read the book availability source. Keep the synopsis and bio strings in src/data/bio.ts and the default ctaHref in src/components/Banner.astro.",
+    "Could not read the bio source. Keep export const bio and export const role in src/data/bio.ts and the default ctaHref in src/components/Banner.astro.",
   );
   process.exit(1);
 }
 
-const clause = synopsis.match(
-  /\*Effective DevRel\*, (.+?) through Apress/,
-)?.[1];
-if (!clause) {
-  console.error(
-    'src/data/bio.ts synopsis must state Effective DevRel availability as "*Effective DevRel*, <clause> through Apress" so README.md and public/llms.txt can match it.',
-  );
+const phrase = "Effective DevRel from Apress";
+if (!bio.includes(phrase)) {
+  console.error(`src/data/bio.ts must include "${phrase}".`);
   process.exit(1);
 }
 
-const fragment = `${clause} through Apress`;
 const failures = [];
-const llms = read("public/llms.txt");
 const readme = read("README.md");
 
-if (!llms.includes(synopsis)) {
+if (!readme.includes(role)) {
   failures.push(
-    "public/llms.txt section 2.0 must include the synopsis from src/data/bio.ts verbatim. Replace that paragraph with bio.synopsis.",
+    `README.md must include the role line from src/data/bio.ts ("${role}").`,
   );
 }
-if (!llms.includes(bio)) {
-  failures.push(
-    "public/llms.txt section 2.1 must include the bio from src/data/bio.ts verbatim. Replace those paragraphs with bio.bio.",
-  );
+if (!readme.includes(bio)) {
+  failures.push("README.md must include the bio from src/data/bio.ts verbatim.");
 }
 
 const linked = readme.match(/\[Effective DevRel\]\(([^)]+)\)/)?.[1];
@@ -53,22 +45,21 @@ if (linked !== bookHref) {
   );
 }
 
-function statusLines(file, text) {
-  text.split("\n").forEach((line, index) => {
-    if (
-      line.includes("Effective DevRel") &&
-      line.includes("Apress") &&
-      !line.includes(fragment)
-    ) {
-      failures.push(
-        `${file}:${index + 1} states a different Effective DevRel availability than src/data/bio.ts ("${fragment}"). Use that clause.`,
-      );
-    }
-  });
-}
+const stale = [
+  "Sr. Director of Developer Relations",
+  "leads developer strategy for the Slack Platform",
+  "leads developer strategy for Slack Platform",
+  "two more books",
+  "Architecting AI Platforms",
+  "available now through Apress",
+  "releasing through Apress",
+];
 
-statusLines("README.md", readme);
-statusLines("public/llms.txt", llms);
+for (const stalePhrase of stale) {
+  if (readme.includes(stalePhrase)) {
+    failures.push(`README.md still contains "${stalePhrase}".`);
+  }
+}
 
 if (failures.length > 0) {
   console.error(failures.join("\n"));

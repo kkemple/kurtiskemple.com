@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
+import { postMarkdown } from "../../../blog";
 
 export async function getStaticPaths() {
   const blogEntries = await getCollection("blog");
@@ -11,9 +12,7 @@ export async function getStaticPaths() {
 
 export const GET: APIRoute = ({ props }) => {
   const { entry } = props;
-  const body = `# ${entry.data.title}\n\n${entry.body}`;
-
-  return new Response(body, {
+  return new Response(postMarkdown(entry.data.title, entry.body), {
     status: 200,
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });

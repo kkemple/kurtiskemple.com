@@ -2,15 +2,11 @@
 import Layout from "../../layouts/Layout.astro";
 import ContentCard from "../../components/ContentCard.astro";
 import { getCollection } from "astro:content";
+import { compareBlogPosts, isPublishedPost } from "../../blog";
 
-const posts = await getCollection("blog", ({ data }) => data.hide !== true);
+const posts = await getCollection("blog", ({ data }) => isPublishedPost(data));
 
-const sortedPosts = posts.sort((a, b) => {
-  if (a.data.featured !== b.data.featured) {
-    return a.data.featured ? -1 : 1;
-  }
-  return b.data.pubDate.getTime() - a.data.pubDate.getTime();
-});
+const sortedPosts = posts.sort(compareBlogPosts);
 
 const featuredPosts = sortedPosts.filter((post) => post.data.featured);
 const regularPosts = sortedPosts.filter((post) => !post.data.featured);
