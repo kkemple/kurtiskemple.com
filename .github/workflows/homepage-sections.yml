@@ -1,0 +1,19 @@
+name: Homepage sections
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  homepage-sections:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Check homepage section names
+        run: node scripts/check-homepage-sections.mjs
