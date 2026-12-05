@@ -1,5 +1,4 @@
 import { markdownTwinPath, postMarkdown } from "./blog";
-import { renderLlmsReference } from "./data/llms-reference";
 
 export type LlmsPost = {
   slug: string;
@@ -46,8 +45,6 @@ export function renderLlmsTxt(input: {
     role,
     "",
     bio,
-    "",
-    renderLlmsReference(site).trim(),
     "",
     "## Site",
     "",

@@ -21,6 +21,7 @@ const staleRolePhrases = [
   "leads developer strategy for the Slack Platform",
   "leads developer strategy for Slack Platform",
   "two more books",
+  "Architecting AI Platforms",
 ];
 
 function read(rel) {
