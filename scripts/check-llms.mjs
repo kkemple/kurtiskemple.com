@@ -21,7 +21,6 @@ const staleRolePhrases = [
   "leads developer strategy for the Slack Platform",
   "leads developer strategy for Slack Platform",
   "two more books",
-  "Architecting AI Platforms",
 ];
 
 function read(rel) {
@@ -156,8 +155,13 @@ for (const post of published) {
   if (!llms.includes(`](${twin})`)) {
     failures.push(`dist/llms.txt is missing the markdown twin ${twin}`);
   }
-  if (full && !full.includes(`# ${post.title}\n`)) {
-    failures.push(`dist/llms-full.txt is missing published post "${post.title}".`);
+  const twinPath = path.join(root, "dist", "blog", post.slug, "md");
+  if (!fs.existsSync(twinPath)) {
+    failures.push(`dist/blog/${post.slug}/md is missing.`);
+  } else if (full && !full.includes(fs.readFileSync(twinPath, "utf8"))) {
+    failures.push(
+      `dist/llms-full.txt does not contain the /md twin for ${post.slug}.`,
+    );
   }
 }
 

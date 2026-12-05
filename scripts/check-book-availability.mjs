@@ -39,9 +39,9 @@ if (!readme.includes(bio)) {
 }
 
 const linked = readme.match(/\[Effective DevRel\]\(([^)]+)\)/)?.[1];
-if (linked !== undefined && linked !== bookHref) {
+if (linked !== bookHref) {
   failures.push(
-    `README.md must link Effective DevRel to the default ctaHref in src/components/Banner.astro (${bookHref}). Found ${linked}.`,
+    `README.md must link Effective DevRel to the default ctaHref in src/components/Banner.astro (${bookHref}). Found ${linked ?? "no link"}.`,
   );
 }
 
