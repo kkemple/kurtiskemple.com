@@ -12,4 +12,6 @@ His perspective comes from building and supporting software across different env
 
 Kurtis is the author of Effective DevRel from Apress and outside work, he pursues independent research at the intersection of black hole thermodynamics and information theory, practices street photography, rides his motorcycles and enjoys time with his kids.
 
+[Effective DevRel](https://link.springer.com/book/9798868823725)
+
 This site is the primary home for my writing, frameworks, and published thinking across agentic experience design, platform strategy, developer relations, market dynamics, leadership, and related research. A structured reference for that body of work is available at `/llms.txt`.
