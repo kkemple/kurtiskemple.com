@@ -26,7 +26,7 @@ const sectionsWithPosts = homepageSections.map((section) => ({
   image="/images/og/homepage.png"
 >
   <div class="container mx-auto px-4">
-    <div class="mb-12">
+    <div class="mb-24">
       <div class="text-center">
         <h1 class="text-5xl lg:text-7xl mb-6">Hey, I'm Kurt.</h1>
         <p
@@ -47,17 +47,6 @@ const sectionsWithPosts = homepageSections.map((section) => ({
           >
         </p>
       </div>
-    </div>
-
-    <div class="max-w-xl mx-auto mb-24 lg:mb-48">
-      <p class="text-xl md:text-2xl text-honey-crusted-chicken font-heading mb-8 text-center">
-        {role}
-      </p>
-      {
-        bio.split("\n\n").map((paragraph) => (
-          <p class="mb-6 text-lg leading-relaxed">{paragraph}</p>
-        ))
-      }
     </div>
 
     {
