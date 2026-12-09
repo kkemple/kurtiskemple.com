@@ -9,9 +9,7 @@ The phrase "software factory" is having a moment, and like most good engineering
 
 Both answers miss the point. The first confuses a conveyor belt with a factory. The second confuses an implementation choice with an architecture.
 
-If we want to build systems that actually hold up, we need to strip away the buzzwords and build the definition from first principles. A software factory is a closed-loop system (specifications + autonomous pipelines + verification) that reliably turns intent into shippable software at scale.
-
-Remove any one of the three, and what you have left stops being a factory.
+If we want to build systems that actually hold up, we need to strip away the buzzwords and build the definition from first principles. A software factory is a closed-loop system (specifications + autonomous pipelines + verification) that reliably turns intent into shippable software at scale. Remove any one of the three, and what you have left stops being a factory.
 
 Start with the foundation: a closed-loop system. In control theory and engineering, a closed-loop system is an automatic control system in which a process is regulated by feedback. Think of the difference between a timed toaster and a thermostat. A toaster is open-loop. It runs for two minutes whether the bread is frozen or already on fire. A thermostat measures the room, compares it against the target, and adjusts. Most modern software delivery is still a toaster. Code gets written, tested, and pushed out the door, and when it breaks in production, humans scramble to figure out what happened and manually patch the mess. A software factory regulates itself through continuous feedback.
 
