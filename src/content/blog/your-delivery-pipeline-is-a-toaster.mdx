@@ -1,0 +1,28 @@
+---
+layout: "../../layouts/BlogPost.astro"
+title: "Your Delivery Pipeline Is a Toaster"
+description: "The phrase \"software factory\" is having a moment, and like most good engineering concepts that hit the mainstream, it is already being buried under hype."
+image: "/images/og/your-delivery-pipeline-is-a-toaster.png"
+pubDate: "12/09/2026"
+---
+The phrase "software factory" is having a moment, and like most good engineering concepts that hit the mainstream, it is already being buried under hype. Ask ten people in tech to define it today and you will get two predictable answers. Half will describe a glorified CI/CD pipeline: faster builds, more scripts, tighter deployment automation. The other half will describe a swarm of AI coding agents churning out pull requests while humans sip coffee.
+
+Both answers miss the point. The first confuses a conveyor belt with a factory. The second confuses an implementation choice with an architecture.
+
+If we want to build systems that actually hold up, we need to strip away the buzzwords and build the definition from first principles. A software factory is a closed-loop system (specifications + autonomous pipelines + verification) that reliably turns intent into shippable software at scale.
+
+Remove any one of the three, and what you have left stops being a factory.
+
+Start with the foundation: a closed-loop system. In control theory and engineering, a closed-loop system is an automatic control system in which a process is regulated by feedback. Think of the difference between a timed toaster and a thermostat. A toaster is open-loop. It runs for two minutes whether the bread is frozen or already on fire. A thermostat measures the room, compares it against the target, and adjusts. Most modern software delivery is still a toaster. Code gets written, tested, and pushed out the door, and when it breaks in production, humans scramble to figure out what happened and manually patch the mess. A software factory regulates itself through continuous feedback.
+
+That loop begins with intent, the purpose or result held in mind before work begins. Intent is human territory. It is the business problem to solve, the user need to meet, the outcome that matters. But intent on its own is too ambiguous for a machine to act on reliably. That is where specifications come in. A specification is a detailed, precise presentation of what is to be built, including its constraints and acceptance criteria. Without clear specifications, faster delivery is a faster way to ship the wrong thing.
+
+Next are autonomous pipelines. A pipeline is a structured, repeatable sequence of stages that moves work from specification to release. Making those pipelines autonomous, able to carry out tasks and adapt to new information without direct human guidance, is what separates a factory from a manual assembly line. Notice what is deliberately missing from this definition: AI agents. Whether a stage in your pipeline is executed by an LLM agent, a deterministic compiler, a static analyzer, or a workflow engine is an implementation detail. Tools will change every six months. A durable definition describes the system's properties. Autonomy belongs to the pipeline.
+
+The third pillar, verification, is what closes the loop. Most engineering teams treat verification as a pre-ship hurdle: unit tests, integration suites, security scans, and a green checkmark on a pull request. That is only half the job. Verification is the act of confirming, through objective evidence, that specified requirements have been fulfilled. In a software factory, that spans both sides of release: pre-release risk mitigation and post-release production monitoring. When observability tools, error trackers, or performance telemetry detect a failure or drift in production, that evidence feeds back into the system to trigger corrections, tighten specifications, and harden future output.
+
+Put those three pieces together inside a closed loop, and you get scale: throughput that increases without a proportional rise in manual effort or a collapse in reliability.
+
+Right now, teams are rushing to bolt generative AI onto broken, open-loop delivery processes and calling the result a software factory. When you drop high-speed code generation into a system with vague specifications, brittle pipelines, and weak verification, you get an unmanageable flood of unverified software that humans still have to babysit, debug, and clean up.
+
+A software factory is a disciplined, self-correcting system where humans own intent and specifications, autonomous pipelines handle the work of delivery, and continuous verification keeps the whole machine honest. Build that, and the factory works with whatever tools you plug into it.
