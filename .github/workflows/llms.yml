@@ -1,7 +1,6 @@
 name: llms.txt
 
 on:
-  push:
   pull_request:
 
 permissions:

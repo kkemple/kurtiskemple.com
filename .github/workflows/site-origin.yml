@@ -1,7 +1,6 @@
 name: Site origin
 
 on:
-  push:
   pull_request:
 
 permissions:

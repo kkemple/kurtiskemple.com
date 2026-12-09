@@ -1,7 +1,6 @@
 name: Book availability
 
 on:
-  push:
   pull_request:
 
 permissions:
