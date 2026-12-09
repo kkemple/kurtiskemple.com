@@ -1,7 +1,6 @@
 name: Homepage sections
 
 on:
-  push:
   pull_request:
 
 permissions:
