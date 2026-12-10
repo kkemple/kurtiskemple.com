@@ -38,15 +38,23 @@ if (durations.some((dur) => !Number.isFinite(dur))) {
 
 const total = durations.reduce((sum, dur) => sum + dur, 0);
 const expected = formatTime(total);
-const htmlPath = path.join(root, "dist/toast/index.html");
+const oldHtmlPath = path.join(root, "dist/toast/index.html");
+if (fs.existsSync(oldHtmlPath)) {
+  fail("dist/toast/index.html must not exist.");
+}
+if (fs.existsSync(path.join(root, "dist/toast"))) {
+  fail("dist/toast must not exist.");
+}
+
+const htmlPath = path.join(root, "dist/toaster/index.html");
 if (!fs.existsSync(htmlPath)) {
-  fail("dist/toast/index.html is missing. Build the site before checking the toast timeline.");
+  fail("dist/toaster/index.html is missing. Build the site before checking the toast timeline.");
 }
 
 const html = fs.readFileSync(htmlPath, "utf8");
 const rendered = html.match(/id="time-total"[^>]*>([^<]*)</);
 if (rendered == null) {
-  fail("dist/toast/index.html is missing #time-total.");
+  fail("dist/toaster/index.html is missing #time-total.");
 }
 
 const actual = rendered[1].trim();
@@ -56,7 +64,7 @@ if (actual !== expected) {
   );
 }
 
-const imagePath = "/images/og/toast.png";
+const imagePath = "/images/og/toaster.png";
 const ogImage = html.match(/<meta property="og:image" content="([^"]*)"/);
 const twitterImage = html.match(/<meta name="twitter:image" content="([^"]*)"/);
 if (ogImage == null || !ogImage[1].includes(imagePath)) {
@@ -65,8 +73,14 @@ if (ogImage == null || !ogImage[1].includes(imagePath)) {
 if (twitterImage == null || !twitterImage[1].includes(imagePath)) {
   fail(`twitter:image must include ${imagePath}`);
 }
-if (!fs.existsSync(path.join(root, "dist/images/og/toast.png"))) {
-  fail("dist/images/og/toast.png is missing.");
+if (!fs.existsSync(path.join(root, "dist/images/og/toaster.png"))) {
+  fail("dist/images/og/toaster.png is missing.");
+}
+if (fs.existsSync(path.join(root, "dist/images/og/toast.png"))) {
+  fail("dist/images/og/toast.png must not exist.");
+}
+if (html.includes("/images/og/toast.png")) {
+  fail("dist/toaster/index.html still references /images/og/toast.png.");
 }
 
 console.log("ok");
