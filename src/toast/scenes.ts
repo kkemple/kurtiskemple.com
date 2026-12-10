@@ -1,0 +1,466 @@
+import type { Beat } from "./storyboard";
+
+export interface SceneOpts {
+  layout: "wide" | "tall";
+  reduced: boolean;
+}
+
+export type SceneUpdater = (root: HTMLElement, t: number, opts: SceneOpts) => void;
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+export function easeOutCubic(value: number): number {
+  const t = clamp01(value);
+  return 1 - (1 - t) ** 3;
+}
+
+function q(root: HTMLElement, name: string): HTMLElement | null {
+  const node = root.querySelector(`[data-el="${name}"]`);
+  return node instanceof HTMLElement ? node : null;
+}
+
+function svg(root: HTMLElement, name: string): SVGElement | null {
+  const node = root.querySelector(`[data-el="${name}"]`);
+  return node instanceof SVGElement ? node : null;
+}
+
+function pathOf(root: HTMLElement, id: string): SVGPathElement | null {
+  const node = root.querySelector(`#${id}`);
+  return node instanceof SVGPathElement ? node : null;
+}
+
+function setText(root: HTMLElement, name: string, text: string): void {
+  const node = q(root, name);
+  if (node) node.textContent = text;
+}
+
+function setHidden(node: Element | null, hidden: boolean): void {
+  if (node) node.toggleAttribute("hidden", hidden);
+}
+
+function placeOnPath(path: SVGPathElement, dot: SVGElement, progress: number): void {
+  const length = path.getTotalLength();
+  const point = path.getPointAtLength(length * clamp01(progress));
+  dot.setAttribute("cx", point.x.toFixed(2));
+  dot.setAttribute("cy", point.y.toFixed(2));
+}
+
+function mmss(totalSeconds: number): string {
+  const seconds = Math.max(0, totalSeconds);
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return `${minutes}:${remainder < 10 ? "0" : ""}${remainder}`;
+}
+
+function paintToaster(root: HTMLElement, t: number, opts: SceneOpts): void {
+  const shown = opts.reduced ? 1 : clamp01(t);
+  const left = Math.ceil(120 * (1 - shown));
+  setText(root, "timer", mmss(left));
+  setText(root, "input", "INPUT: FROZEN BREAD");
+  const fill = q(root, "meter-fill");
+  if (fill) fill.style.width = `${shown * 100}%`;
+  const zone = shown < 0.45 ? "teal" : shown < 0.7 ? "orange" : "red";
+  const meter = q(root, "meter");
+  if (meter) meter.dataset.zone = zone;
+  const label =
+    shown < 0.45 ? "TOASTING" : shown < 0.7 ? "DONE" : shown < 0.85 ? "CHAR" : "ON FIRE";
+  setText(root, "meter-label", label);
+  const labelNode = q(root, "meter-label");
+  if (labelNode) labelNode.dataset.zone = zone;
+  const smokeOpacity = clamp01((shown - 0.7) / 0.15);
+  const smoke = q(root, "smoke");
+  if (smoke) {
+    smoke.style.opacity = String(smokeOpacity);
+    setHidden(smoke, smokeOpacity <= 0);
+    const puffs = smoke.querySelectorAll<HTMLElement>("[data-puff]");
+    puffs.forEach((puff) => {
+      const rise = smokeOpacity <= 0 ? 0 : -(shown - 0.7) * 120;
+      puff.style.transform = `translateY(${rise}px)`;
+    });
+  }
+  const flame = q(root, "flame");
+  if (flame) {
+    const on = shown >= 0.85;
+    setHidden(flame, !on);
+    const scale = on ? 1 + (shown - 0.85) * 1.5 : 1;
+    flame.style.transform = `scale(${scale})`;
+  }
+  const heat = q(root, "heat");
+  if (heat) heat.style.setProperty("--heat", String(clamp01((shown - 0.45) / 0.55)));
+}
+
+function paintThermo(root: HTMLElement, t: number, opts: SceneOpts): void {
+  const shown = opts.reduced ? 1 : clamp01(t);
+  const s = Math.min(shown / 0.75, 1);
+  const ambient = 18.5 + 2.5 * easeOutCubic(s);
+  const error = 21 - ambient;
+  const heaterOn = ambient < 21 - 0.3;
+  const needleDeg = -120 + ((ambient - 16) / 10) * 240;
+  const step =
+    shown < 0.25 ? "MEASURE" : shown < 0.5 ? "COMPARE" : shown < 0.75 ? "ADJUST" : "HOLD";
+  setText(root, "ambient", `${ambient.toFixed(1)}°`);
+  setText(root, "target", "TARGET 21.0°");
+  setText(root, "error", `ERROR ${error.toFixed(1)}°`);
+  const needle = svg(root, "needle");
+  if (needle) needle.setAttribute("transform", `rotate(${needleDeg.toFixed(2)} 60 60)`);
+  const ghost = svg(root, "ghost-needle");
+  if (ghost) ghost.setAttribute("transform", "rotate(-60 60 60)");
+  const heater = q(root, "heater");
+  if (heater) {
+    heater.textContent = heaterOn ? "HEATER ON" : "HEATER OFF";
+    heater.dataset.state = heaterOn ? "on" : "off";
+  }
+  for (const name of ["MEASURE", "COMPARE", "ADJUST"]) {
+    const chip = q(root, `step-${name.toLowerCase()}`);
+    if (!chip) continue;
+    if (step === "HOLD") {
+      chip.dataset.done = "true";
+      delete chip.dataset.active;
+    } else {
+      delete chip.dataset.done;
+      if (step === name) chip.dataset.active = "true";
+      else delete chip.dataset.active;
+    }
+  }
+  const holding = q(root, "holding");
+  setHidden(holding, step !== "HOLD");
+  const readout = q(root, "step-readout");
+  if (readout) readout.textContent = step;
+  const wire = pathOf(root, "p-wire");
+  const dot = svg(root, "wire-dot");
+  if (wire && dot) {
+    const progress = shown < 0.75 ? (shown * 3) % 1 : 1;
+    placeOnPath(wire, dot, progress);
+  }
+}
+
+function dim(root: HTMLElement, name: string, on: boolean): void {
+  const node = q(root, name);
+  if (node) node.classList.toggle("is-dim", on);
+}
+
+const updateIntro: SceneUpdater = (root, t, opts) => {
+  dim(root, "toaster-card", false);
+  dim(root, "thermo-card", false);
+  paintToaster(root, 0, { ...opts, reduced: false });
+  paintThermo(root, 0, { ...opts, reduced: false });
+  setHidden(q(root, "emphasis"), true);
+  setHidden(q(root, "badge"), true);
+  const fade = 0.3 / 5.5;
+  const first = opts.reduced ? 1 : 0.35 + 0.65 * clamp01(t / fade);
+  const second = opts.reduced ? 1 : 0.35 + 0.65 * clamp01((t - fade) / fade);
+  const toaster = q(root, "toaster-card");
+  const thermo = q(root, "thermo-card");
+  if (toaster) toaster.style.opacity = String(first);
+  if (thermo) thermo.style.opacity = String(second);
+};
+
+const updateToaster: SceneUpdater = (root, t, opts) => {
+  dim(root, "toaster-card", false);
+  dim(root, "thermo-card", true);
+  const toaster = q(root, "toaster-card");
+  const thermo = q(root, "thermo-card");
+  if (toaster) toaster.style.opacity = "1";
+  if (thermo) thermo.style.opacity = "0.8";
+  paintToaster(root, t, opts);
+  paintThermo(root, 0, { ...opts, reduced: false });
+  setHidden(q(root, "emphasis"), true);
+  const badge = q(root, "badge");
+  setHidden(badge, false);
+  if (badge) {
+    badge.textContent = "OPEN LOOP: NO SENSOR";
+    badge.dataset.tone = "orange";
+  }
+  setText(root, "loop-toaster", "");
+  setText(root, "loop-thermo", "");
+};
+
+const updateThermo: SceneUpdater = (root, t, opts) => {
+  dim(root, "toaster-card", true);
+  dim(root, "thermo-card", false);
+  const toaster = q(root, "toaster-card");
+  const thermo = q(root, "thermo-card");
+  if (toaster) toaster.style.opacity = "0.8";
+  if (thermo) thermo.style.opacity = "1";
+  paintToaster(root, 1, { ...opts, reduced: true });
+  paintThermo(root, t, opts);
+  setHidden(q(root, "emphasis"), true);
+  setHidden(q(root, "badge"), true);
+};
+
+const updateStill: SceneUpdater = (root, _t, opts) => {
+  dim(root, "toaster-card", false);
+  dim(root, "thermo-card", true);
+  const toaster = q(root, "toaster-card");
+  const thermo = q(root, "thermo-card");
+  if (toaster) toaster.style.opacity = "1";
+  if (thermo) thermo.style.opacity = "0.8";
+  paintToaster(root, 1, { ...opts, reduced: true });
+  paintThermo(root, 1, { ...opts, reduced: true });
+  setHidden(q(root, "emphasis"), false);
+  const emphasis = q(root, "emphasis");
+  if (emphasis) emphasis.classList.toggle("is-static", opts.reduced);
+  setHidden(q(root, "badge"), true);
+  setText(root, "loop-toaster", "OPEN LOOP");
+  setText(root, "loop-thermo", "CLOSED LOOP");
+};
+
+function setRow(root: HTMLElement, name: string, opacity: number, shift: number): void {
+  const row = q(root, name);
+  if (!row) return;
+  row.style.opacity = String(opacity);
+  row.style.transform = `translateY(${shift}px)`;
+}
+
+const updateMiss: SceneUpdater = (root, t) => {
+  setRow(root, "row-headline", 1, 0);
+  const shown = t >= 0.35 ? 1 : 0;
+  setRow(root, "row-1", shown, shown ? 0 : 8);
+  setRow(root, "row-2", 0, 8);
+};
+
+const updateImpl: SceneUpdater = (root, t) => {
+  setRow(root, "row-headline", 1, 0);
+  setRow(root, "row-1", 0.8, 0);
+  const shown = t >= 0.15 ? 1 : 0;
+  setRow(root, "row-2", shown, shown ? 0 : 8);
+};
+
+const updateRemove: SceneUpdater = (root, t) => {
+  const pillar = q(root, "pillar-verify");
+  if (pillar) pillar.dataset.out = t >= 0.4 ? "true" : "false";
+  setHidden(q(root, "stamp"), t < 0.6);
+};
+
+const updateShips: SceneUpdater = (root, t, opts) => {
+  const shown = opts.reduced ? 1 : clamp01(t);
+  const token = q(root, "token");
+  if (token) token.style.left = `${shown * 100}%`;
+  const stops = ["WRITE", "TEST", "PUSH", "PRODUCTION"];
+  const index = Math.min(stops.length - 1, Math.floor(shown * stops.length));
+  stops.forEach((name, i) => {
+    const node = q(root, `stop-${name.toLowerCase()}`);
+    if (node) node.dataset.on = i <= index ? "true" : "false";
+  });
+  setHidden(q(root, "fail-badge"), true);
+  setHidden(q(root, "patch"), true);
+  for (const name of ["err-0", "err-1", "err-2", "err-3"]) setHidden(q(root, name), true);
+};
+
+const updateBreaks: SceneUpdater = (root, t, opts) => {
+  const shown = opts.reduced ? 1 : clamp01(t);
+  const token = q(root, "token");
+  if (token) token.style.left = "100%";
+  const prod = q(root, "stop-production");
+  if (prod) {
+    prod.dataset.on = "true";
+    prod.dataset.fail = shown >= 0.15 ? "true" : "false";
+    prod.textContent = shown >= 0.15 ? "FAILURE" : "PRODUCTION";
+  }
+  const cues = [0.15, 0.25, 0.35, 0.45];
+  cues.forEach((cue, index) => {
+    setHidden(q(root, `err-${index}`), shown < cue);
+  });
+  setHidden(q(root, "scramble"), shown < 0.15);
+  setHidden(q(root, "patch"), shown < 0.5);
+};
+
+function setArcStroke(root: HTMLElement, color: string): void {
+  for (const id of ["p-forward", "p-return-a", "p-return-b", "p-return-c"]) {
+    const path = pathOf(root, id);
+    if (path) path.setAttribute("stroke", color);
+  }
+}
+
+function mixHex(from: string, to: string, amount: number): string {
+  const parse = (hex: string): [number, number, number] => {
+    const value = hex.replace("#", "");
+    return [
+      Number.parseInt(value.slice(0, 2), 16),
+      Number.parseInt(value.slice(2, 4), 16),
+      Number.parseInt(value.slice(4, 6), 16),
+    ];
+  };
+  const a = parse(from);
+  const b = parse(to);
+  const u = clamp01(amount);
+  const channel = (index: number): string =>
+    Math.round(a[index] + (b[index] - a[index]) * u)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${channel(0)}${channel(1)}${channel(2)}`;
+}
+
+function ring(root: HTMLElement, name: string, color: string | null): void {
+  const node = q(root, name);
+  if (!node) return;
+  if (color === null) node.style.boxShadow = "none";
+  else node.style.boxShadow = `0 0 0 3px ${color}`;
+}
+
+const updateRegulates: SceneUpdater = (root, t, opts) => {
+  const shown = opts.reduced ? 1 : clamp01(t);
+  const token = svg(root, "token");
+  const pulse = svg(root, "pulse");
+  const pulseC = svg(root, "pulse-c");
+  const forward = pathOf(root, "p-forward");
+  const returnA = pathOf(root, "p-return-a");
+  const returnB = pathOf(root, "p-return-b");
+  const returnC = pathOf(root, "p-return-c");
+  const prod = q(root, "prod-label");
+  if (shown < 0.85) {
+    if (prod) {
+      prod.textContent = shown < 0.25 ? "PRODUCTION" : "FAILURE";
+      prod.dataset.state = shown < 0.25 ? "idle" : "fail";
+    }
+  } else if (prod) {
+    prod.textContent = "OK";
+    prod.dataset.state = "ok";
+  }
+  const node = q(root, "node-prod");
+  if (node) node.dataset.shake = !opts.reduced && shown >= 0.25 && shown < 0.35 ? "true" : "false";
+  setHidden(token, !(shown < 0.25 || shown >= 0.85));
+  if (token && forward) {
+    if (shown < 0.25) placeOnPath(forward, token, shown / 0.25);
+    else if (shown >= 0.85) placeOnPath(forward, token, (shown - 0.85) / 0.15);
+  }
+  const traveling = shown >= 0.35 && shown < 0.55;
+  setHidden(pulse, !traveling && shown < 0.55);
+  setHidden(pulseC, !traveling);
+  if (traveling && pulse && pulseC && returnA && returnB && returnC) {
+    const u = (shown - 0.35) / 0.2;
+    if (u < 0.5) placeOnPath(returnA, pulse, u / 0.5);
+    else placeOnPath(returnB, pulse, (u - 0.5) / 0.5);
+    placeOnPath(returnC, pulseC, u);
+  } else if (shown >= 0.55 && pulse && returnB) {
+    setHidden(pulse, false);
+    placeOnPath(returnB, pulse, 1);
+    setHidden(pulseC, true);
+  }
+  const ringOn = shown >= 0.55 && shown < 0.85;
+  const ringColor = ringOn ? mixHex("#ff8fa0", "#14f1d9", (shown - 0.55) / 0.2) : null;
+  ring(root, "node-spec", shown >= 0.85 ? "#14f1d9" : ringColor);
+  ring(root, "node-pipe", shown >= 0.85 ? "#14f1d9" : ringColor);
+  setHidden(q(root, "badge-tighten"), shown < 0.75);
+  setHidden(q(root, "badge-harden"), shown < 0.75);
+  setArcStroke(root, shown >= 0.85 ? "#14f1d9" : "#6b7094");
+  if (shown >= 0.85) setArcStroke(root, "#14f1d9");
+};
+
+const updateEvidence: SceneUpdater = (root, t, opts) => {
+  const shown = opts.reduced ? 1 : clamp01(t);
+  const prod = q(root, "prod-label");
+  if (prod) {
+    prod.textContent = "OK";
+    prod.dataset.state = "ok";
+  }
+  const pulse = svg(root, "pulse");
+  const returnA = pathOf(root, "p-return-a");
+  const returnC = pathOf(root, "p-return-c");
+  if (pulse && returnC) {
+    setHidden(pulse, false);
+    placeOnPath(returnC, pulse, Math.min(shown / 0.75, 1));
+  }
+  if (pulse && returnA && shown < 0.01) placeOnPath(returnA, pulse, 0);
+  setHidden(q(root, "chip-trigger"), shown < 0.3);
+  setHidden(q(root, "chip-tighten"), shown < 0.55);
+  setHidden(q(root, "chip-harden"), shown < 0.8);
+  setHidden(q(root, "badge-tighten"), true);
+  setHidden(q(root, "badge-harden"), true);
+  setArcStroke(root, shown >= 0.8 ? "#14f1d9" : "#ff8fa0");
+  setHidden(svg(root, "token"), true);
+  setHidden(svg(root, "pulse-c"), true);
+};
+
+const updateHalf: SceneUpdater = (root, t, opts) => {
+  const shown = opts.reduced ? 1 : clamp01(t);
+  const question = q(root, "question");
+  const half = q(root, "half-panel");
+  if (opts.reduced) {
+    setHidden(question, true);
+    setHidden(half, false);
+    return;
+  }
+  setHidden(question, shown >= 0.7);
+  setHidden(half, shown < 0.7);
+};
+
+const updateTools: SceneUpdater = (root, t, opts) => {
+  const shown = opts.reduced ? 1 : clamp01(t);
+  const names = ["llm", "compiler", "analyzer", "workflow"];
+  const index = Math.min(names.length - 1, Math.floor(shown * names.length));
+  names.forEach((name, i) => {
+    const node = q(root, `tool-${name}`);
+    if (node) node.dataset.on = i === index ? "true" : "false";
+  });
+};
+
+const updateDetect: SceneUpdater = (root, t, opts) => {
+  const shown = opts.reduced ? 1 : clamp01(t);
+  const counters = [
+    ["count-latency", 80 + Math.round(shown * 740)],
+    ["count-errors", Math.round(shown * 1280)],
+    ["count-cost", Math.round(shown * 64)],
+  ] as const;
+  for (const [name, value] of counters) setText(root, name, String(value));
+  const breach = q(root, "breach");
+  if (breach) breach.dataset.on = shown >= 0.35 ? "true" : "false";
+};
+
+const updateChart: SceneUpdater = (root, t, opts) => {
+  const shown = opts.reduced ? 1 : clamp01(t);
+  const path = pathOf(root, "p-throughput");
+  if (!path) return;
+  const length = path.getTotalLength();
+  path.style.strokeDasharray = `${length}`;
+  path.style.strokeDashoffset = `${(1 - shown) * length}`;
+};
+
+const updateCards: SceneUpdater = (root, t, opts) => {
+  const shown = opts.reduced ? 1 : clamp01(t);
+  const cues: Array<[string, number]> = [
+    ["card-humans", 0.3],
+    ["card-pipes", 0.55],
+    ["card-verify", 0.8],
+  ];
+  for (const [name, cue] of cues) {
+    const card = q(root, name);
+    if (!card) continue;
+    const on = shown >= cue;
+    card.style.opacity = on ? "1" : "0";
+    card.style.transform = on ? "translateY(0)" : "translateY(8px)";
+  }
+};
+
+export const SCENES: Record<string, SceneUpdater | undefined> = {
+  "miss-point:miss-point": updateMiss,
+  "miss-point:impl-arch": updateImpl,
+  "thesis:remove-one": updateRemove,
+  "toaster-thermo:toaster-intro": updateIntro,
+  "toaster-thermo:toaster": updateToaster,
+  "toaster-thermo:thermostat": updateThermo,
+  "toaster-thermo:still-a-toaster": updateStill,
+  "delivery-breaks:ships-it": updateShips,
+  "delivery-breaks:breaks-prod": updateBreaks,
+  "feedback-loop:regulates": updateRegulates,
+  "feedback-loop:feeds-back": updateEvidence,
+  "verify-half:half-the-job": updateHalf,
+  "any-tool:any-stage-any-tool": updateTools,
+  "detect:detect": updateDetect,
+  "scale-chart:throughput": updateChart,
+  "factory-cards:closing-definition": updateCards,
+};
+
+export function updateScene(root: HTMLElement, beat: Beat, t: number, opts: SceneOpts): void {
+  const specific = SCENES[`${beat.scene}:${beat.slug}`];
+  const general = SCENES[beat.scene];
+  const updater = specific ?? general;
+  if (updater) updater(root, clamp01(t), opts);
+}
+
+export function reducedFrameT(slug: string): number {
+  if (slug === "toaster-intro") return 0;
+  return 1;
+}
