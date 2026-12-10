@@ -74,9 +74,9 @@ function paintToaster(root: HTMLElement, t: number, opts: SceneOpts): void {
   if (smoke) {
     smoke.style.opacity = String(smokeOpacity);
     setHidden(smoke, smokeOpacity <= 0);
+    const rise = opts.layout === "tall" || smokeOpacity <= 0 ? 0 : -(shown - 0.7) * 120;
     const puffs = smoke.querySelectorAll<HTMLElement>("[data-puff]");
     puffs.forEach((puff) => {
-      const rise = smokeOpacity <= 0 ? 0 : -(shown - 0.7) * 120;
       puff.style.transform = `translateY(${rise}px)`;
     });
   }
@@ -84,7 +84,7 @@ function paintToaster(root: HTMLElement, t: number, opts: SceneOpts): void {
   if (flame) {
     const on = shown >= 0.85;
     setHidden(flame, !on);
-    const scale = on ? 1 + (shown - 0.85) * 1.5 : 1;
+    const scale = opts.layout === "tall" || !on ? 1 : 1 + (shown - 0.85) * 1.5;
     flame.style.transform = `scale(${scale})`;
   }
   const heat = q(root, "heat");
@@ -321,8 +321,12 @@ const updateRegulates: SceneUpdater = (root, t, opts) => {
   }
   const node = q(root, "node-prod");
   if (node) node.dataset.shake = !opts.reduced && shown >= 0.25 && shown < 0.35 ? "true" : "false";
-  setHidden(token, !(shown < 0.25 || shown >= 0.85));
-  if (token && forward) {
+  const tokenHidden = !(shown < 0.25 || shown >= 0.85);
+  setHidden(token, tokenHidden);
+  if (token && tokenHidden) {
+    token.setAttribute("cx", "0");
+    token.setAttribute("cy", "0");
+  } else if (token && forward) {
     if (shown < 0.25) placeOnPath(forward, token, shown / 0.25);
     else if (shown >= 0.85) placeOnPath(forward, token, (shown - 0.85) / 0.15);
   }

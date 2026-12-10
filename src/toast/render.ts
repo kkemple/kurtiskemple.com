@@ -19,7 +19,7 @@ function wrap(beat: Beat, opts: RenderOpts, inner: string): string {
   const body = finale
     ? `<div class="finale-wrap beat-enter">${inner}</div>`
     : `<div class="scene-art beat-enter" aria-hidden="true">${inner}</div>`;
-  return `<div class="scene" data-scene="${beat.scene}" data-slug="${beat.slug}" data-variant="${opts.layout}" role="${finale ? "group" : "img"}" aria-label="${esc(label)}">${body}</div>`;
+  return `<div class="scene" data-scene="${beat.scene}" data-slug="${beat.slug}" data-variant="${opts.layout}" role="${finale ? "group" : "img"}" aria-label="${esc(label)}"><span class="bezel-mark"></span>${body}<span class="bezel-mark"></span></div>`;
 }
 
 function person(): string {
@@ -480,7 +480,7 @@ function renderBoth(): string {
 
 function renderDetect(): string {
   return board(`
-    <div class="chain">${chip("PRODUCTION")}<span class="arrow">→</span><span data-el="breach" class="chip chip-red">SLO BREACH</span><span class="arrow">→</span>${chip("DETECTED", "chip-teal")}</div>
+    <div class="chain">${chip("PRODUCTION")}<span class="arrow">→</span><span data-el="breach" class="chip chip-red slo-breach">SLO BREACH</span><span class="arrow">→</span>${chip("DETECTED", "chip-teal")}</div>
     <div class="chip-row">
       <span class="chip">LATENCY <span data-el="count-latency">80</span></span>
       <span class="chip">ERROR RATE <span data-el="count-errors">0</span></span>

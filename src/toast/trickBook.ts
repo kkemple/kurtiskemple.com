@@ -101,7 +101,24 @@ export function initTrickBook(options: TrickBookOptions): void {
     closeTrickBook();
   });
   modal.addEventListener("pointerdown", (event) => {
-    if (event.target === modal) closeTrickBook();
+    if (event.target !== modal) return;
+    event.preventDefault();
+    closeTrickBook();
+    const back = document.activeElement instanceof HTMLElement ? document.activeElement : byId("btn-defs");
+    const guard = (down: MouseEvent): void => {
+      document.removeEventListener("mousedown", guard, true);
+      down.preventDefault();
+      down.stopPropagation();
+      back.focus();
+    };
+    document.addEventListener("mousedown", guard, true);
+    window.setTimeout(() => document.removeEventListener("mousedown", guard, true), 0);
+  });
+  modal.addEventListener("mousedown", (event) => {
+    if (event.target !== modal || modal.hidden) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeTrickBook();
   });
   panel.addEventListener("keydown", trap);
   if (wired) return;
