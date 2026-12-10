@@ -1,0 +1,185 @@
+---
+import BaseHead from "../components/BaseHead.astro";
+import {
+  formatCombo,
+  formatDistance,
+  formatFinalScore,
+  formatScore,
+  formatSpeed,
+  healthPipClass,
+  INITIAL_COMBO,
+  INITIAL_DISTANCE,
+  INITIAL_HEALTH,
+  INITIAL_HI_SCORE,
+  INITIAL_SCORE,
+  INITIAL_SPEED,
+  INITIAL_ZONE_NAME,
+  MAX_HEALTH,
+  VIEW_H,
+  VIEW_W,
+} from "../chopper-or-die/constants";
+import { role, summary } from "../data/bio";
+import { requireSite } from "../site";
+import "../styles/chopper-or-die.css";
+
+const pageTitle = "CHOPPER OR DIE — Skate-Punk Arcade";
+const description =
+  "Ride a chopper through the boardwalk, warped tour grounds, and desert highway in a skate-punk arcade game with wheelies, chain whips, and a high score saved in this browser.";
+const siteUrl = requireSite(Astro.site);
+const canonicalUrl = new URL(Astro.url.pathname, siteUrl).href;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: pageTitle,
+  description,
+  url: canonicalUrl,
+  author: {
+    "@type": "Person",
+    name: "Kurtis Kemple",
+    description: summary,
+    jobTitle: role,
+    url: siteUrl.origin,
+  },
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead
+      title={`${pageTitle} | Kurtis Kemple`}
+      ogTitle={pageTitle}
+      description={description}
+      jsonLd={jsonLd}
+      preloadSiteFonts={false}
+    />
+  </head>
+  <body>
+    <div class="arcade-wrap">
+      <div class="hud-box">
+        <div class="checker"></div>
+        <div class="hud-grid">
+          <div class="hud-cell">
+            <span class="hud-label">SCORE</span>
+            <span class="hud-val" id="hudScore">{formatScore(INITIAL_SCORE)}</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-label">HI-SCORE</span>
+            <span class="hud-val pink" id="hudHiScore">{formatScore(INITIAL_HI_SCORE)}</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-label">SPEED</span>
+            <span class="hud-val teal" id="hudSpeed">{formatSpeed(INITIAL_SPEED)}</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-label">COMBO</span>
+            <span class="hud-val pink" id="hudCombo">{formatCombo(INITIAL_COMBO)}</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-label">ZONE</span>
+            <span class="hud-val" id="hudZone">{INITIAL_ZONE_NAME}</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-label">HEALTH</span>
+            <div class="health-bar" id="hudHealth">
+              {
+                Array.from({ length: MAX_HEALTH }, (_, index) => (
+                  <span class={healthPipClass(index, INITIAL_HEALTH)} />
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="screen-frame">
+        <canvas id="gameCanvas" width={VIEW_W} height={VIEW_H}></canvas>
+
+        <div class="overlay" id="titleOverlay">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h1 class="title-logo">CHOPPER OR DIE</h1>
+              <div class="subtitle-tag">WARPED SKATE-PUNK EDITION • 1987</div>
+              <div class="controls-panel">
+                <div><span class="kbd">↑↓ / W S</span> Switch 4 Lanes</div>
+                <div><span class="kbd">←→ / A D</span> Speed & Position</div>
+                <div><span class="kbd">SPACE</span> Wheelie / Air Tricks</div>
+                <div><span class="kbd">X / SHIFT</span> Chain Whip / Bash</div>
+                <div><span class="kbd">P</span> Pause Game</div>
+                <div><span class="kbd">M</span> Mute / Unmute Audio</div>
+              </div>
+              <button type="button" class="btn-primary" id="playBtn">PLAY NOW!</button>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="pauseOverlay">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact">PAUSED</h2>
+              <div class="subtitle-tag">PRESS P OR CLICK BELOW TO RESUME</div>
+              <button type="button" class="btn-primary" id="resumeBtn">RESUME RIDE</button>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="gameOverOverlay">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact">WIPEOUT!</h2>
+              <div class="hi-badge hidden" id="newHiBadge">★ NEW HIGH SCORE! ★</div>
+              <div class="stats-row">
+                <div class="stat-item">
+                  <span class="stat-lbl">FINAL SCORE</span>
+                  <span class="stat-num" id="goScore">{formatFinalScore(INITIAL_SCORE)}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">DISTANCE</span>
+                  <span class="stat-num" id="goDist">{formatDistance(INITIAL_DISTANCE)}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">BEST COMBO</span>
+                  <span class="stat-num" id="goCombo">{formatCombo(INITIAL_COMBO)}</span>
+                </div>
+              </div>
+              <button type="button" class="btn-primary" id="restartBtn">RIDE AGAIN!</button>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="tool-btns">
+          <button type="button" class="btn-mini on" id="muteBtn">AUDIO: ON</button>
+          <button type="button" class="btn-mini" id="pauseBtn">PAUSE (P)</button>
+        </div>
+        <div class="tip">WHEELIE OVER POTHOLES & OIL • LAUNCH RAMPS FOR TRICKS • WATCH LEFT EDGE FOR PASSING TRAFFIC!</div>
+      </div>
+
+      <div class="touch-row">
+        <div class="dpad">
+          <div></div>
+          <button type="button" class="pad-btn" data-key="up" aria-label="Up">▲</button>
+          <div></div>
+          <button type="button" class="pad-btn" data-key="left" aria-label="Left">◀</button>
+          <button type="button" class="pad-btn" data-key="down" aria-label="Down">▼</button>
+          <button type="button" class="pad-btn" data-key="right" aria-label="Right">▶</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="pad-btn wheelie" data-key="space">WHEELIE<br />/ TRICK</button>
+          <button type="button" class="pad-btn whip" data-key="whip">CHAIN<br />WHIP</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      import { startChopper } from "../chopper-or-die/start";
+      startChopper();
+    </script>
+  </body>
+</html>

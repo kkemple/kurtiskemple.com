@@ -1,0 +1,139 @@
+export type GameMode = "title" | "playing" | "paused" | "gameover";
+
+export type PlayerPose = "none" | "grab" | "nohand" | "superman" | "salute";
+
+export type RoadType =
+  | "ramp"
+  | "pothole"
+  | "oil"
+  | "trash"
+  | "rival"
+  | "pick"
+  | "soda"
+  | "wrench";
+
+export type PassingType = "pass_moto" | "pass_car";
+
+export type ControlKey = "up" | "down" | "left" | "right" | "space" | "whip";
+
+interface SpriteBase {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  z: number;
+  vz: number;
+  rot: number;
+  bashed: boolean;
+  hit: boolean;
+}
+
+export interface RoadEntity extends SpriteBase {
+  type: RoadType;
+  passing: false;
+}
+
+export interface PassingEntity extends SpriteBase {
+  type: PassingType;
+  passing: true;
+  variant: string;
+  color: string;
+  whooshed: boolean;
+}
+
+export type Entity = RoadEntity | PassingEntity;
+
+export interface Warning {
+  lane: number;
+  y: number;
+  isMoto: boolean;
+  variant: string;
+  color: string;
+  timer: number;
+}
+
+export interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: string;
+  life: number;
+  gravity: number;
+}
+
+export interface Popup {
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  size: number;
+  life: number;
+  vy: number;
+}
+
+export interface GameState {
+  mode: GameMode;
+  score: number;
+  distance: number;
+  speed: number;
+  baseSpeed: number;
+  minSpeed: number;
+  maxSpeed: number;
+  health: number;
+  maxHealth: number;
+  combo: number;
+  bestCombo: number;
+  comboTimer: number;
+  zoneIndex: number;
+  scrollX: number;
+  time: number;
+  shakeTime: number;
+  shakeMag: number;
+  spawnTimer: number;
+  trafficTimer: number;
+}
+
+export interface PlayerState {
+  x: number;
+  y: number;
+  z: number;
+  vz: number;
+  wheelie: boolean;
+  wheelieAngle: number;
+  whipTimer: number;
+  trickTimer: number;
+  trickPose: PlayerPose;
+  airTricks: number;
+  invulnTimer: number;
+  wipeoutTimer: number;
+  wobbleTimer: number;
+  boostTimer: number;
+  wheelSpin: number;
+}
+
+export interface InputKeys {
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
+  space: boolean;
+  whip: boolean;
+}
+
+export interface HudNodes {
+  score: HTMLElement;
+  hiScore: HTMLElement;
+  speed: HTMLElement;
+  combo: HTMLElement;
+  zone: HTMLElement;
+  health: HTMLElement;
+  titleOverlay: HTMLElement;
+  pauseOverlay: HTMLElement;
+  gameOverOverlay: HTMLElement;
+  goScore: HTMLElement;
+  goDist: HTMLElement;
+  goCombo: HTMLElement;
+  newHiBadge: HTMLElement;
+}

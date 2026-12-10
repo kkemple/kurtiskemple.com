@@ -64,7 +64,7 @@ function katexWoff2Only() {
 export default defineConfig({
   site: "https://kurtiskemple.com",
   integrations: [
-    tailwind(),
+    tailwind({ applyBaseStyles: false }),
     mdx({
       remarkPlugins: [remarkMath, remarkMarkMath],
       rehypePlugins: [rehypeKatex, rehypeTableWrapper],
