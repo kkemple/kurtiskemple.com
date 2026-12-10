@@ -89,4 +89,13 @@ function withTimeline(
 }
 
 export const BEATS: readonly Beat[] = withTimeline(SCRIPT);
-export const TOTAL_DURATION = BEATS[BEATS.length - 1]?.end ?? 0;
+
+export function at<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) {
+    throw new Error(`Missing item at index ${index}`);
+  }
+  return item;
+}
+
+export const TOTAL_DURATION = at(BEATS, BEATS.length - 1).end;

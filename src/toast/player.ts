@@ -1,5 +1,11 @@
-import { BEATS, CHAPTERS, TOTAL_DURATION } from "./storyboard";
+import { at, BEATS, CHAPTERS, TOTAL_DURATION } from "./storyboard";
 import { renderBeat } from "./render";
+
+declare global {
+  interface Window {
+    webkitAudioContext?: typeof AudioContext;
+  }
+}
 
 let started = false;
 
@@ -25,12 +31,12 @@ function formatTime(sec: number): string {
   return `${minutes}:${remainder < 10 ? "0" : ""}${remainder}`;
 }
 
-function audioContextConstructor(): (new () => AudioContext) | null {
+function audioContextConstructor(): typeof AudioContext | null {
   if (typeof window.AudioContext === "function") return window.AudioContext;
-  const legacy = (
-    window as Window & { webkitAudioContext?: new () => AudioContext }
-  ).webkitAudioContext;
-  return legacy ?? null;
+  if (typeof window.webkitAudioContext === "function") {
+    return window.webkitAudioContext;
+  }
+  return null;
 }
 
 export function startToastPlayer(): void {
@@ -124,8 +130,7 @@ export function startToastPlayer(): void {
     ensureAudioCtx();
     synthTimer = setInterval(() => {
       if (!isPlaying || !synthEnabled) return;
-      const freq = punkRiff[synthStep % punkRiff.length] ?? punkRiff[0];
-      if (freq == null) return;
+      const freq = at(punkRiff, synthStep % punkRiff.length);
       playNote(freq, 0.16, "sawtooth", 0.035);
       if (synthStep % 2 === 0) playNote(freq * 2, 0.08, "square", 0.015);
       synthStep += 1;
@@ -134,25 +139,17 @@ export function startToastPlayer(): void {
 
   function cancelSpeech(): void {
     if (!("speechSynthesis" in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      return;
-    }
+    window.speechSynthesis.cancel();
   }
 
   function speakBeat(text: string): void {
     if (!("speechSynthesis" in window)) return;
     cancelSpeech();
     if (!voEnabled || !isPlaying) return;
-    try {
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = Math.min(1.35, Math.max(0.85, playbackSpeed * 1.02));
-      utter.pitch = 1;
-      window.speechSynthesis.speak(utter);
-    } catch {
-      return;
-    }
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = Math.min(1.35, Math.max(0.85, playbackSpeed * 1.02));
+    utter.pitch = 1;
+    window.speechSynthesis.speak(utter);
   }
 
   function setChapterActive(button: HTMLButtonElement, active: boolean): void {
@@ -165,8 +162,7 @@ export function startToastPlayer(): void {
   }
 
   function updateProgressUI(): void {
-    const beat = BEATS[currentBeatIdx];
-    if (beat == null || TOTAL_DURATION <= 0) return;
+    const beat = at(BEATS, currentBeatIdx);
     const globalTime = Math.min(TOTAL_DURATION, beat.start + elapsedInBeat);
     timeCurrent.textContent = formatTime(globalTime);
     timelineFill.style.width = `${(globalTime / TOTAL_DURATION) * 100}%`;
@@ -183,10 +179,8 @@ export function startToastPlayer(): void {
   }
 
   function updateUIForBeat(): void {
-    const beat = BEATS[currentBeatIdx];
-    if (beat == null) return;
-    const chapter = CHAPTERS[beat.ch];
-    if (chapter == null) return;
+    const beat = at(BEATS, currentBeatIdx);
+    const chapter = at(CHAPTERS, beat.ch);
 
     hudChapter.textContent = chapter.code;
     hudBeat.textContent = `BEAT ${String(beat.id).padStart(2, "0")}/47`;
@@ -216,21 +210,14 @@ export function startToastPlayer(): void {
   }
 
   function togglePlay(): void {
-    const beat = BEATS[currentBeatIdx];
-    if (
-      beat != null &&
-      currentBeatIdx === BEATS.length - 1 &&
-      elapsedInBeat >= beat.dur
-    ) {
+    const beat = at(BEATS, currentBeatIdx);
+    if (currentBeatIdx === BEATS.length - 1 && elapsedInBeat >= beat.dur) {
       currentBeatIdx = 0;
       elapsedInBeat = 0;
     }
     isPlaying = !isPlaying;
     syncPlayBtn();
-    if (isPlaying) {
-      const current = BEATS[currentBeatIdx];
-      if (current != null) speakBeat(current.vo);
-    }
+    if (isPlaying) speakBeat(at(BEATS, currentBeatIdx).vo);
   }
 
   function openDefsModal(): void {
@@ -255,15 +242,13 @@ export function startToastPlayer(): void {
       ".ch-btn",
     )) {
       button.addEventListener("click", () => {
-        const chapter = CHAPTERS[Number(button.dataset.ch)];
-        if (chapter == null) return;
+        const chapter = at(CHAPTERS, Number(button.dataset.ch));
         jumpToBeat(chapter.startBeat, isPlaying);
       });
     }
 
     timelineMarkers.innerHTML = BEATS.map((beat) => {
-      const left =
-        TOTAL_DURATION <= 0 ? 0 : (beat.start / TOTAL_DURATION) * 100;
+      const left = (beat.start / TOTAL_DURATION) * 100;
       return `<div class="absolute top-0 bottom-0 w-px bg-white/15" style="left:${left}%"></div>`;
     }).join("");
   }
@@ -275,8 +260,8 @@ export function startToastPlayer(): void {
 
     if (isPlaying) {
       elapsedInBeat += dt * playbackSpeed;
-      const beat = BEATS[currentBeatIdx];
-      if (beat != null && elapsedInBeat >= beat.dur) {
+      const beat = at(BEATS, currentBeatIdx);
+      if (elapsedInBeat >= beat.dur) {
         if (currentBeatIdx < BEATS.length - 1) {
           currentBeatIdx += 1;
           elapsedInBeat = 0;
@@ -304,7 +289,7 @@ export function startToastPlayer(): void {
   timelineBar.addEventListener("click", (event) => {
     if (!(event.currentTarget instanceof HTMLElement)) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || TOTAL_DURATION <= 0) return;
+    if (rect.width <= 0) return;
     const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
     const targetTime = ratio * TOTAL_DURATION;
     const idx = BEATS.findIndex(
@@ -312,9 +297,7 @@ export function startToastPlayer(): void {
     );
     if (idx !== -1) {
       currentBeatIdx = idx;
-      const beat = BEATS[idx];
-      if (beat == null) return;
-      elapsedInBeat = targetTime - beat.start;
+      elapsedInBeat = targetTime - at(BEATS, idx).start;
       updateUIForBeat();
     }
   });
@@ -324,7 +307,9 @@ export function startToastPlayer(): void {
   )) {
     button.addEventListener("click", () => {
       const speed = Number(button.dataset.speed);
-      if (!Number.isFinite(speed)) return;
+      if (!Number.isFinite(speed)) {
+        throw new Error("Speed button is missing a finite data-speed");
+      }
       playbackSpeed = speed;
       for (const other of document.querySelectorAll(".speed-btn")) {
         other.classList.remove("active-teal");
@@ -346,8 +331,7 @@ export function startToastPlayer(): void {
     voButton.textContent = voEnabled ? "VO: ON" : "VO: OFF";
     voButton.classList.toggle("active-teal", voEnabled);
     if (voEnabled && isPlaying) {
-      const beat = BEATS[currentBeatIdx];
-      if (beat != null) speakBeat(beat.vo);
+      speakBeat(at(BEATS, currentBeatIdx).vo);
     } else {
       cancelSpeech();
     }
