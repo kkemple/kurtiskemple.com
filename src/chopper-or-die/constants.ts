@@ -1,0 +1,145 @@
+import type { PlayerPose } from "./types";
+
+export interface Zone {
+  name: string;
+  full: string;
+  skyTop: string;
+  skyMid: string;
+  skyBot: string;
+  road: string;
+}
+
+export interface Trick {
+  name: string;
+  call: string;
+  pts: number;
+  pose: Exclude<PlayerPose, "none">;
+}
+
+export const VIEW_W = 960;
+export const VIEW_H = 540;
+
+export const ROAD_TOP = 264;
+export const ROAD_BOTTOM = 496;
+export const LANE_COUNT = 4;
+export const LANE_H = (ROAD_BOTTOM - ROAD_TOP) / LANE_COUNT;
+
+export const BASE_SPEED = 7;
+export const MIN_SPEED = 4.4;
+export const MAX_SPEED = 13.5;
+export const SPEED_TO_MPH = 8.5;
+
+export const INITIAL_SPEED = 7;
+export const INITIAL_SCORE = 0;
+export const INITIAL_HI_SCORE = 0;
+export const INITIAL_DISTANCE = 0;
+export const INITIAL_COMBO = 1;
+export const INITIAL_HEALTH = 4;
+export const MAX_HEALTH = 5;
+export const INITIAL_ZONE_INDEX = 0;
+export const INITIAL_SPAWN_TIMER = 0.8;
+export const INITIAL_TRAFFIC_TIMER = 2.6;
+export const RUN_SPAWN_TIMER = 0.7;
+export const RUN_TRAFFIC_TIMER = 2.5;
+
+export const PLAYER_START_X = 210;
+export const PLAYER_START_Y = ROAD_TOP + LANE_H * 2.2;
+
+export const HI_SCORE_KEY = "chopper_or_die_hi";
+
+export const ZONES: readonly Zone[] = [
+  {
+    name: "BOARDWALK",
+    full: "CALIFORNIA BOARDWALK",
+    skyTop: "#0ea5e9",
+    skyMid: "#38bdf8",
+    skyBot: "#bae6fd",
+    road: "#5c6470",
+  },
+  {
+    name: "WARPED",
+    full: "WARPED TOUR GROUNDS",
+    skyTop: "#0284c7",
+    skyMid: "#22d3ee",
+    skyBot: "#fef08a",
+    road: "#525864",
+  },
+  {
+    name: "DESERT",
+    full: "SUN-BAKED DESERT HWY",
+    skyTop: "#0284c7",
+    skyMid: "#fb923c",
+    skyBot: "#fde047",
+    road: "#595552",
+  },
+];
+
+export const TRICKS: readonly Trick[] = [
+  { name: "APE-HANGER GRAB", call: "RADICAL!", pts: 300, pose: "grab" },
+  { name: "NO-HANDER", call: "GNARLY!", pts: 400, pose: "nohand" },
+  { name: "SUPERMAN", call: "SICK AIR!", pts: 550, pose: "superman" },
+  { name: "ONE-HAND SALUTE", call: "TUBULAR!", pts: 350, pose: "salute" },
+];
+
+export function at<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) {
+    throw new Error(`Missing item at index ${index}`);
+  }
+  return item;
+}
+
+export const INITIAL_ZONE_NAME = at(ZONES, INITIAL_ZONE_INDEX).name;
+
+if (MAX_SPEED <= MIN_SPEED) {
+  throw new Error("Max speed must be greater than min speed");
+}
+
+if (LANE_COUNT <= 0 || ROAD_BOTTOM <= ROAD_TOP) {
+  throw new Error("Road lanes are not configured");
+}
+
+export function pick<T>(items: readonly T[]): T {
+  if (items.length === 0) {
+    throw new Error("Cannot pick from an empty list");
+  }
+  return at(items, Math.floor(Math.random() * items.length));
+}
+
+export function rand(min: number, max: number): number {
+  return Math.random() * (max - min) + min;
+}
+
+export function laneCenterY(lane: number): number {
+  if (!Number.isInteger(lane) || lane < 0 || lane >= LANE_COUNT) {
+    throw new Error(`Lane ${lane} is out of range`);
+  }
+  return ROAD_TOP + lane * LANE_H + LANE_H * 0.54;
+}
+
+export function formatScore(score: number): string {
+  return String(score).padStart(6, "0");
+}
+
+export function formatSpeed(speed: number): string {
+  return `${String(Math.round(speed * SPEED_TO_MPH)).padStart(2, "0")} MPH`;
+}
+
+export function formatCombo(combo: number): string {
+  return `x${combo}`;
+}
+
+export function formatDistance(distance: number): string {
+  return `${(distance / 1000).toFixed(1)} MI`;
+}
+
+export function formatFinalScore(score: number): string {
+  return score.toLocaleString();
+}
+
+export function healthPipClass(index: number, health: number): string {
+  if (!Number.isInteger(index) || index < 0 || index >= MAX_HEALTH) {
+    throw new Error(`Health pip ${index} is out of range`);
+  }
+  return index < health ? "health-pip" : "health-pip empty";
+}

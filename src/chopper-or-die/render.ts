@@ -1,0 +1,797 @@
+import {
+  at,
+  LANE_COUNT,
+  LANE_H,
+  rand,
+  ROAD_BOTTOM,
+  ROAD_TOP,
+  VIEW_H,
+  VIEW_W,
+  ZONES,
+} from "./constants";
+import type { Entity, GameState, Particle, PlayerState, Popup, Warning } from "./types";
+
+const FONT = '"Courier New", monospace';
+
+export interface DrawState {
+  game: GameState;
+  player: PlayerState;
+  entities: readonly Entity[];
+  warnings: readonly Warning[];
+  particles: readonly Particle[];
+  popups: readonly Popup[];
+}
+
+export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
+  ctx.save();
+  if (state.game.shakeTime > 0) {
+    ctx.translate(
+      rand(-state.game.shakeMag, state.game.shakeMag),
+      rand(-state.game.shakeMag, state.game.shakeMag),
+    );
+  }
+
+  const zone = at(ZONES, state.game.zoneIndex);
+  const sky = ctx.createLinearGradient(0, 0, 0, ROAD_TOP);
+  sky.addColorStop(0, zone.skyTop);
+  sky.addColorStop(0.6, zone.skyMid);
+  sky.addColorStop(1, zone.skyBot);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, VIEW_W, ROAD_TOP);
+
+  drawSunAndClouds(ctx, state);
+  drawParallaxScenery(ctx, state);
+  drawRoad(ctx, state, zone.road);
+
+  const sprites: { y: number; paint: () => void }[] = [];
+  for (const entity of state.entities) {
+    sprites.push({
+      y: entity.y,
+      paint: () => {
+        drawEntity(ctx, state, entity);
+      },
+    });
+  }
+  sprites.push({
+    y: state.player.y,
+    paint: () => {
+      drawPlayerChopper(ctx, state);
+    },
+  });
+  sprites.sort((left, right) => left.y - right.y);
+  for (const sprite of sprites) sprite.paint();
+
+  for (const particle of state.particles) {
+    ctx.fillStyle = particle.color;
+    ctx.globalAlpha = Math.max(0, Math.min(1, particle.life * 2.2));
+    ctx.fillRect(
+      Math.round(particle.x),
+      Math.round(particle.y),
+      particle.size,
+      particle.size,
+    );
+  }
+  ctx.globalAlpha = 1;
+
+  drawTrafficWarnings(ctx, state);
+
+  ctx.textAlign = "center";
+  for (const popup of state.popups) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, popup.life));
+    ctx.font = `900 ${popup.size}px ${FONT}`;
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#121212";
+    ctx.strokeText(popup.text, popup.x, popup.y);
+    ctx.fillStyle = popup.color;
+    ctx.fillText(popup.text, popup.x, popup.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function drawSunAndClouds(ctx: CanvasRenderingContext2D, state: DrawState): void {
+  ctx.fillStyle = "#ffd400";
+  ctx.beginPath();
+  ctx.arc(820, 68, 36, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+  ctx.beginPath();
+  ctx.arc(820, 68, 46, 0, Math.PI * 2);
+  ctx.fill();
+
+  const cloudOffset = (state.game.scrollX * 0.08) % 340;
+  ctx.fillStyle = "#ffffff";
+  for (let x = -340; x < VIEW_W + 340; x += 340) {
+    const cx = x - cloudOffset;
+    ctx.fillRect(cx + 36, 46, 74, 20);
+    ctx.fillRect(cx + 52, 34, 42, 16);
+    ctx.fillRect(cx + 190, 78, 64, 18);
+    ctx.fillRect(cx + 206, 68, 34, 14);
+  }
+}
+
+function drawParallaxScenery(ctx: CanvasRenderingContext2D, state: DrawState): void {
+  const scroll = state.game.scrollX;
+  if (state.game.zoneIndex === 0) {
+    ctx.fillStyle = "#0284c7";
+    ctx.fillRect(0, ROAD_TOP - 86, VIEW_W, 34);
+    ctx.fillStyle = "#e0f2fe";
+    const waveOffset = (scroll * 0.25) % 90;
+    for (let x = -90; x < VIEW_W + 90; x += 90) {
+      ctx.fillRect(
+        x - waveOffset,
+        ROAD_TOP - 74 + Math.sin(state.game.time * 4 + x) * 2,
+        36,
+        4,
+      );
+      ctx.fillRect(x - waveOffset + 42, ROAD_TOP - 62, 28, 3);
+    }
+    ctx.fillStyle = "#f5d79c";
+    ctx.fillRect(0, ROAD_TOP - 52, VIEW_W, 52);
+
+    const palmOffset = (scroll * 0.42) % 360;
+    for (let x = -360; x < VIEW_W + 360; x += 360) {
+      const px = x - palmOffset;
+      ctx.fillStyle = "#8b5a2b";
+      ctx.fillRect(px + 44, ROAD_TOP - 134, 12, 118);
+      ctx.fillStyle = "#16a34a";
+      ctx.beginPath();
+      ctx.ellipse(px + 22, ROAD_TOP - 134, 34, 9, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(px + 74, ROAD_TOP - 132, 36, 9, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(px + 50, ROAD_TOP - 146, 30, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffd400";
+      ctx.fillRect(px + 140, ROAD_TOP - 84, 112, 68);
+      ctx.strokeStyle = "#121212";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 140, ROAD_TOP - 84, 112, 68);
+      ctx.fillStyle = "#ff2a85";
+      ctx.fillRect(px + 132, ROAD_TOP - 98, 128, 16);
+      ctx.strokeRect(px + 132, ROAD_TOP - 98, 128, 16);
+      ctx.fillStyle = "#121212";
+      ctx.font = `900 12px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.fillText("SURF & SK8", px + 196, ROAD_TOP - 50);
+    }
+    return;
+  }
+
+  if (state.game.zoneIndex === 1) {
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(0, ROAD_TOP - 36, VIEW_W, 36);
+    const festOffset = (scroll * 0.44) % 440;
+    for (let x = -440; x < VIEW_W + 440; x += 440) {
+      const fx = x - festOffset;
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(fx + 14, ROAD_TOP - 126, 146, 110);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(fx + 14, ROAD_TOP - 126, 146, 110);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(fx + 16, ROAD_TOP - 124, 142, 20);
+      ctx.fillStyle = "#121212";
+      for (let check = 0; check < 140; check += 16) {
+        ctx.fillRect(fx + 16 + check, ROAD_TOP - 124, 8, 10);
+        ctx.fillRect(fx + 24 + check, ROAD_TOP - 114, 8, 10);
+      }
+      ctx.fillStyle = "#ff2a85";
+      ctx.font = `900 12px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.fillText("MAIN STAGE", fx + 87, ROAD_TOP - 82);
+
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath();
+      ctx.moveTo(fx + 184, ROAD_TOP - 16);
+      ctx.lineTo(fx + 184, ROAD_TOP - 68);
+      ctx.quadraticCurveTo(fx + 234, ROAD_TOP - 22, fx + 284, ROAD_TOP - 68);
+      ctx.lineTo(fx + 284, ROAD_TOP - 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#121212";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#00c4b4";
+      ctx.beginPath();
+      ctx.moveTo(fx + 306, ROAD_TOP - 74);
+      ctx.lineTo(fx + 358, ROAD_TOP - 106);
+      ctx.lineTo(fx + 410, ROAD_TOP - 74);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(fx + 312, ROAD_TOP - 74, 92, 58);
+      ctx.strokeStyle = "#121212";
+      ctx.strokeRect(fx + 312, ROAD_TOP - 74, 92, 58);
+      ctx.fillStyle = "#121212";
+      ctx.fillText("MERCH", fx + 358, ROAD_TOP - 44);
+    }
+    return;
+  }
+
+  const mesaOffset = (scroll * 0.16) % 380;
+  ctx.fillStyle = "#c26d3a";
+  for (let x = -380; x < VIEW_W + 380; x += 380) {
+    const mx = x - mesaOffset;
+    ctx.beginPath();
+    ctx.moveTo(mx, ROAD_TOP - 16);
+    ctx.lineTo(mx + 45, ROAD_TOP - 96);
+    ctx.lineTo(mx + 145, ROAD_TOP - 96);
+    ctx.lineTo(mx + 190, ROAD_TOP - 16);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.fillStyle = "#eab364";
+  ctx.fillRect(0, ROAD_TOP - 32, VIEW_W, 32);
+
+  const desertOffset = (scroll * 0.44) % 400;
+  for (let x = -400; x < VIEW_W + 400; x += 400) {
+    const dx = x - desertOffset;
+    ctx.fillStyle = "#15803d";
+    ctx.fillRect(dx + 56, ROAD_TOP - 84, 12, 68);
+    ctx.fillRect(dx + 40, ROAD_TOP - 64, 16, 10);
+    ctx.fillRect(dx + 40, ROAD_TOP - 76, 8, 16);
+    ctx.fillRect(dx + 68, ROAD_TOP - 56, 16, 10);
+    ctx.fillRect(dx + 76, ROAD_TOP - 72, 8, 20);
+
+    ctx.fillStyle = "#52525b";
+    ctx.fillRect(dx + 206, ROAD_TOP - 54, 8, 38);
+    ctx.fillRect(dx + 302, ROAD_TOP - 54, 8, 38);
+    ctx.fillStyle = "#ffd400";
+    ctx.fillRect(dx + 186, ROAD_TOP - 114, 144, 62);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(dx + 186, ROAD_TOP - 114, 144, 62);
+    ctx.fillStyle = "#ff2a85";
+    ctx.font = `900 14px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText("CHOPPER", dx + 258, ROAD_TOP - 88);
+    ctx.fillStyle = "#121212";
+    ctx.fillText("OR DIE!!", dx + 258, ROAD_TOP - 68);
+  }
+}
+
+function drawRoad(
+  ctx: CanvasRenderingContext2D,
+  state: DrawState,
+  roadColor: string,
+): void {
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(0, ROAD_TOP - 16, VIEW_W, 16);
+  ctx.fillStyle = "#121212";
+  ctx.fillRect(0, ROAD_TOP - 2, VIEW_W, 3);
+
+  ctx.fillStyle = roadColor;
+  ctx.fillRect(0, ROAD_TOP, VIEW_W, ROAD_BOTTOM - ROAD_TOP);
+
+  const dashOffset = state.game.scrollX % 76;
+  ctx.fillStyle = "#ffd400";
+  for (let lane = 1; lane < LANE_COUNT; lane += 1) {
+    const ly = ROAD_TOP + lane * LANE_H;
+    for (let x = -76; x < VIEW_W + 76; x += 76) {
+      ctx.fillRect(x - dashOffset, ly - 2, 40, 4);
+    }
+  }
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, ROAD_BOTTOM, VIEW_W, 5);
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(0, ROAD_BOTTOM + 5, VIEW_W, VIEW_H - ROAD_BOTTOM - 5);
+}
+
+function drawTrafficWarnings(ctx: CanvasRenderingContext2D, state: DrawState): void {
+  for (const warning of state.warnings) {
+    const flash = Math.floor(state.game.time * 16) % 2 === 0;
+    const wx = 44;
+    const wy = warning.y - 14;
+
+    ctx.fillStyle = flash ? "rgba(255, 212, 0, 0.24)" : "rgba(255, 42, 133, 0.16)";
+    ctx.beginPath();
+    ctx.moveTo(0, warning.y - 16);
+    ctx.lineTo(135, warning.y - 26);
+    ctx.lineTo(135, warning.y + 18);
+    ctx.lineTo(0, warning.y + 10);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = flash ? "#ffd400" : "#ff2a85";
+    ctx.fillRect(wx - 34, wy - 18, 68, 34);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(wx - 34, wy - 18, 68, 34);
+
+    ctx.fillStyle = flash ? "#121212" : "#ffffff";
+    ctx.font = `900 13px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText("! ▶", wx, wy);
+    ctx.font = `900 10px ${FONT}`;
+    ctx.fillText(warning.isMoto ? "BIKE!" : "CAR!", wx, wy + 12);
+  }
+}
+
+function drawEntity(
+  ctx: CanvasRenderingContext2D,
+  state: DrawState,
+  entity: Entity,
+): void {
+  if (entity.type !== "pothole" && entity.type !== "oil") {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(
+      entity.x,
+      entity.y + 10,
+      entity.type === "pass_car" ? 54 : 24,
+      7,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+  }
+
+  ctx.save();
+  ctx.translate(entity.x, entity.y - entity.z);
+  if (entity.rot) ctx.rotate(entity.rot);
+
+  if (entity.type === "ramp") {
+    ctx.fillStyle = "#d97706";
+    ctx.beginPath();
+    ctx.moveTo(-40, 12);
+    ctx.lineTo(40, 12);
+    ctx.lineTo(40, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = "#ff2a85";
+    ctx.fillRect(10, -4, 14, 8);
+    ctx.fillStyle = "#ffd400";
+    ctx.fillRect(22, -12, 12, 8);
+  } else if (entity.type === "pothole") {
+    ctx.fillStyle = "#1e2026";
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 26, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#3f4450";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else if (entity.type === "oil") {
+    ctx.fillStyle = "#14161c";
+    ctx.beginPath();
+    ctx.ellipse(0, 5, 32, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(0, 196, 180, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(-6, 3, 14, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (entity.type === "trash") {
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(-14, -24, 28, 34);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-14, -24, 28, 34);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(-16, -29, 32, 6);
+    ctx.strokeRect(-16, -29, 32, 6);
+  } else if (entity.type === "rival") {
+    ctx.fillStyle = "#ffd400";
+    ctx.fillRect(-20, 4, 40, 5);
+    ctx.fillStyle = "#ff2a85";
+    ctx.fillRect(-14, 8, 6, 4);
+    ctx.fillRect(8, 8, 6, 4);
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(-8, -12, 16, 16);
+    ctx.fillStyle = "#00c4b4";
+    ctx.fillRect(-9, -32, 18, 20);
+    ctx.fillStyle = "#f5c29b";
+    ctx.fillRect(-6, -43, 12, 11);
+    ctx.fillStyle = "#ff2a85";
+    ctx.fillRect(-4, -52, 10, 9);
+  } else if (entity.type === "pick") {
+    const bob = Math.sin(state.game.time * 7) * 4;
+    ctx.translate(0, bob - 18);
+    ctx.fillStyle = "#ffd400";
+    ctx.beginPath();
+    ctx.moveTo(0, 14);
+    ctx.lineTo(-13, -6);
+    ctx.quadraticCurveTo(0, -16, 13, -6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else if (entity.type === "soda") {
+    const bob = Math.sin(state.game.time * 8) * 4;
+    ctx.translate(0, bob - 18);
+    ctx.fillStyle = "#00c4b4";
+    ctx.fillRect(-9, -14, 18, 28);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-9, -14, 18, 28);
+    ctx.fillStyle = "#ff2a85";
+    ctx.fillRect(-7, -4, 14, 8);
+  } else if (entity.type === "wrench") {
+    const bob = Math.sin(state.game.time * 6) * 4;
+    ctx.translate(0, bob - 18);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(-14, -4, 28, 8);
+    ctx.beginPath();
+    ctx.arc(-14, 0, 8, 0, Math.PI * 2);
+    ctx.arc(14, 0, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else if (entity.type === "pass_car") {
+    drawPassingCar(ctx, state, entity.variant, entity.color);
+  } else if (entity.type === "pass_moto") {
+    drawPassingMoto(ctx, state, entity.color);
+  }
+
+  ctx.restore();
+}
+
+function drawPassingCar(
+  ctx: CanvasRenderingContext2D,
+  state: DrawState,
+  variant: string,
+  color: string,
+): void {
+  const spin = state.game.time * 22;
+  const drawCarWheel = (wx: number, wy: number): void => {
+    ctx.fillStyle = "#18181b";
+    ctx.beginPath();
+    ctx.arc(wx, wy, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#cbd5e1";
+    ctx.beginPath();
+    ctx.arc(wx, wy, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(wx + Math.cos(spin) * 5, wy + Math.sin(spin) * 5);
+    ctx.lineTo(wx - Math.cos(spin) * 5, wy - Math.sin(spin) * 5);
+    ctx.stroke();
+  };
+
+  if (variant === "van") {
+    ctx.fillStyle = "#fdfaf0";
+    ctx.fillRect(-52, -38, 104, 38);
+    ctx.fillStyle = color;
+    ctx.fillRect(-52, -18, 104, 14);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(-52, -38, 104, 38);
+    ctx.fillStyle = "#7dd3fc";
+    ctx.fillRect(16, -33, 28, 15);
+    ctx.fillRect(-40, -33, 24, 13);
+    ctx.strokeRect(16, -33, 28, 15);
+    ctx.fillStyle = "#121212";
+    ctx.fillRect(-42, -43, 76, 4);
+    ctx.fillStyle = "#ffd400";
+    ctx.fillRect(-34, -48, 60, 5);
+  } else if (variant === "convertible") {
+    ctx.fillStyle = color;
+    ctx.fillRect(-50, -22, 100, 22);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(-50, -22, 100, 22);
+    ctx.fillStyle = "#7dd3fc";
+    ctx.beginPath();
+    ctx.moveTo(12, -22);
+    ctx.lineTo(24, -36);
+    ctx.lineTo(28, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#f2be96";
+    ctx.fillRect(-4, -34, 10, 10);
+    ctx.fillStyle = "#121212";
+    ctx.fillRect(0, -31, 6, 3);
+  } else {
+    ctx.fillStyle = color;
+    ctx.fillRect(-54, -22, 108, 22);
+    ctx.fillRect(-30, -37, 56, 16);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(-54, -22, 108, 22);
+    ctx.strokeRect(-30, -37, 56, 16);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-52, -13, 104, 4);
+    ctx.fillStyle = "#7dd3fc";
+    ctx.fillRect(-24, -34, 44, 11);
+  }
+
+  ctx.fillStyle = "#ffd400";
+  ctx.fillRect(48, -18, 6, 7);
+  ctx.fillStyle = "#e62325";
+  ctx.fillRect(-54, -18, 5, 7);
+  drawCarWheel(-32, 2);
+  drawCarWheel(32, 2);
+}
+
+function drawPassingMoto(
+  ctx: CanvasRenderingContext2D,
+  state: DrawState,
+  color: string,
+): void {
+  const spin = state.game.time * 26;
+  const drawWheel = (wx: number, wy: number, radius: number): void => {
+    ctx.fillStyle = "#18181b";
+    ctx.beginPath();
+    ctx.arc(wx, wy, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(wx, wy, radius - 4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(
+      wx + Math.cos(spin) * (radius - 4),
+      wy + Math.sin(spin) * (radius - 4),
+    );
+    ctx.lineTo(
+      wx - Math.cos(spin) * (radius - 4),
+      wy - Math.sin(spin) * (radius - 4),
+    );
+    ctx.stroke();
+  };
+  drawWheel(-28, 0, 13);
+  drawWheel(32, 0, 13);
+
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(-26, -14);
+  ctx.lineTo(14, -26);
+  ctx.lineTo(34, -14);
+  ctx.lineTo(18, -4);
+  ctx.lineTo(-22, -4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#121212";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffd400";
+  ctx.fillRect(26, -22, 6, 6);
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(-16, -38, 16, 20);
+  ctx.fillStyle = "#121212";
+  ctx.beginPath();
+  ctx.arc(-4, -44, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#7dd3fc";
+  ctx.fillRect(-1, -47, 6, 4);
+}
+
+function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): void {
+  const { game, player } = state;
+  if (
+    player.invulnTimer > 0 &&
+    Math.floor(game.time * 16) % 2 === 0 &&
+    player.wipeoutTimer <= 0
+  ) {
+    return;
+  }
+
+  const shadowScale = Math.max(0.35, 1 - player.z / 260);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+  ctx.beginPath();
+  ctx.ellipse(
+    player.x,
+    player.y + 11,
+    48 * shadowScale,
+    11 * shadowScale,
+    0,
+    0,
+    Math.PI * 2,
+  );
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(player.x, player.y - player.z);
+  if (player.wipeoutTimer > 0) ctx.rotate(game.time * 14);
+  else ctx.rotate(player.wheelieAngle);
+
+  if (player.boostTimer > 0) {
+    ctx.fillStyle = "rgba(255, 212, 0, 0.32)";
+    ctx.beginPath();
+    ctx.ellipse(0, -18, 64, 36, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const drawWheel = (wx: number, wy: number, radius: number): void => {
+    ctx.fillStyle = "#18181b";
+    ctx.beginPath();
+    ctx.arc(wx, wy, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(wx, wy, radius - 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(player.wheelSpin);
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.5;
+    for (let spoke = 0; spoke < 4; spoke += 1) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(-(radius - 5), 0);
+      ctx.lineTo(radius - 5, 0);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  drawWheel(-34, 0, 16);
+  drawWheel(46, 0, 14);
+
+  ctx.strokeStyle = "#f8fafc";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-6, -4);
+  ctx.lineTo(-48, -6);
+  ctx.moveTo(-4, -10);
+  ctx.lineTo(-46, -14);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#3b1260";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(-34, 0, 18, Math.PI * 1.12, Math.PI * 1.88);
+  ctx.stroke();
+  ctx.strokeStyle = "#a855f7";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(-34, 0, 19.5, Math.PI * 1.18, Math.PI * 1.82);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#3b1260";
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(-34, 0);
+  ctx.lineTo(-8, -23);
+  ctx.lineTo(15, -26);
+  ctx.lineTo(-4, 0);
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.fillRect(-10, -19, 19, 17);
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(-8, -17, 6, 13);
+  ctx.fillRect(1, -17, 6, 13);
+
+  ctx.strokeStyle = "#f8fafc";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(46, 0);
+  ctx.lineTo(16, -36);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(16, -36);
+  ctx.lineTo(10, -56);
+  ctx.lineTo(3, -56);
+  ctx.stroke();
+
+  ctx.fillStyle = "#4c1d95";
+  ctx.beginPath();
+  ctx.ellipse(6, -28, 14, 8, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#121212";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = "#c084fc";
+  ctx.beginPath();
+  ctx.ellipse(5, -31, 8, 2.5, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffd400";
+  ctx.fillRect(0, -28, 10, 2.5);
+
+  ctx.strokeStyle = "#f8fafc";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-34, -6);
+  ctx.lineTo(-44, -48);
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffd400";
+  ctx.fillRect(25, -30, 7, 7);
+
+  ctx.save();
+  if (player.trickPose === "superman") {
+    ctx.translate(-22, -20);
+    ctx.rotate(-0.45);
+  } else if (player.trickPose === "nohand" || player.trickPose === "salute") {
+    ctx.translate(-4, -6);
+  }
+
+  ctx.fillStyle = "#1e3a8a";
+  ctx.fillRect(-18, -22, 18, 9);
+  ctx.fillRect(-2, -17, 14, 7);
+  ctx.fillStyle = "#3b2416";
+  ctx.fillRect(9, -14, 9, 7);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(-20, -45, 17, 23);
+  ctx.strokeStyle = "#121212";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-20, -45, 17, 23);
+
+  ctx.fillStyle = "#6b3e26";
+  ctx.fillRect(-20, -44, 14, 21);
+  ctx.strokeStyle = "#3d2214";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-20, -44, 14, 21);
+  ctx.fillStyle = "#ffd400";
+  ctx.fillRect(-9, -40, 2, 2);
+  ctx.fillRect(-9, -34, 2, 2);
+  ctx.fillRect(-9, -28, 2, 2);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(-13, -43, 8, 9);
+
+  ctx.strokeStyle = "#f2be96";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  if (player.trickPose === "nohand") {
+    ctx.moveTo(-8, -38);
+    ctx.lineTo(-22, -64);
+  } else if (player.trickPose === "salute") {
+    ctx.moveTo(-8, -38);
+    ctx.lineTo(14, -68);
+  } else {
+    ctx.moveTo(-8, -38);
+    ctx.lineTo(5, -54);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = "#f2be96";
+  ctx.fillRect(-14, -58, 12, 13);
+  ctx.fillStyle = "#121212";
+  ctx.fillRect(-7, -55, 6, 3.5);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(-11, -55, 9.5, Math.PI * 0.65, Math.PI * 2.08);
+  ctx.lineTo(-9, -49);
+  ctx.lineTo(-17, -47);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#121212";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.strokeStyle = "#ff2a85";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(-11, -55, 7, Math.PI * 1.05, Math.PI * 1.85);
+  ctx.stroke();
+  ctx.restore();
+
+  if (player.whipTimer > 0) {
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(4, -28);
+    ctx.lineTo(58, -16);
+    ctx.stroke();
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(4, -28);
+    ctx.lineTo(58, -16);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.restore();
+}

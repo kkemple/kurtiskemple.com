@@ -21,3 +21,5 @@ jobs:
         run: node scripts/check-llms.mjs
       - name: Check the toast timeline total
         run: node scripts/check-toast.mjs
+      - name: Check the Chopper or Die HUD
+        run: node scripts/check-chopper-or-die.mjs
