@@ -259,7 +259,7 @@ if (
 }
 
 const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
-if (title !== "CHOPPER OR DIE — Skate-Punk Arcade | Kurtis Kemple") {
+if (title !== "Chopper or Die | Kurtis Kemple") {
   fail(`Unexpected title: ${title ?? ""}`);
 }
 if (!html.includes('rel="canonical"') || !html.includes("/chopper-or-die")) {
