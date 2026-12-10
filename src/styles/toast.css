@@ -172,13 +172,22 @@ html[data-layout='stacked'] #arcade-shell {
   height: 100vh;
   height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   gap: 8px;
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
 }
+html[data-layout='stacked'] #topbar,
+html[data-layout='stacked'] #main,
+html[data-layout='stacked'] #dock,
+html[data-layout='stacked'] #stage-frame,
+html[data-layout='stacked'] #caption-slot-out,
+html[data-layout='stacked'] #caption-panel {
+  min-width: 0;
+}
 html[data-layout='stacked'] #topbar {
   display: grid;
-  grid-template-columns: auto auto 1fr auto auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   grid-template-areas: "home essay . settings book" "title title title title title";
   gap: 8px;
   align-items: center;
@@ -186,12 +195,14 @@ html[data-layout='stacked'] #topbar {
 }
 html[data-layout='stacked'] #link-home { grid-area: home; }
 html[data-layout='stacked'] #link-essay { grid-area: essay; }
-html[data-layout='stacked'] #title-block { grid-area: title; }
+html[data-layout='stacked'] #title-block { grid-area: title; min-width: 0; }
 html[data-layout='stacked'] #settings-wrap { grid-area: settings; justify-self: end; }
 html[data-layout='stacked'] #btn-defs { grid-area: book; justify-self: end; }
 html[data-layout='stacked'] #main {
   min-height: 0;
+  min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto auto;
   gap: 8px;
 }
@@ -257,6 +268,7 @@ html[data-layout='rail'] #arcade-shell {
 html[data-layout='rail'] #main {
   grid-column: 1;
   grid-row: 1;
+  min-width: 0;
   min-height: 0;
   display: grid;
   grid-template-rows: minmax(0, 1fr) 88px;
@@ -266,9 +278,10 @@ html[data-layout='rail'] #topbar {
   grid-column: 2;
   grid-row: 1;
   align-self: stretch;
+  min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas:
     "title title"
     "home essay"
@@ -281,14 +294,21 @@ html[data-layout='rail'] #topbar {
   gap: 6px;
   height: auto;
   max-height: 100%;
-  overflow: auto;
+  overflow-x: clip;
+  overflow-y: auto;
 }
 html[data-layout='rail'] #title-block { grid-area: title; }
 html[data-layout='rail'] #link-home { grid-area: home; }
 html[data-layout='rail'] #link-essay { grid-area: essay; }
 html[data-layout='rail'] #transport { grid-area: transport; height: 48px; }
 html[data-layout='rail'] #timeline-row { grid-area: timeline; height: 32px; }
-html[data-layout='rail'] #mode-group { grid-area: mode; min-height: 44px; }
+html[data-layout='rail'] #mode-group {
+  grid-area: mode;
+  min-width: 0;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 html[data-layout='rail'] #chapter-bar { grid-area: chapters; min-height: 44px; }
 html[data-layout='rail'] #btn-defs { grid-area: book; }
 html[data-layout='rail'] #settings-wrap { grid-area: settings; }
@@ -401,7 +421,9 @@ html[data-layout='stacked'] #btn-next { width: 64px; height: 52px; }
 html[data-layout='stacked'] #btn-play { flex: 1; min-width: 120px; height: 52px; }
 html[data-layout='rail'] #btn-prev,
 html[data-layout='rail'] #btn-next { width: 64px; height: 48px; flex: none; }
-html[data-layout='rail'] #btn-play { flex: 1; min-width: 88px; height: 48px; }
+html[data-layout='rail'] #btn-play { flex: 1 1 0; min-width: 0; height: 48px; }
+html[data-layout='rail'] #transport,
+html[data-layout='rail'] #timeline-row { min-width: 0; }
 #btn-play { background: rgba(255, 107, 26, 0.18); border-color: var(--orange); color: #ff8c47; }
 #btn-defs { color: var(--accent-violet-text); border-color: var(--violet); }
 [aria-pressed='true'] { border-color: var(--accent-teal); color: var(--accent-teal); background: rgba(20, 241, 217, 0.16); }
@@ -433,8 +455,13 @@ html[data-layout='rail'] #settings-popover { top: auto; bottom: calc(100% + 8px)
   border-color: var(--accent-teal);
   color: var(--ink-1);
 }
-html[data-layout='stacked'] #mode-group [role='radio'],
-html[data-layout='rail'] #mode-group [role='radio'] { flex: 1; min-width: 120px; min-height: 44px; }
+html[data-layout='stacked'] #mode-group [role='radio'] { flex: 1; min-width: 120px; min-height: 44px; }
+html[data-layout='rail'] #mode-group [role='radio'] {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  flex: 1 1 0;
+}
 .set-label { font-size: 12px; letter-spacing: 0.04em; color: var(--ink-3); }
 
 #timeline-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
