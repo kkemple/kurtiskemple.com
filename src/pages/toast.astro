@@ -7,6 +7,7 @@ import spaceMonoBoldUrl from "../assets/fonts/space-mono-700-latin.woff2";
 import vt323Url from "../assets/fonts/vt323-latin.woff2";
 import { role, summary } from "../data/bio";
 import { requireSite } from "../site";
+import { formatTime, TOTAL_DURATION } from "../toast/storyboard";
 import "../styles/global.css";
 import "../styles/toast.css";
 
@@ -29,6 +30,7 @@ const jsonLd = {
     url: siteUrl.origin,
   },
 };
+const totalTime = formatTime(TOTAL_DURATION);
 const fontPreloads = [
   spaceMonoUrl,
   spaceMonoBoldUrl,
@@ -47,6 +49,7 @@ const fontPreloads = [
       description={description}
       image="/images/og/your-delivery-pipeline-is-a-toaster.png"
       jsonLd={jsonLd}
+      preloadSiteFonts={false}
     />
     {
       fontPreloads.map((href) => (
@@ -136,7 +139,7 @@ const fontPreloads = [
             <div id="timeline-fill" class="h-full bg-gradient-to-r from-[#a855f7] via-[#ff6b1a] to-[#14f1d9] pointer-events-none" style="width: 0%;"></div>
             <div id="timeline-markers" class="absolute inset-0 pointer-events-none"></div>
           </div>
-          <span id="time-total" class="font-crt text-xl text-zinc-400 w-12">5:43</span>
+          <span id="time-total" class="font-crt text-xl text-zinc-400 w-12">{totalTime}</span>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2">

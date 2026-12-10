@@ -1,4 +1,4 @@
-import { at, BEATS, CHAPTERS, TOTAL_DURATION } from "./storyboard";
+import { at, BEATS, CHAPTERS, formatTime, TOTAL_DURATION } from "./storyboard";
 import { renderBeat } from "./render";
 
 declare global {
@@ -22,13 +22,6 @@ function escapeHtml(value: string): string {
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
-}
-
-function formatTime(sec: number): string {
-  const seconds = Math.max(0, Math.floor(sec));
-  const minutes = Math.floor(seconds / 60);
-  const remainder = seconds % 60;
-  return `${minutes}:${remainder < 10 ? "0" : ""}${remainder}`;
 }
 
 function audioContextConstructor(): typeof AudioContext | null {

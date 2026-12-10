@@ -11,6 +11,7 @@ interface Props {
   publishedTime?: string;
   noindex?: boolean;
   jsonLd?: unknown;
+  preloadSiteFonts?: boolean;
 }
 
 const {
@@ -22,6 +23,7 @@ const {
   publishedTime,
   noindex = false,
   jsonLd,
+  preloadSiteFonts = true,
 } = Astro.props;
 
 const siteUrl = requireSite(Astro.site);
@@ -71,8 +73,14 @@ const jsonLdText =
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={metaImage} />
 
-<Font cssVariable="--font-open-sans" preload />
-<Font cssVariable="--font-abril-fatface" preload />
+{
+  preloadSiteFonts && (
+    <>
+      <Font cssVariable="--font-open-sans" preload />
+      <Font cssVariable="--font-abril-fatface" preload />
+    </>
+  )
+}
 
 {
   jsonLdText && (

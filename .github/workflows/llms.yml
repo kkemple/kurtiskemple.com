@@ -19,3 +19,5 @@ jobs:
       - run: npm run build
       - name: Check llms.txt against published posts and the bio
         run: node scripts/check-llms.mjs
+      - name: Check the toast timeline total
+        run: node scripts/check-toast.mjs
