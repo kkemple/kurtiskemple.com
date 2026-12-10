@@ -1,0 +1,218 @@
+---
+import BaseHead from "../components/BaseHead.astro";
+import bangersUrl from "../assets/fonts/bangers-latin.woff2";
+import pressStartUrl from "../assets/fonts/press-start-2p-latin.woff2";
+import spaceMonoUrl from "../assets/fonts/space-mono-latin.woff2";
+import spaceMonoBoldUrl from "../assets/fonts/space-mono-700-latin.woff2";
+import vt323Url from "../assets/fonts/vt323-latin.woff2";
+import { role, summary } from "../data/bio";
+import { requireSite } from "../site";
+import "../styles/global.css";
+import "../styles/toast.css";
+
+const pageTitle = "Your Delivery Pipeline Is a Toaster";
+const description =
+  'The phrase "software factory" is having a moment, and like most good engineering concepts that hit the mainstream, it is already being buried under hype.';
+const siteUrl = requireSite(Astro.site);
+const canonicalUrl = new URL(Astro.url.pathname, siteUrl).href;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: pageTitle,
+  description,
+  url: canonicalUrl,
+  author: {
+    "@type": "Person",
+    name: "Kurtis Kemple",
+    description: summary,
+    jobTitle: role,
+    url: siteUrl.origin,
+  },
+};
+const fontPreloads = [
+  spaceMonoUrl,
+  spaceMonoBoldUrl,
+  pressStartUrl,
+  bangersUrl,
+  vt323Url,
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead
+      title={`${pageTitle} | Kurtis Kemple`}
+      ogTitle={pageTitle}
+      description={description}
+      image="/images/og/your-delivery-pipeline-is-a-toaster.png"
+      jsonLd={jsonLd}
+    />
+    {
+      fontPreloads.map((href) => (
+        <link
+          rel="preload"
+          href={href}
+          as="font"
+          type="font/woff2"
+          crossorigin="anonymous"
+        />
+      ))
+    }
+  </head>
+  <body class="min-h-screen flex flex-col items-center justify-center p-2 sm:p-4 md:p-6 select-none">
+    <div id="arcade-shell" class="w-full max-w-6xl flex flex-col gap-3">
+
+      <header class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#131520] border-2 border-[#2a2f45] shadow-lg">
+        <div class="flex items-center gap-3">
+          <span class="px-2 py-1 rounded bg-[#ff6b1a] text-black font-arcade text-[9px] sm:text-[10px] tracking-wider shadow">90s EDITION</span>
+          <h1 class="font-zine text-xl sm:text-2xl md:text-3xl tracking-wider text-white leading-none">
+            YOUR DELIVERY PIPELINE IS A <span class="text-[#ff6b1a]">TOASTER</span>
+          </h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button type="button" id="btn-audio" class="arcade-btn px-2.5 py-1.5 rounded-lg font-arcade text-[9px] text-zinc-300" title="Toggle 16-bit Punk Synth & SFX">
+            SYNTH: OFF
+          </button>
+          <button type="button" id="btn-vo" class="arcade-btn px-2.5 py-1.5 rounded-lg font-arcade text-[9px] text-zinc-300" title="Toggle Web Speech Voiceover">
+            VO: OFF
+          </button>
+          <button type="button" id="btn-crt" class="arcade-btn active-teal px-2.5 py-1.5 rounded-lg font-arcade text-[9px]" title="Toggle CRT Scanlines">
+            CRT: ON
+          </button>
+          <button type="button" id="btn-defs" class="arcade-btn active-violet px-2.5 py-1.5 rounded-lg font-arcade text-[9px]" title="Open Merriam-Webster Definitions">
+            TRICK BOOK (7)
+          </button>
+        </div>
+      </header>
+
+      <div class="relative rounded-2xl p-2 sm:p-3 bg-[#181a24] border-4 border-[#2b3044] shadow-[0_14px_40px_rgba(0,0,0,0.75)]">
+
+        <div class="duct-tape hidden sm:block absolute -top-2 left-8 w-16 h-4 -rotate-6 rounded-sm z-20 pointer-events-none"></div>
+        <div class="duct-tape hidden sm:block absolute -bottom-2 right-10 w-20 h-4 rotate-3 rounded-sm z-20 pointer-events-none"></div>
+
+        <div id="stage-frame" class="relative w-full aspect-video rounded-xl overflow-hidden stage-bg border-2 border-[#353b54] flex flex-col justify-between">
+
+          <div class="crt-overlay absolute inset-0 z-30"></div>
+
+          <div class="relative z-20 flex items-center justify-between px-3 sm:px-5 pt-2.5 sm:pt-3.5 text-[10px] sm:text-xs font-mono-tech tracking-widest uppercase">
+            <div class="flex items-center gap-2">
+              <span id="hud-chapter" class="text-[#14f1d9] font-bold">00 · TITLE</span>
+              <span class="text-zinc-600">|</span>
+              <span id="hud-beat" class="text-zinc-400">BEAT 01/47</span>
+            </div>
+            <div class="flex items-center gap-2 text-zinc-400">
+              <span class="hidden sm:inline">SOFTWARE FACTORY</span>
+
+              <svg class="w-4 h-4 sm:w-5 sm:h-5 animate-spin" style="animation-duration: 12s;" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="9" stroke="#14f1d9" stroke-width="2" stroke-dasharray="14 6" />
+                <circle cx="12" cy="3" r="2.2" fill="#a855f7" />
+                <circle cx="19.8" cy="16.5" r="2.2" fill="#ff6b1a" />
+                <circle cx="4.2" cy="16.5" r="2.2" fill="#14f1d9" />
+              </svg>
+            </div>
+          </div>
+
+          <main id="beat-canvas" class="relative z-10 flex-1 w-full flex items-center justify-center px-4 sm:px-8 py-2 overflow-hidden">
+
+          </main>
+
+          <div class="relative z-20 px-3 sm:px-6 pb-2.5 sm:pb-3.5">
+            <div class="mx-auto max-w-4xl rounded-lg bg-black/75 border border-zinc-700/80 px-3 sm:px-5 py-1.5 sm:py-2 backdrop-blur-sm text-center shadow-lg">
+              <p id="vo-text" class="text-[11px] sm:text-sm md:text-base text-zinc-100 leading-snug font-mono-tech">
+                "What a software factory actually is."
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="rounded-xl bg-[#131520] border-2 border-[#2a2f45] p-3 flex flex-col gap-3 shadow-lg">
+
+        <div class="flex items-center gap-3">
+          <span id="time-current" class="font-crt text-xl text-[#14f1d9] w-12 text-right">0:00</span>
+          <div id="timeline-bar" class="relative flex-1 h-4 bg-[#090a10] rounded-full border border-zinc-700 cursor-pointer overflow-hidden group">
+            <div id="timeline-fill" class="h-full bg-gradient-to-r from-[#a855f7] via-[#ff6b1a] to-[#14f1d9] pointer-events-none" style="width: 0%;"></div>
+            <div id="timeline-markers" class="absolute inset-0 pointer-events-none"></div>
+          </div>
+          <span id="time-total" class="font-crt text-xl text-zinc-400 w-12">5:43</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-prev" class="arcade-btn px-3 py-2 rounded-lg font-arcade text-[10px] text-zinc-200" title="Previous Beat (Left Arrow)">
+              ◀ PREV
+            </button>
+            <button type="button" id="btn-play" class="arcade-btn active-orange px-4 py-2 rounded-lg font-arcade text-[10px] min-w-[104px]" title="Play / Pause (Space)">
+              ▶ PLAY
+            </button>
+            <button type="button" id="btn-next" class="arcade-btn px-3 py-2 rounded-lg font-arcade text-[10px] text-zinc-200" title="Next Beat (Right Arrow)">
+              NEXT ▶
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] text-zinc-400 font-arcade mr-1 hidden sm:inline">SPEED:</span>
+            <button type="button" data-speed="0.75" class="speed-btn arcade-btn px-2 py-1.5 rounded font-arcade text-[9px] text-zinc-300">0.75x</button>
+            <button type="button" data-speed="1" class="speed-btn arcade-btn active-teal px-2 py-1.5 rounded font-arcade text-[9px]">1.0x</button>
+            <button type="button" data-speed="1.25" class="speed-btn arcade-btn px-2 py-1.5 rounded font-arcade text-[9px] text-zinc-300">1.25x</button>
+          </div>
+        </div>
+
+        <nav id="chapter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-zinc-800">
+
+        </nav>
+      </section>
+    </div>
+
+    <div id="defs-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl bg-[#12141f] border-4 border-[#a855f7] shadow-[0_0_40px_rgba(168,85,247,0.35)] p-5 sm:p-6">
+        <div class="flex items-center justify-between border-b border-zinc-700 pb-3 mb-4">
+          <div>
+            <span class="font-arcade text-[9px] text-[#14f1d9] block mb-1">PAUSE SCREEN // MERRIAM-WEBSTER</span>
+            <h2 class="font-zine text-3xl text-white tracking-wider">TRICK BOOK: OFFICIAL DEFINITIONS</h2>
+          </div>
+          <button type="button" id="btn-close-defs" class="arcade-btn px-3 py-2 rounded-lg font-arcade text-[10px] text-[#ff2e4c]">
+            ✕ CLOSE
+          </button>
+        </div>
+
+        <div class="space-y-3 text-xs sm:text-sm font-mono-tech">
+          <div class="p-3 rounded-lg bg-[#1a1d2d] border-l-4 border-[#14f1d9]">
+            <div class="font-bold text-[#14f1d9]">closed-loop system <span class="text-zinc-400 font-normal">(noun)</span></div>
+            <p class="text-zinc-200 mt-1">"an automatic control system in which an operation, process, or mechanism is regulated by feedback"</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[#1a1d2d] border-l-4 border-[#a855f7]">
+            <div class="font-bold text-[#a855f7]">intent <span class="text-zinc-400 font-normal">(noun, sense 1)</span></div>
+            <p class="text-zinc-200 mt-1">"a usually clearly formulated or planned intention : aim"</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[#1a1d2d] border-l-4 border-[#a855f7]">
+            <div class="font-bold text-[#a855f7]">specification <span class="text-zinc-400 font-normal">(noun, sense 2a)</span></div>
+            <p class="text-zinc-200 mt-1">"a detailed precise presentation of something or of a plan or proposal for something"</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[#1a1d2d] border-l-4 border-[#ff6b1a]">
+            <div class="font-bold text-[#ff6b1a]">pipeline <span class="text-zinc-400 font-normal">(noun, sense 4)</span></div>
+            <p class="text-zinc-200 mt-1">"a state of development, preparation, or production"</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[#1a1d2d] border-l-4 border-[#ff6b1a]">
+            <div class="font-bold text-[#ff6b1a]">autonomous <span class="text-zinc-400 font-normal">(adjective, sense 2)</span></div>
+            <p class="text-zinc-200 mt-1">"able to carry out tasks and adapt to new information without direct human guidance or intervention"</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[#1a1d2d] border-l-4 border-[#14f1d9]">
+            <div class="font-bold text-[#14f1d9]">verification <span class="text-zinc-400 font-normal">(noun)</span></div>
+            <p class="text-zinc-200 mt-1">"the act or process of verifying : the state of being verified"</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[#1a1d2d] border-l-4 border-white">
+            <div class="font-bold text-white">scale <span class="text-zinc-400 font-normal">(noun (3), sense 4b)</span></div>
+            <p class="text-zinc-200 mt-1">"a distinctive relative size, extent, or degree"</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      import { startToastPlayer } from "../toast/player";
+      startToastPlayer();
+    </script>
+  </body>
+</html>
