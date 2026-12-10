@@ -8,11 +8,9 @@ import {
   formatScore,
   formatSpeed,
   healthPipClass,
-  HI_SCORE_KEY,
   INITIAL_COMBO,
   INITIAL_DISTANCE,
   INITIAL_HEALTH,
-  INITIAL_HI_SCORE,
   INITIAL_SCORE,
   INITIAL_SPAWN_TIMER,
   INITIAL_SPEED,
@@ -36,6 +34,7 @@ import {
   VIEW_W,
   ZONES,
 } from "./constants";
+import { readHiScore, saveHiScore } from "./storage";
 import type {
   Entity,
   GameState,
@@ -63,26 +62,6 @@ export interface Session {
   spacePressed: boolean;
   whipPressed: boolean;
   dirPressedInAir: boolean;
-}
-
-function readHiScore(): number {
-  const saved = localStorage.getItem(HI_SCORE_KEY);
-  if (saved == null) return INITIAL_HI_SCORE;
-  if (!/^\d+$/.test(saved)) {
-    throw new Error("Stored high score is not a whole number");
-  }
-  const value = Number(saved);
-  if (!Number.isSafeInteger(value)) {
-    throw new Error("Stored high score is not a safe integer");
-  }
-  return value;
-}
-
-function saveHiScore(value: number): void {
-  if (!Number.isSafeInteger(value) || value < 0) {
-    throw new Error("High score is not a whole number");
-  }
-  localStorage.setItem(HI_SCORE_KEY, String(value));
 }
 
 function createGameState(): GameState {

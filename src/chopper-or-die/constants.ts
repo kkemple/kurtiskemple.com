@@ -29,7 +29,7 @@ export const MIN_SPEED = 4.4;
 export const MAX_SPEED = 13.5;
 export const SPEED_TO_MPH = 8.5;
 
-export const INITIAL_SPEED = 7;
+export const INITIAL_SPEED = BASE_SPEED;
 export const INITIAL_SCORE = 0;
 export const INITIAL_HI_SCORE = 0;
 export const INITIAL_DISTANCE = 0;

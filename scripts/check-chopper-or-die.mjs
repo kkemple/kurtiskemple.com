@@ -16,13 +16,150 @@ function read(rel) {
 }
 
 function numberConst(source, name) {
-  const match = source.match(
-    new RegExp(`export const ${name} = (\\d+(?:\\.\\d+)?);`),
+  const seen = new Set();
+  let current = name;
+  while (!seen.has(current)) {
+    seen.add(current);
+    const literal = source.match(
+      new RegExp(`export const ${current} = (\\d+(?:\\.\\d+)?);`),
+    );
+    if (literal != null) {
+      const value = Number(literal[1]);
+      if (!Number.isFinite(value)) fail(`${current} is not a finite number`);
+      return value;
+    }
+    const alias = source.match(new RegExp(`export const ${current} = ([A-Z0-9_]+);`));
+    if (alias == null) {
+      fail(`Could not read ${name} from src/chopper-or-die/constants.ts`);
+    }
+    current = alias[1];
+  }
+  fail(`Cycle while reading ${name} from src/chopper-or-die/constants.ts`);
+}
+
+function zoneAt(source, index) {
+  const start = source.indexOf("export const ZONES");
+  if (start < 0) fail("Could not find ZONES in src/chopper-or-die/constants.ts");
+  const end = source.indexOf("];", start);
+  if (end < 0) fail("Could not find the end of ZONES");
+  const names = [...source.slice(start, end).matchAll(/name:\s*"([^"]+)"/g)].map(
+    (match) => match[1],
   );
-  if (match == null) fail(`Could not read ${name} from src/chopper-or-die/constants.ts`);
-  const value = Number(match[1]);
-  if (!Number.isFinite(value)) fail(`${name} is not a finite number`);
-  return value;
+  if (!Number.isInteger(index) || index < 0 || index >= names.length) {
+    fail(`ZONES has no zone at index ${index}`);
+  }
+  return names[index];
+}
+
+function expectResult(label, fn, expected) {
+  let actual;
+  try {
+    actual = fn();
+  } catch (error) {
+    const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    fail(`${label} threw ${detail}`);
+  }
+  if (actual !== expected) {
+    fail(`${label} returned ${String(actual)}, expected ${String(expected)}`);
+  }
+}
+
+const storageUrl = new URL("../src/chopper-or-die/storage.ts", import.meta.url);
+const constantsUrl = new URL("../src/chopper-or-die/constants.ts", import.meta.url);
+let readHiScore;
+let saveHiScore;
+let hiScoreKey;
+try {
+  ({ readHiScore, saveHiScore } = await import(storageUrl));
+  ({ HI_SCORE_KEY: hiScoreKey } = await import(constantsUrl));
+} catch (error) {
+  const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  fail(`Could not load high score storage: ${detail}`);
+}
+
+function memoryStorage(initial = null) {
+  const saved = new Map();
+  if (initial != null) saved.set(hiScoreKey, initial);
+  return {
+    saved,
+    getItem(key) {
+      return saved.has(key) ? saved.get(key) : null;
+    },
+    setItem(key, value) {
+      saved.set(key, String(value));
+    },
+  };
+}
+
+expectResult("read SecurityError from getItem", () => {
+  return readHiScore({
+    getItem() {
+      throw new DOMException("blocked", "SecurityError");
+    },
+    setItem() {
+      throw new DOMException("blocked", "SecurityError");
+    },
+  });
+}, 0);
+
+const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  get() {
+    throw new DOMException("blocked", "SecurityError");
+  },
+});
+let getterResult;
+let getterError;
+try {
+  getterResult = readHiScore();
+} catch (error) {
+  getterError = error;
+} finally {
+  if (previousStorage) {
+    Object.defineProperty(globalThis, "localStorage", previousStorage);
+  } else {
+    delete globalThis.localStorage;
+  }
+}
+if (getterError) {
+  const detail =
+    getterError instanceof Error
+      ? `${getterError.name}: ${getterError.message}`
+      : String(getterError);
+  fail(`read when localStorage access throws SecurityError threw ${detail}`);
+}
+if (getterResult !== 0) {
+  fail(
+    `read when localStorage access throws SecurityError returned ${String(getterResult)}, expected 0`,
+  );
+}
+
+for (const raw of ["abc", "", "-5", "12.5"]) {
+  expectResult(`read malformed ${JSON.stringify(raw)}`, () => {
+    return readHiScore(memoryStorage(raw));
+  }, 0);
+}
+
+expectResult("read stored 420", () => readHiScore(memoryStorage("420")), 420);
+
+for (const name of ["SecurityError", "QuotaExceededError"]) {
+  expectResult(`save ${name}`, () => {
+    return saveHiScore(420, {
+      getItem() {
+        return null;
+      },
+      setItem() {
+        throw new DOMException("blocked", name);
+      },
+    });
+  }, false);
+}
+
+const working = memoryStorage();
+expectResult("save 420", () => saveHiScore(420, working), true);
+if (working.saved.get(hiScoreKey) !== "420") {
+  fail(`save 420 stored ${String(working.saved.get(hiScoreKey))} under ${hiScoreKey}`);
 }
 
 const constants = read("src/chopper-or-die/constants.ts");
@@ -62,8 +199,7 @@ const initialHealth = numberConst(constants, "INITIAL_HEALTH");
 const maxHealth = numberConst(constants, "MAX_HEALTH");
 const viewW = numberConst(constants, "VIEW_W");
 const viewH = numberConst(constants, "VIEW_H");
-const zoneName = constants.match(/name:\s*"([^"]+)"/)?.[1];
-if (zoneName == null) fail("Could not read the first zone name");
+const zoneName = zoneAt(constants, numberConst(constants, "INITIAL_ZONE_INDEX"));
 
 const htmlPath = path.join(root, "dist/chopper-or-die/index.html");
 if (!fs.existsSync(htmlPath)) {
