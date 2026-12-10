@@ -290,4 +290,17 @@ if (
   fail("Chopper or Die is picking up site-wide styles");
 }
 
+const imagePath = "/images/og/chopper-or-die.png";
+const ogImage = html.match(/<meta property="og:image" content="([^"]*)"/);
+const twitterImage = html.match(/<meta name="twitter:image" content="([^"]*)"/);
+if (ogImage == null || !ogImage[1].includes(imagePath)) {
+  fail(`og:image must include ${imagePath}`);
+}
+if (twitterImage == null || !twitterImage[1].includes(imagePath)) {
+  fail(`twitter:image must include ${imagePath}`);
+}
+if (!fs.existsSync(path.join(root, "dist/images/og/chopper-or-die.png"))) {
+  fail("dist/images/og/chopper-or-die.png is missing.");
+}
+
 console.log("ok");

@@ -56,4 +56,17 @@ if (actual !== expected) {
   );
 }
 
+const imagePath = "/images/og/toast.png";
+const ogImage = html.match(/<meta property="og:image" content="([^"]*)"/);
+const twitterImage = html.match(/<meta name="twitter:image" content="([^"]*)"/);
+if (ogImage == null || !ogImage[1].includes(imagePath)) {
+  fail(`og:image must include ${imagePath}`);
+}
+if (twitterImage == null || !twitterImage[1].includes(imagePath)) {
+  fail(`twitter:image must include ${imagePath}`);
+}
+if (!fs.existsSync(path.join(root, "dist/images/og/toast.png"))) {
+  fail("dist/images/og/toast.png is missing.");
+}
+
 console.log("ok");
