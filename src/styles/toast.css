@@ -805,10 +805,14 @@ html.scroll-lock { overflow: hidden; }
 .scene[data-slug='half-the-job'] .t-display { margin: auto; font-size: clamp(96px, 36cqh, 220px); min-height: 0; }
 .scene[data-slug='closing-definition'] .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .scene[data-variant='tall'][data-slug='closing-definition'] .cols-3 { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); }
-.scene[data-scene='feedback-loop'] .diagram-frame { flex: 1; height: 100%; min-height: 0; }
+.scene[data-scene='feedback-loop'] .diagram-frame { flex: 1; height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.loop-fit { position: relative; max-width: 100%; max-height: 100%; }
+.scene[data-variant='wide'][data-scene='feedback-loop'] .loop-fit { width: 100%; max-height: 100%; aspect-ratio: 1080 / 500; }
+.scene[data-variant='tall'][data-scene='feedback-loop'] .loop-fit { height: 100%; max-width: 100%; width: auto; aspect-ratio: 360 / 380; }
+.loop-fit .fill-svg { position: absolute; inset: 0; }
 .scene[data-scene='feedback-loop'] .html-node, .scene[data-scene='feedback-loop'] .float-chip { max-width: 28%; font-size: clamp(12px, 2.2cqh, 18px); padding: 10px 12px; }
 .scene[data-variant='tall'][data-scene='feedback-loop'] .html-node { max-width: 40%; }
-.scene[data-variant='tall'][data-scene='feedback-loop'] .float-chip { max-width: 78%; font-size: 11px; padding: 4px 8px; white-space: nowrap; }
+.scene[data-variant='tall'][data-scene='feedback-loop'] .float-chip { max-width: 78%; font-size: 12px; padding: 4px 8px; white-space: nowrap; }
 .delivery-layout { flex: 1; width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
 .delivery-rail { position: relative; height: 18px; flex: none; padding-top: 0; }
 .delivery-rail .token { top: 3px; }

@@ -250,41 +250,43 @@ function renderDelivery(): string {
 
 function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]): string {
   const wide = layout === "wide";
-  const forward = wide ? "M 24 14 H 42 M 58 14 H 76" : "M 32 14 H 68";
-  const retA = wide ? "M 84 24 V 86 H 58" : "M 22 26 V 76";
-  const retB = wide ? "M 42 86 H 16 V 24" : "M 78 76 V 26";
-  const retC = wide ? "M 50 74 V 24" : "M 32 86 H 68";
+  const view = wide ? "0 0 1080 500" : "0 0 360 380";
+  const forward = wide ? "M 230 60 H 450 M 630 60 H 850" : "M 140 53 H 220";
+  const retA = wide ? "M 950 105 V 440 H 630" : "M 65 90 V 300";
+  const retB = wide ? "M 450 440 H 130 V 105" : "M 295 300 V 90";
+  const retC = wide ? "M 540 370 V 115" : "M 140 327 H 220";
   const nodes = wide
     ? [
-        ["node-spec", "SPECIFICATIONS", "16%", "14%"],
-        ["node-pipe", "PIPELINE", "50%", "14%"],
-        ["node-prod", "PRODUCTION", "84%", "14%"],
-        ["node-ver", "VERIFICATION", "50%", "86%"],
+        ["node-spec", "SPECIFICATIONS", "12%", "12%"],
+        ["node-pipe", "PIPELINE", "50%", "12%"],
+        ["node-prod", "PRODUCTION", "88%", "12%"],
+        ["node-ver", "VERIFICATION", "50%", "88%"],
       ]
     : [
-        ["node-spec", "SPECIFICATIONS", "22%", "16%"],
-        ["node-pipe", "PIPELINE", "78%", "16%"],
-        ["node-prod", "PRODUCTION", "22%", "84%"],
-        ["node-ver", "VERIFICATION", "78%", "84%"],
+        ["node-spec", "SPECIFICATIONS", "18%", "14%"],
+        ["node-pipe", "PIPELINE", "82%", "14%"],
+        ["node-prod", "PRODUCTION", "18%", "86%"],
+        ["node-ver", "VERIFICATION", "82%", "86%"],
       ];
   const markers = kind === "regulates"
     ? `<div data-rm-only class="rm-row"><span class="t-label">1 FAILURE</span><span class="t-label">2 EVIDENCE TO SPEC AND PIPELINE</span><span class="t-label">3 RETRY OK</span></div>`
     : "";
   return board(`
     <div class="diagram-frame">
-      <svg viewBox="0 0 100 100" class="fill-svg" preserveAspectRatio="none">
+      <div class="loop-fit">
+      <svg viewBox="${view}" class="fill-svg" preserveAspectRatio="xMidYMid meet">
         <defs>
-          <marker id="mk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2" markerHeight="2" orient="auto">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#14f1d9"/>
+          <marker id="mk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#14f1d9"/>
           </marker>
         </defs>
-        <path id="p-forward" d="${forward}" fill="none" stroke="#6b7094" stroke-width="0.8" marker-end="url(#mk)"/>
-        <path id="p-return-a" d="${retA}" fill="none" stroke="#6b7094" stroke-width="0.8" marker-end="url(#mk)"/>
-        <path id="p-return-b" d="${retB}" fill="none" stroke="#6b7094" stroke-width="0.8" marker-end="url(#mk)"/>
-        <path id="p-return-c" d="${retC}" fill="none" stroke="#6b7094" stroke-width="0.8" marker-end="url(#mk)"/>
-        <circle data-el="token" r="1.6" fill="#14f1d9" cx="0" cy="0"/>
-        <circle data-el="pulse" r="1.6" fill="#ff8fa0" cx="0" cy="0" hidden/>
-        <circle data-el="pulse-c" r="1.6" fill="#ff8fa0" cx="0" cy="0" hidden/>
+        <path id="p-forward" d="${forward}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
+        <path id="p-return-a" d="${retA}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
+        <path id="p-return-b" d="${retB}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
+        <path id="p-return-c" d="${retC}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
+        <circle data-el="token" r="6" fill="#14f1d9" cx="0" cy="0"/>
+        <circle data-el="pulse" r="6" fill="#ff8fa0" cx="0" cy="0" hidden/>
+        <circle data-el="pulse-c" r="6" fill="#ff8fa0" cx="0" cy="0" hidden/>
       </svg>
       ${nodes.map(([id, label, x, y]) => `<div data-el="${id}" class="html-node t-label" style="left:${x};top:${y}">${id === "node-prod" ? `<span data-el="prod-label">PRODUCTION</span>` : label}</div>`).join("")}
       <div data-el="badge-tighten" class="float-chip t-label" style="left:50%;top:${wide ? "40%" : "42%"}" hidden>TIGHTEN SPEC</div>
@@ -292,6 +294,7 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
       <div data-el="chip-trigger" class="float-chip t-label" style="left:50%;top:50%" hidden>TRIGGER CORRECTIONS</div>
       <div data-el="chip-tighten" class="float-chip t-label" style="left:50%;top:${wide ? "34%" : "28%"}" hidden>TIGHTEN SPECIFICATIONS</div>
       <div data-el="chip-harden" class="float-chip t-label" style="left:50%;top:${wide ? "66%" : "72%"}" hidden>HARDEN FUTURE OUTPUT</div>
+      </div>
     </div>
     ${markers}
   `);

@@ -319,6 +319,14 @@ const measureExpression = `(() => {
       const union = painted.length ? Math.max(0, maxX - minX) * Math.max(0, maxY - minY) : 0;
       const cover = box.width * box.height ? union / (box.width * box.height) : 0;
       const overlaps = [];
+      const smallType = [];
+      for (const element of canvas.querySelectorAll("*")) {
+        if (!visible(element)) continue;
+        const hasText = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim().length > 0);
+        if (!hasText) continue;
+        const size = Number.parseFloat(getComputedStyle(element).fontSize);
+        if (size < 12) smallType.push((element.getAttribute("data-el") || element.className || element.tagName) + " " + size);
+      }
       const directText = (element) => [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim().length > 0);
       const shape = (element) => ["path", "line", "polyline", "polygon", "rect", "circle"].includes(element.tagName.toLowerCase());
       const nameOf = (element) => element.getAttribute("data-el") || (typeof element.className === "string" ? element.className : element.tagName);
@@ -346,6 +354,7 @@ const measureExpression = `(() => {
         floor,
         clips: clips.slice(0, 4),
         overlaps: overlaps.slice(0, 6),
+        smallType: smallType.slice(0, 4),
       });
     }
     return rows;
@@ -425,6 +434,7 @@ async function main() {
       let minId = 0;
       let overlapCount = 0;
       let clipCount = 0;
+      let smallCount = 0;
       for (const row of rows) {
         if (row.cover < minCover) {
           minCover = row.cover;
@@ -432,11 +442,13 @@ async function main() {
         }
         overlapCount += row.overlaps.length;
         clipCount += row.clips.length;
+        smallCount += row.smallType?.length || 0;
         if (row.cover < row.floor) problems.push(`${viewport.width} ${motion} beat ${row.id} coverage ${row.cover} < ${row.floor} (${row.scene})`);
         if (row.clips.length) problems.push(`${viewport.width} ${motion} beat ${row.id} clips ${row.clips.join(", ")}`);
         if (row.overlaps.length) problems.push(`${viewport.width} ${motion} beat ${row.id} overlap ${row.overlaps.join(", ")}`);
+        if (row.smallType?.length) problems.push(`${viewport.width} ${motion} beat ${row.id} font ${row.smallType.join(", ")}`);
       }
-      summaries.push(`${viewport.width}x${viewport.height} ${motion} beats 44 min ${minCover} at beat ${minId} overlaps ${overlapCount} clips ${clipCount}`);
+      summaries.push(`${viewport.width}x${viewport.height} ${motion} beats 44 min ${minCover} at beat ${minId} overlaps ${overlapCount} clips ${clipCount} smallType ${smallCount}`);
     }
   }
   await client.send("Emulation.setEmulatedMedia", {
