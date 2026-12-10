@@ -19,7 +19,7 @@ function wrap(beat: Beat, opts: RenderOpts, inner: string): string {
   const body = finale
     ? `<div class="finale-wrap beat-enter">${inner}</div>`
     : `<div class="scene-art beat-enter" aria-hidden="true">${inner}</div>`;
-  return `<div class="scene" data-scene="${beat.scene}" data-slug="${beat.slug}" data-variant="${opts.layout}" role="${finale ? "group" : "img"}" aria-label="${esc(label)}"><span class="bezel-mark"></span>${body}<span class="bezel-mark"></span></div>`;
+  return `<div class="scene" data-scene="${beat.scene}" data-slug="${beat.slug}" data-variant="${opts.layout}" role="${finale ? "group" : "img"}" aria-label="${esc(label)}">${body}</div>`;
 }
 
 function person(): string {
@@ -77,7 +77,7 @@ function renderCicd(): string {
 
 function renderAgents(): string {
   return board(`
-    <div class="cols-2">
+    <div class="cols-2 fill-art">
       <div class="card is-dim">
         <p class="t-body">a glorified CI/CD pipeline</p>
         <div class="chip-row">${["BUILD", "TEST", "DEPLOY"].map((label) => chip(label, "chip-orange")).join("")}</div>
@@ -229,9 +229,12 @@ function renderThermo(slug: string): string {
 
 function renderDelivery(): string {
   return board(`
-    <div class="chain chain-track">
+    <div class="delivery-layout">
+    <div class="delivery-rail chain-track">
       <span data-el="token" class="token"></span>
-      ${["write", "test", "push", "production"].map((name) => `<div data-el="stop-${name}" class="chip stop">${name === "production" ? "PRODUCTION" : name.toUpperCase()}</div>`).join(`<span class="arrow">→</span>`)}
+    </div>
+    <div class="delivery-grid">
+      ${["write", "test", "push", "production"].map((name) => `<div data-el="stop-${name}" class="chip stop">${name === "production" ? "PRODUCTION" : name.toUpperCase()}</div>`).join("")}
     </div>
     <div class="chip-row">
       ${["NullPointer", "OOM", "500", "timeout"].map((label, index) => `<span data-el="err-${index}" class="chip chip-red" hidden>${esc(label)}</span>`).join("")}
@@ -241,54 +244,54 @@ function renderDelivery(): string {
       <span class="t-body">humans scramble</span>
     </div>
     <div data-el="patch" class="chip chip-orange" hidden>MANUAL PATCH</div>
+    </div>
   `, "center");
 }
 
 function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]): string {
   const wide = layout === "wide";
-  const view = wide ? "0 0 800 360" : "0 0 360 520";
-  const forward = wide ? "M 195 110 H 325 M 475 110 H 605" : "M 130 88 V 172 M 130 228 V 312";
-  const retA = wide ? "M 680 138 V 280 H 475" : "M 130 368 V 450 H 195";
-  const retB = wide ? "M 325 280 H 120 V 138" : "M 345 450 H 345 V 60 H 205";
-  const retC = wide ? "M 400 252 V 138" : "M 270 422 V 200 H 205";
+  const forward = wide ? "M 24 14 H 42 M 58 14 H 76" : "M 32 14 H 68";
+  const retA = wide ? "M 84 24 V 86 H 58" : "M 22 26 V 76";
+  const retB = wide ? "M 42 86 H 16 V 24" : "M 78 76 V 26";
+  const retC = wide ? "M 50 74 V 24" : "M 32 86 H 68";
   const nodes = wide
     ? [
-        ["node-spec", "SPECIFICATIONS", "15%", "30.6%"],
-        ["node-pipe", "PIPELINE", "50%", "30.6%"],
-        ["node-prod", "PRODUCTION", "85%", "30.6%"],
-        ["node-ver", "VERIFICATION", "50%", "77.8%"],
+        ["node-spec", "SPECIFICATIONS", "16%", "14%"],
+        ["node-pipe", "PIPELINE", "50%", "14%"],
+        ["node-prod", "PRODUCTION", "84%", "14%"],
+        ["node-ver", "VERIFICATION", "50%", "86%"],
       ]
     : [
-        ["node-spec", "SPECIFICATIONS", "36%", "11.5%"],
-        ["node-pipe", "PIPELINE", "36%", "38.5%"],
-        ["node-prod", "PRODUCTION", "36%", "65.4%"],
-        ["node-ver", "VERIFICATION", "75%", "86.5%"],
+        ["node-spec", "SPECIFICATIONS", "22%", "16%"],
+        ["node-pipe", "PIPELINE", "78%", "16%"],
+        ["node-prod", "PRODUCTION", "22%", "84%"],
+        ["node-ver", "VERIFICATION", "78%", "84%"],
       ];
   const markers = kind === "regulates"
     ? `<div data-rm-only class="rm-row"><span class="t-label">1 FAILURE</span><span class="t-label">2 EVIDENCE TO SPEC AND PIPELINE</span><span class="t-label">3 RETRY OK</span></div>`
     : "";
   return board(`
     <div class="diagram-frame">
-      <svg viewBox="${view}" class="fill-svg" preserveAspectRatio="xMidYMid meet">
+      <svg viewBox="0 0 100 100" class="fill-svg" preserveAspectRatio="none">
         <defs>
-          <marker id="mk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <marker id="mk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2" markerHeight="2" orient="auto">
             <path d="M 0 1 L 10 5 L 0 9 z" fill="#14f1d9"/>
           </marker>
         </defs>
-        <path id="p-forward" d="${forward}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
-        <path id="p-return-a" d="${retA}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
-        <path id="p-return-b" d="${retB}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
-        <path id="p-return-c" d="${retC}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
-        <circle data-el="token" r="7" fill="#14f1d9" cx="0" cy="0"/>
-        <circle data-el="pulse" r="7" fill="#ff8fa0" cx="0" cy="0" hidden/>
-        <circle data-el="pulse-c" r="7" fill="#ff8fa0" cx="0" cy="0" hidden/>
+        <path id="p-forward" d="${forward}" fill="none" stroke="#6b7094" stroke-width="0.8" marker-end="url(#mk)"/>
+        <path id="p-return-a" d="${retA}" fill="none" stroke="#6b7094" stroke-width="0.8" marker-end="url(#mk)"/>
+        <path id="p-return-b" d="${retB}" fill="none" stroke="#6b7094" stroke-width="0.8" marker-end="url(#mk)"/>
+        <path id="p-return-c" d="${retC}" fill="none" stroke="#6b7094" stroke-width="0.8" marker-end="url(#mk)"/>
+        <circle data-el="token" r="1.6" fill="#14f1d9" cx="0" cy="0"/>
+        <circle data-el="pulse" r="1.6" fill="#ff8fa0" cx="0" cy="0" hidden/>
+        <circle data-el="pulse-c" r="1.6" fill="#ff8fa0" cx="0" cy="0" hidden/>
       </svg>
       ${nodes.map(([id, label, x, y]) => `<div data-el="${id}" class="html-node t-label" style="left:${x};top:${y}">${id === "node-prod" ? `<span data-el="prod-label">PRODUCTION</span>` : label}</div>`).join("")}
-      <div data-el="badge-tighten" class="float-chip t-label" style="left:${wide ? "8%" : "4%"};top:${wide ? "8%" : "2%"}" hidden>TIGHTEN SPEC</div>
-      <div data-el="badge-harden" class="float-chip t-label" style="left:${wide ? "42%" : "48%"};top:${wide ? "8%" : "28%"}" hidden>HARDEN OUTPUT</div>
-      <div data-el="chip-trigger" class="float-chip t-label" style="left:${wide ? "58%" : "48%"};top:${wide ? "48%" : "48%"}" hidden>TRIGGER CORRECTIONS</div>
-      <div data-el="chip-tighten" class="float-chip t-label" style="left:${wide ? "8%" : "4%"};top:${wide ? "58%" : "4%"}" hidden>TIGHTEN SPECIFICATIONS</div>
-      <div data-el="chip-harden" class="float-chip t-label" style="left:${wide ? "42%" : "48%"};top:${wide ? "18%" : "30%"}" hidden>HARDEN FUTURE OUTPUT</div>
+      <div data-el="badge-tighten" class="float-chip t-label" style="left:50%;top:${wide ? "40%" : "42%"}" hidden>TIGHTEN SPEC</div>
+      <div data-el="badge-harden" class="float-chip t-label" style="left:50%;top:${wide ? "58%" : "58%"}" hidden>HARDEN OUTPUT</div>
+      <div data-el="chip-trigger" class="float-chip t-label" style="left:50%;top:50%" hidden>TRIGGER CORRECTIONS</div>
+      <div data-el="chip-tighten" class="float-chip t-label" style="left:50%;top:${wide ? "34%" : "28%"}" hidden>TIGHTEN SPECIFICATIONS</div>
+      <div data-el="chip-harden" class="float-chip t-label" style="left:50%;top:${wide ? "66%" : "72%"}" hidden>HARDEN FUTURE OUTPUT</div>
     </div>
     ${markers}
   `);
@@ -303,25 +306,26 @@ function renderIntent(): string {
 
 function renderHuman(): string {
   return board(`
-    <div class="person-lg">${person()}</div>
-    ${chip("HUMAN TERRITORY", "chip-violet")}
-    <ul class="plain">
-      <li class="t-body">business problem to solve</li>
-      <li class="t-body">user need to meet</li>
-      <li class="t-body">outcome that matters</li>
-    </ul>
+    <div class="territory">
+      <div class="person-lg">${person()}</div>
+      ${chip("HUMAN TERRITORY", "chip-violet")}
+      <ul class="plain card territory-list">
+        <li class="t-body">business problem to solve</li>
+        <li class="t-body">user need to meet</li>
+        <li class="t-body">outcome that matters</li>
+      </ul>
+    </div>
   `, "center");
 }
 
-function renderAmbiguous(layout: RenderOpts["layout"]): string {
-  const stack = layout === "tall" ? "stack" : "cols-2";
+function renderAmbiguous(): string {
   return board(`
-    <div class="${stack} ambiguous">
-      <div class="center">
+    <div class="ambiguous">
+      <div class="card center">
         <div class="person-lg">${person()}</div>
         ${chip("INTENT", "chip-violet")}
       </div>
-      <div class="center">
+      <div class="card center">
         <p class="t-body bubble">too ambiguous to act on</p>
         ${robot(true)}
       </div>
@@ -382,7 +386,7 @@ function renderLanes(layout: RenderOpts["layout"]): string {
 
 function renderNoAgents(): string {
   return board(`
-    <p class="t-body">Notice what is deliberately missing</p>
+    <div class="banner t-body">Notice what is deliberately missing</div>
     <div class="strike t-display">AI AGENTS</div>
     ${chip("not part of the definition", "chip-red")}
   `, "center");
@@ -600,7 +604,7 @@ const RENDERERS: Record<string, (opts: RenderOpts) => string> = {
   "feeds-back": (opts) => renderLoop("evidence", opts.layout),
   intent: () => renderIntent(),
   "human-territory": () => renderHuman(),
-  "too-ambiguous": (opts) => renderAmbiguous(opts.layout),
+  "too-ambiguous": () => renderAmbiguous(),
   specifications: (opts) => renderSpec(opts.layout),
   "wrong-thing": () => renderWrong(),
   "autonomous-pipelines": (opts) => renderStages(opts.layout),

@@ -247,11 +247,39 @@ const measureExpression = `(() => {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const visible = (element) => {
     if (!(element instanceof Element)) return false;
-    if (element.closest("[hidden]")) return false;
+    if (element.classList.contains("sr-only")) return false;
     const style = getComputedStyle(element);
-    if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return false;
+    if (style.display === "none" || style.visibility === "hidden" || Number.parseFloat(style.opacity) <= 0) return false;
+    if (typeof element.checkVisibility === "function") {
+      if (!element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+    }
     const rect = element.getBoundingClientRect();
     return rect.width >= 1 && rect.height >= 1;
+  };
+  const shells = new Set(["scene", "scene-art", "board", "finale-wrap", "diagram-frame", "loop-square", "chart-frame", "thermo-board"]);
+  const paintedOf = () => {
+    const found = [];
+    for (const element of canvas.querySelectorAll("*")) {
+      if (!visible(element)) continue;
+      if ([...element.classList].some((name) => shells.has(name))) continue;
+      const tag = element.tagName.toLowerCase();
+      const shape = ["path", "line", "polyline", "polygon", "rect", "circle", "ellipse"].includes(tag);
+      const style = getComputedStyle(element);
+      const border = ["Top", "Right", "Bottom", "Left"].some((side) => Number.parseFloat(style["border" + side + "Width"]) >= 1);
+      const bg = style.backgroundColor;
+      const filled = Boolean(bg) && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent";
+      const text = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim().length > 0);
+      if (shape || border || filled) {
+        found.push({ element, rect: element.getBoundingClientRect() });
+        continue;
+      }
+      if (!text) continue;
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const rect = range.getBoundingClientRect();
+      if (rect.width >= 1 && rect.height >= 1) found.push({ element, rect });
+    }
+    return found;
   };
   const leavesOf = () => {
     const leaves = [];
@@ -271,23 +299,24 @@ const measureExpression = `(() => {
       const scene = canvas.querySelector(".scene");
       const floor = diagrams.has(scene?.dataset.scene || "") ? 0.55 : 0.35;
       const leaves = leavesOf();
+      const painted = paintedOf();
       let minX = Infinity;
       let minY = Infinity;
       let maxX = -Infinity;
       let maxY = -Infinity;
       const clips = [];
-      const rects = leaves.map((element) => {
-        const rect = element.getBoundingClientRect();
+      for (const item of painted) {
+        const rect = item.rect;
         minX = Math.min(minX, rect.left);
         minY = Math.min(minY, rect.top);
         maxX = Math.max(maxX, rect.right);
         maxY = Math.max(maxY, rect.bottom);
         if (rect.left < box.left - 1 || rect.top < box.top - 1 || rect.right > box.right + 1 || rect.bottom > box.bottom + 1) {
-          clips.push((element.getAttribute("data-el") || element.className || element.tagName) + "");
+          clips.push((item.element.getAttribute("data-el") || item.element.className || item.element.tagName) + "");
         }
-        return { element, rect };
-      });
-      const union = leaves.length ? Math.max(0, maxX - minX) * Math.max(0, maxY - minY) : 0;
+      }
+      const rects = leaves.map((element) => ({ element, rect: element.getBoundingClientRect() }));
+      const union = painted.length ? Math.max(0, maxX - minX) * Math.max(0, maxY - minY) : 0;
       const cover = box.width * box.height ? union / (box.width * box.height) : 0;
       const overlaps = [];
       const directText = (element) => [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim().length > 0);
@@ -298,7 +327,6 @@ const measureExpression = `(() => {
           const a = rects[left];
           const b = rects[right];
           if (a.element.contains(b.element) || b.element.contains(a.element)) continue;
-          if (a.element.classList.contains("bezel-mark") || b.element.classList.contains("bezel-mark")) continue;
           if (a.element.classList.contains("emphasis") || b.element.classList.contains("emphasis")) continue;
           if (shape(a.element) || shape(b.element)) continue;
           const sameSvg = a.element.closest("svg") && a.element.closest("svg") === b.element.closest("svg");
@@ -376,36 +404,44 @@ async function main() {
   await client.send("Runtime.enable", {}, sessionId);
   const problems = [];
   const summaries = [];
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-    await client.send("Emulation.setDeviceMetricsOverride", {
-      width: viewport.width,
-      height: viewport.height,
-      deviceScaleFactor: 1,
-      mobile: viewport.width < 500,
-    }, sessionId);
-    const loaded = waitForLoad(client, sessionId);
-    await client.send("Page.navigate", { url: `http://127.0.0.1:${port}/toaster/` }, sessionId);
-    await loaded;
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    const rows = await evaluate(client, sessionId, measureExpression);
-    if (!Array.isArray(rows) || rows.length !== 44) fail(`Viewport ${viewport.width} did not measure 44 beats.`);
-    let minCover = 1;
-    let minId = 0;
-    let overlapCount = 0;
-    let clipCount = 0;
-    for (const row of rows) {
-      if (row.cover < minCover) {
-        minCover = row.cover;
-        minId = row.id;
+  for (const motion of ["no-preference", "reduce"]) {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await client.send("Emulation.setDeviceMetricsOverride", {
+        width: viewport.width,
+        height: viewport.height,
+        deviceScaleFactor: 1,
+        mobile: viewport.width < 500,
+      }, sessionId);
+      await client.send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-reduced-motion", value: motion }],
+      }, sessionId);
+      const loaded = waitForLoad(client, sessionId);
+      await client.send("Page.navigate", { url: `http://127.0.0.1:${port}/toaster/` }, sessionId);
+      await loaded;
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const rows = await evaluate(client, sessionId, measureExpression);
+      if (!Array.isArray(rows) || rows.length !== 44) fail(`Viewport ${viewport.width} ${motion} did not measure 44 beats.`);
+      let minCover = 1;
+      let minId = 0;
+      let overlapCount = 0;
+      let clipCount = 0;
+      for (const row of rows) {
+        if (row.cover < minCover) {
+          minCover = row.cover;
+          minId = row.id;
+        }
+        overlapCount += row.overlaps.length;
+        clipCount += row.clips.length;
+        if (row.cover < row.floor) problems.push(`${viewport.width} ${motion} beat ${row.id} coverage ${row.cover} < ${row.floor} (${row.scene})`);
+        if (row.clips.length) problems.push(`${viewport.width} ${motion} beat ${row.id} clips ${row.clips.join(", ")}`);
+        if (row.overlaps.length) problems.push(`${viewport.width} ${motion} beat ${row.id} overlap ${row.overlaps.join(", ")}`);
       }
-      overlapCount += row.overlaps.length;
-      clipCount += row.clips.length;
-      if (row.cover < row.floor) problems.push(`${viewport.width} beat ${row.id} coverage ${row.cover} < ${row.floor} (${row.scene})`);
-      if (row.clips.length) problems.push(`${viewport.width} beat ${row.id} clips ${row.clips.join(", ")}`);
-      if (row.overlaps.length) problems.push(`${viewport.width} beat ${row.id} overlap ${row.overlaps.join(", ")}`);
+      summaries.push(`${viewport.width}x${viewport.height} ${motion} beats 44 min ${minCover} at beat ${minId} overlaps ${overlapCount} clips ${clipCount}`);
     }
-    summaries.push(`${viewport.width}x${viewport.height} beats 44 min ${minCover} at beat ${minId} overlaps ${overlapCount} clips ${clipCount}`);
   }
+  await client.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+  }, sessionId);
   await client.send("Emulation.setDeviceMetricsOverride", {
     width: 1440,
     height: 900,

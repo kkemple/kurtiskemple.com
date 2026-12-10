@@ -214,16 +214,17 @@ function setRow(root: HTMLElement, name: string, opacity: number, shift: number)
   row.style.transform = `translateY(${shift}px)`;
 }
 
-const updateMiss: SceneUpdater = (root, t) => {
+const updateMiss: SceneUpdater = (root) => {
   setRow(root, "row-headline", 1, 0);
-  const shown = t >= 0.35 ? 1 : 0;
-  setRow(root, "row-1", shown, shown ? 0 : 8);
-  setRow(root, "row-2", 0, 8);
+  setRow(root, "row-1", 1, 0);
+  setRow(root, "row-2", 0, 0);
+  setHidden(q(root, "row-2"), true);
 };
 
 const updateImpl: SceneUpdater = (root, t) => {
   setRow(root, "row-headline", 1, 0);
-  setRow(root, "row-1", 0.8, 0);
+  setRow(root, "row-1", 1, 0);
+  setHidden(q(root, "row-2"), false);
   const shown = t >= 0.15 ? 1 : 0;
   setRow(root, "row-2", shown, shown ? 0 : 8);
 };
@@ -422,19 +423,12 @@ const updateChart: SceneUpdater = (root, t, opts) => {
   path.style.strokeDashoffset = `${(1 - shown) * length}`;
 };
 
-const updateCards: SceneUpdater = (root, t, opts) => {
-  const shown = opts.reduced ? 1 : clamp01(t);
-  const cues: Array<[string, number]> = [
-    ["card-humans", 0.3],
-    ["card-pipes", 0.55],
-    ["card-verify", 0.8],
-  ];
-  for (const [name, cue] of cues) {
+const updateCards: SceneUpdater = (root) => {
+  for (const name of ["card-humans", "card-pipes", "card-verify"]) {
     const card = q(root, name);
     if (!card) continue;
-    const on = shown >= cue;
-    card.style.opacity = on ? "1" : "0";
-    card.style.transform = on ? "translateY(0)" : "translateY(8px)";
+    card.style.opacity = "1";
+    card.style.transform = "none";
   }
 };
 
