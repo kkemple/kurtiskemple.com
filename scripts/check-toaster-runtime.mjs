@@ -516,7 +516,7 @@ const measureExpression = `(() => {
             continue;
           }
           const end = path.getPointAtLength(length);
-          const before = path.getPointAtLength(Math.max(0, length - 6));
+          const before = path.getPointAtLength(Math.max(0, length - 1));
           const point = screenOf(path, end.x, end.y);
           const prior = screenOf(path, before.x, before.y);
           const where = boundary(point, box);
@@ -528,9 +528,30 @@ const measureExpression = `(() => {
           const intoY = box.top + box.height / 2 - point.y;
           if (dirX * intoX + dirY * intoY <= 0) spec.push(pathId + " points away from " + target);
           const span = Math.hypot(end.x - before.x, end.y - before.y) || 1;
-          const marker = screenOf(path, end.x - ((end.x - before.x) / span) * 6, end.y - ((end.y - before.y) / span) * 6);
-          const hit = document.elementFromPoint(marker.x, marker.y);
-          if (hit && (hit.closest(".html-node") || hit.closest(".float-chip"))) spec.push(pathId + " marker covered");
+          const unitX = (end.x - before.x) / span;
+          const unitY = (end.y - before.y) / span;
+          const markerNode = path.ownerSVGElement ? path.ownerSVGElement.querySelector("marker") : null;
+          const refX = markerNode ? Number(markerNode.getAttribute("refX")) : 10;
+          const refY = markerNode ? Number(markerNode.getAttribute("refY")) : 5;
+          const markerWidth = markerNode ? Number(markerNode.getAttribute("markerWidth")) : 12;
+          const markerHeight = markerNode ? Number(markerNode.getAttribute("markerHeight")) : 12;
+          const view = (markerNode && markerNode.getAttribute("viewBox") ? markerNode.getAttribute("viewBox") : "0 0 10 10").split(/[\s,]+/).map(Number);
+          const vbWidth = view[2] || 10;
+          const vbHeight = view[3] || 10;
+          const pillBoxes = [...canvas.querySelectorAll(".html-node, .float-chip")].filter((element) => visible(element)).map((element) => element.getBoundingClientRect());
+          const underPill = (px, py) => pillBoxes.some((rect) => px > rect.left + 1 && px < rect.right - 1 && py > rect.top + 1 && py < rect.bottom - 1);
+          let markerCovered = false;
+          for (const vx of [0, vbWidth / 2, vbWidth]) {
+            for (const vy of [1.5, refY, 8.5]) {
+              const along = ((vx - refX) / vbWidth) * markerWidth;
+              const across = ((vy - refY) / vbHeight) * markerHeight;
+              const sample = screenOf(path, end.x + unitX * along - unitY * across, end.y + unitY * along + unitX * across);
+              if (underPill(sample.x, sample.y)) markerCovered = true;
+              const hit = document.elementFromPoint(sample.x, sample.y);
+              if (hit && (hit.closest(".html-node") || hit.closest(".float-chip"))) markerCovered = true;
+            }
+          }
+          if (markerCovered) spec.push(pathId + " marker covered");
           drawn.push([pathId, pathSegments(path)]);
         }
         const spanOverlap = (a1, a2, b1, b2) => Math.min(Math.max(a1, a2), Math.max(b1, b2)) - Math.max(Math.min(a1, a2), Math.min(b1, b2));
@@ -541,12 +562,18 @@ const measureExpression = `(() => {
             if (shared.has(label)) continue;
             for (const [a, b] of drawn[left][1]) {
               for (const [c, d] of drawn[right][1]) {
-                const horizontal = Math.abs(a.y - b.y) < 1.5 && Math.abs(c.y - d.y) < 1.5 && Math.abs(a.y - c.y) < 2;
-                const vertical = Math.abs(a.x - b.x) < 1.5 && Math.abs(c.x - d.x) < 1.5 && Math.abs(a.x - c.x) < 2;
+                const horizontal = Math.abs(a.y - b.y) < 1.5 && Math.abs(c.y - d.y) < 1.5;
+                const vertical = Math.abs(a.x - b.x) < 1.5 && Math.abs(c.x - d.x) < 1.5;
                 const overlap = horizontal ? spanOverlap(a.x, b.x, c.x, d.x) : vertical ? spanOverlap(a.y, b.y, c.y, d.y) : 0;
-                if (overlap > 4) {
+                const apart = horizontal ? Math.abs(a.y - c.y) : vertical ? Math.abs(a.x - c.x) : Infinity;
+                if (overlap > 4 && apart < 2 && !shared.has(label)) {
                   shared.add(label);
                   spec.push(label);
+                }
+                const near = drawn[left][0] + " near " + drawn[right][0];
+                if (overlap > 4 && apart < 10 && !shared.has(near)) {
+                  shared.add(near);
+                  spec.push(near + " " + apart.toFixed(1));
                 }
               }
             }
