@@ -394,12 +394,11 @@ export function startGame(session: Session): void {
 
 export function applyDevJump(session: Session, stageNumber: number, p: number): void {
   if (!Number.isInteger(stageNumber) || stageNumber < 1 || stageNumber > STAGE_COUNT) {
-    throw new Error(`Invalid stage ${stageNumber}`);
+    return;
   }
-  if (!(p >= 0) || !(p <= 1)) {
-    throw new Error(`Invalid progress ${p}`);
+  if (!(p >= 0) || !(p <= 1) || !Number.isFinite(p)) {
+    return;
   }
-  session.audio.unlock();
   const stageIndex = stageNumber - 1;
   beginStage(session, stageIndex, null, false);
   const stage = stageAt(stageIndex);
@@ -495,12 +494,10 @@ function showOutOfGas(session: Session): void {
   session.audio.stopMusic();
   const checkpoint = session.checkpoint;
   const stage = currentStage(session);
-  let where = `STAGE START, ${stage.fromCity.toUpperCase()}`;
-  if (checkpoint != null && checkpoint.stationIndex >= 0) {
-    where = `GAS STATION, ${stage.toCity.toUpperCase()}, STAGE ${stage.id}`;
-  } else {
-    where = `STAGE START, ${stage.fromCity.toUpperCase()}, STAGE ${stage.id}`;
-  }
+  const where =
+    checkpoint != null && checkpoint.stationIndex >= 0
+      ? `GAS STATION ${checkpoint.stationIndex + 1}, STAGE ${stage.id}`
+      : `STAGE START, STAGE ${stage.id}`;
   const nextScore = applyOutOfGasScorePenalty(session.game.score);
   session.hud.oogLine.textContent = `PUSHED BACK TO: ${where}.`;
   session.hud.oogScore.textContent = `SCORE -10%: ${nextScore.toLocaleString()}.`;
@@ -543,28 +540,26 @@ export function returnFromOutOfGas(session: Session): void {
   if (session.game.mode !== "outOfGas") return;
   session.game.score = applyOutOfGasScorePenalty(session.game.score);
   const checkpoint = session.checkpoint;
-  if (checkpoint == null) {
-    beginStage(session, session.game.stageIndex, session.goals, true);
-    session.audio.resumeMusic();
-    return;
-  }
   session.game.mode = "playing";
-  session.game.stageIndex = checkpoint.stageIndex;
-  session.game.stageDistance = checkpoint.stageDistance;
-  session.game.health = checkpoint.health;
+  if (checkpoint != null) {
+    session.game.stageIndex = checkpoint.stageIndex;
+    session.game.stageDistance = checkpoint.stageDistance;
+    if (checkpoint.stationIndex >= 0) {
+      session.game.stationsVisited = [];
+      for (let index = 0; index <= checkpoint.stationIndex; index += 1) {
+        session.game.stationsVisited.push(index);
+      }
+    } else {
+      session.game.stationsVisited = [];
+    }
+  } else {
+    session.game.stageDistance = 0;
+    session.game.stationsVisited = [];
+  }
   session.game.fuelGal = fillTank();
   session.game.lowFuelWarned = false;
   session.game.sputterTimer = 0;
   session.game.outOfGasPending = false;
-  session.goals = checkpoint.goalProgress.map((goal) => ({ ...goal }));
-  if (checkpoint.stationIndex >= 0) {
-    session.game.stationsVisited = [];
-    for (let index = 0; index <= checkpoint.stationIndex; index += 1) {
-      session.game.stationsVisited.push(index);
-    }
-  } else {
-    session.game.stationsVisited = [];
-  }
   resetPlayerForRide(session);
   hideRideOverlays(session);
   renderHealthBar(session);
@@ -733,14 +728,11 @@ function nextRoadType(session: Session): RoadType {
     if (p < 0.55) return Math.random() < 0.55 ? "trash" : "oil";
     if (p < 0.7) return Math.random() < 0.5 ? "rival" : "trash";
   }
-  if (
-    stage.id === 10 &&
-    !session.game.sluggerSpawned &&
-    p >= 0.85
-  ) {
-    session.game.sluggerSpawned = true;
+  if (stage.id === 10 && !session.game.sluggerSpawned && p >= 0.85) {
     return "slugger";
   }
+  if (stage.id === 6 && Math.random() < 0.22) return "sheep";
+  if ((stage.id === 9 || stage.id === 11) && Math.random() < 0.22) return "deer";
   const roll = Math.random();
   if (roll < 0.16) return "ramp";
   if (roll < 0.3) return "pothole";
@@ -784,6 +776,7 @@ function spawnAheadEntity(session: Session): void {
     bashed: false,
     hit: false,
   });
+  if (type === "slugger") session.game.sluggerSpawned = true;
 }
 
 function spawnPassingVehicle(session: Session, warning: Warning): void {
@@ -1214,6 +1207,7 @@ export function update(session: Session, dt: number): void {
       player.z < 45 &&
       (entity.type === "rival" ||
         entity.type === "trash" ||
+        entity.type === "sheep" ||
         entity.type === "pass_moto")
     ) {
       entity.bashed = true;
@@ -1223,7 +1217,10 @@ export function update(session: Session, dt: number): void {
       bumpCombo(session);
       const pts =
         entity.type === "pass_moto" ? 550 : entity.type === "rival" ? 500 : 250;
-      const label = entity.type === "trash" ? "SMASHED!" : "KO BASH!";
+      const label =
+        entity.type === "trash" || entity.type === "sheep"
+          ? "SMASHED!"
+          : "KO BASH!";
       addPoints(session, pts, label, "#ff2a85");
       onGoalComplete(session, noteBash(session.goals, currentStage(session)));
       spawnSparks(session, entity.x, entity.y - 16, 16, "#ffd400");
@@ -1305,10 +1302,13 @@ export function update(session: Session, dt: number): void {
           session,
           notePickup(session.goals, currentStage(session)),
         );
-      } else if (entity.type === "pothole") {
+      } else if (entity.type === "pothole" || entity.type === "deer") {
         if (player.z < 12 && !player.wheelie) {
           entity.hit = true;
-          damagePlayer(session, "POTHOLE!");
+          damagePlayer(
+            session,
+            entity.type === "deer" ? "DEER!" : "POTHOLE!",
+          );
         } else if (player.wheelie && player.z === 0) {
           entity.hit = true;
           bumpCombo(session);
@@ -1335,6 +1335,7 @@ export function update(session: Session, dt: number): void {
         }
       } else if (
         entity.type === "trash" ||
+        entity.type === "sheep" ||
         entity.type === "rival" ||
         entity.type === "pass_car" ||
         entity.type === "pass_moto"
@@ -1358,7 +1359,9 @@ export function update(session: Session, dt: number): void {
                 ? "SIDESWIPED!"
                 : entity.type === "pass_moto"
                   ? "BIKER CLIP!"
-                  : "WIPEOUT!";
+                  : entity.type === "sheep"
+                    ? "SHEEP!"
+                    : "WIPEOUT!";
             damagePlayer(session, message);
           }
         }

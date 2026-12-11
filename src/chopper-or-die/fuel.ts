@@ -39,7 +39,3 @@ export function fillTank(): number {
 export function applyOutOfGasScorePenalty(score: number): number {
   return Math.max(0, Math.floor(score * (1 - OUT_OF_GAS_SCORE_FRACTION)));
 }
-
-export function outOfGasPenaltyAmount(score: number): number {
-  return score - applyOutOfGasScorePenalty(score);
-}

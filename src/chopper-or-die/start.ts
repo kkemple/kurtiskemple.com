@@ -13,6 +13,7 @@ import {
   updateHud,
 } from "./game";
 import { draw } from "./render";
+import { STAGE_COUNT } from "./route";
 import type { ControlKey, HudNodes } from "./types";
 
 let started = false;
@@ -108,17 +109,28 @@ function readHud(): HudNodes {
 }
 
 function readDevJump(): { stage: number; p: number } | null {
+  const env = (import.meta as { env?: { DEV?: boolean } }).env;
+  if (env?.DEV !== true) return null;
   const params = new URLSearchParams(window.location.search);
   const stageRaw = params.get("stage");
   const pRaw = params.get("p");
   if (stageRaw == null) return null;
   const stage = Number(stageRaw);
   const p = pRaw == null ? 0 : Number(pRaw);
-  if (!Number.isInteger(stage) || !(p >= 0) || !(p <= 1)) return null;
+  if (
+    !Number.isInteger(stage) ||
+    stage < 1 ||
+    stage > STAGE_COUNT ||
+    !(p >= 0) ||
+    !(p <= 1) ||
+    !Number.isFinite(p)
+  ) {
+    return null;
+  }
   return { stage, p };
 }
 
-export function startChopper(): void {
+export function startChopper(): ReturnType<typeof createSession> {
   if (started) {
     throw new Error("Chopper or Die is already running");
   }
@@ -145,6 +157,10 @@ export function startChopper(): void {
   const audio = new SoundEngine();
   const session = createSession(audio, hud);
   audio.bindPlaying(() => session.game.mode === "playing");
+  const env = (import.meta as { env?: { DEV?: boolean } }).env;
+  if (env?.DEV === true) {
+    (globalThis as { __chopper?: typeof session }).__chopper = session;
+  }
 
   const toggleMute = (): void => {
     audio.unlock();
@@ -303,4 +319,5 @@ export function startChopper(): void {
     window.requestAnimationFrame(loop);
   };
   window.requestAnimationFrame(loop);
+  return session;
 }

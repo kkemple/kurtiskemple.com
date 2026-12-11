@@ -205,10 +205,11 @@ function drawGasStations(ctx: CanvasRenderingContext2D, state: DrawState): void 
     ctx.strokeStyle = "#121212";
     ctx.lineWidth = 2;
     ctx.strokeRect(sx, ROAD_TOP - 96, 88, 36);
+    const milesAhead = Math.max(1, Math.round(ahead * stage.miles));
     ctx.fillStyle = "#121212";
     ctx.font = `900 11px ${FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText("GAS 2 MI", sx + 44, ROAD_TOP - 72);
+    ctx.fillText(`GAS ${milesAhead} MI`, sx + 44, ROAD_TOP - 72);
   }
 }
 
@@ -335,6 +336,27 @@ function drawEntity(
     ctx.fillStyle = "#cbd5e1";
     ctx.fillRect(-16, -29, 32, 6);
     ctx.strokeRect(-16, -29, 32, 6);
+  } else if (entity.type === "sheep") {
+    ctx.fillStyle = "#f2efe6";
+    ctx.fillRect(-18, -22, 36, 28);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-18, -22, 36, 28);
+    ctx.fillStyle = "#6c7a8a";
+    ctx.fillRect(-10, -30, 14, 12);
+    ctx.fillStyle = "#121212";
+    ctx.fillRect(-22, -18, 6, 6);
+    ctx.fillRect(16, -18, 6, 6);
+  } else if (entity.type === "deer") {
+    ctx.fillStyle = "#8a6a4a";
+    ctx.fillRect(-16, -20, 32, 26);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-16, -20, 32, 26);
+    ctx.fillStyle = "#5a4030";
+    ctx.fillRect(-6, -34, 8, 16);
+    ctx.fillRect(-14, -38, 4, 12);
+    ctx.fillRect(2, -38, 4, 12);
   } else if (entity.type === "rival") {
     ctx.fillStyle = "#ffd400";
     ctx.fillRect(-20, 4, 40, 5);

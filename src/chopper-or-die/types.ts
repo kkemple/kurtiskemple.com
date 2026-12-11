@@ -23,7 +23,9 @@ export type RoadType =
   | "soda"
   | "wrench"
   | "gas"
-  | "slugger";
+  | "slugger"
+  | "sheep"
+  | "deer";
 
 export type PassingType = "pass_moto" | "pass_car";
 
