@@ -347,6 +347,16 @@ canvas {
   flex-direction: column;
   align-items: center;
   text-align: center;
+  min-height: 0;
+}
+
+.poster-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-height: 0;
 }
 
 .title-logo {
@@ -608,24 +618,43 @@ canvas {
     font-size: 10px;
   }
   .overlay {
-    padding: 4px;
-    align-items: stretch;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    padding: 10px;
+    align-items: center;
+    justify-content: center;
     overflow: hidden;
   }
   .overlay .poster {
     width: 100%;
     max-width: none;
     max-height: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
     box-shadow: 3px 3px 0 var(--ink);
   }
   .overlay .poster > .checker {
     display: none;
   }
   .overlay .poster-inner {
-    padding: 6px 8px 8px;
-    overflow: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
     max-height: 100%;
-    gap: 4px;
+    padding: 10px 10px 12px;
+    overflow: hidden;
+    gap: 8px;
+  }
+  .overlay .poster-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    gap: 6px;
+    -webkit-overflow-scrolling: touch;
   }
   .overlay .title-logo.compact {
     font-size: 16px;
@@ -641,13 +670,13 @@ canvas {
   }
   .overlay .goal-list {
     flex: 0 0 auto;
-    padding: 1px 4px;
-    gap: 0;
-    max-height: 36px;
-    overflow: hidden;
+    width: 100%;
+    padding: 4px 6px;
+    gap: 2px;
+    max-height: none;
+    overflow: visible;
   }
-  .overlay .goal-list:empty,
-  #stageClearOverlay .goal-list {
+  .overlay .goal-list:empty {
     display: none;
     flex: 0 0 0;
     padding: 0;
@@ -656,28 +685,26 @@ canvas {
     margin: 0;
   }
   .overlay .goal-row {
-    font-size: 8px;
-    line-height: 1.2;
+    font-size: 10px;
+    line-height: 1.25;
   }
   .overlay .stats-row,
   .overlay .clear-stats {
     flex: 0 0 auto;
-    padding: 3px;
-    margin: 1px 0 4px;
-    gap: 2px;
+    width: 100%;
+    padding: 4px;
+    margin: 2px 0 4px;
+    gap: 4px;
     box-shadow: 2px 2px 0 var(--ink);
   }
   .overlay .clear-stats {
     grid-template-columns: repeat(3, 1fr);
   }
-  .overlay .clear-stats .stat-item:nth-child(n + 4) {
-    display: none;
-  }
   .overlay .stat-lbl {
-    font-size: 7px;
+    font-size: 9px;
   }
   .overlay .stat-num {
-    font-size: 10px;
+    font-size: 13px;
   }
   .overlay .hi-badge {
     font-size: 9px;
@@ -685,11 +712,14 @@ canvas {
     margin-bottom: 2px;
   }
   .overlay .btn-primary {
+    position: relative;
+    z-index: 2;
     min-height: 44px;
     padding: 10px 14px;
     font-size: 13px;
-    margin-top: 2px;
-    flex-shrink: 0;
+    margin-top: 0;
+    flex: 0 0 auto;
+    align-self: stretch;
     box-shadow: 3px 3px 0 var(--ink);
   }
   .overlay .controls-panel {

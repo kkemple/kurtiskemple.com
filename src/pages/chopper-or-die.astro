@@ -161,29 +161,31 @@ const jsonLd = {
           <div class="poster">
             <div class="checker"></div>
             <div class="poster-inner">
-              <h2 class="title-logo compact" id="clearTitle">STAGE CLEAR!</h2>
-              <div class="subtitle-tag" id="clearSubtitle">WELCOME TO RENO.</div>
-              <ul class="goal-list" id="clearGoals"></ul>
-              <div class="stats-row clear-stats">
-                <div class="stat-item">
-                  <span class="stat-lbl">STAGE SCORE</span>
-                  <span class="stat-num" id="clearScore">{formatFinalScore(INITIAL_SCORE)}</span>
-                </div>
-                <div class="stat-item">
-                  <span class="stat-lbl">CLEAR BONUS</span>
-                  <span class="stat-num" id="clearBonus">{formatFinalScore(INITIAL_SCORE)}</span>
-                </div>
-                <div class="stat-item">
-                  <span class="stat-lbl">RIDES</span>
-                  <span class="stat-num" id="clearRides">1</span>
-                </div>
-                <div class="stat-item">
-                  <span class="stat-lbl">FUEL LEFT</span>
-                  <span class="stat-num" id="clearFuel">{formatFuel(INITIAL_FUEL)}</span>
-                </div>
-                <div class="stat-item">
-                  <span class="stat-lbl">MILES</span>
-                  <span class="stat-num" id="clearMiles">{String(INITIAL_STAGE_MILES)}</span>
+              <div class="poster-body">
+                <h2 class="title-logo compact" id="clearTitle">STAGE CLEAR!</h2>
+                <div class="subtitle-tag" id="clearSubtitle">WELCOME TO RENO.</div>
+                <ul class="goal-list" id="clearGoals"></ul>
+                <div class="stats-row clear-stats">
+                  <div class="stat-item">
+                    <span class="stat-lbl">STAGE SCORE</span>
+                    <span class="stat-num" id="clearScore">{formatFinalScore(INITIAL_SCORE)}</span>
+                  </div>
+                  <div class="stat-item">
+                    <span class="stat-lbl">CLEAR BONUS</span>
+                    <span class="stat-num" id="clearBonus">{formatFinalScore(INITIAL_SCORE)}</span>
+                  </div>
+                  <div class="stat-item">
+                    <span class="stat-lbl">RIDES</span>
+                    <span class="stat-num" id="clearRides">1</span>
+                  </div>
+                  <div class="stat-item">
+                    <span class="stat-lbl">FUEL LEFT</span>
+                    <span class="stat-num" id="clearFuel">{formatFuel(INITIAL_FUEL)}</span>
+                  </div>
+                  <div class="stat-item">
+                    <span class="stat-lbl">MILES</span>
+                    <span class="stat-num" id="clearMiles">{String(INITIAL_STAGE_MILES)}</span>
+                  </div>
                 </div>
               </div>
               <button type="button" class="btn-primary" id="nextStageBtn">NEXT STAGE</button>
@@ -196,10 +198,12 @@ const jsonLd = {
           <div class="poster">
             <div class="checker"></div>
             <div class="poster-inner">
-              <h2 class="title-logo compact" id="failedTitle">NOT YET, RENO.</h2>
-              <div class="subtitle-tag">GOALS MISSING. RE-RIDE THE LEG.</div>
-              <ul class="goal-list" id="failedGoals"></ul>
-              <div class="subtitle-tag" id="failedRide">RIDE 2. COMPLETED GOALS ARE KEPT.</div>
+              <div class="poster-body">
+                <h2 class="title-logo compact" id="failedTitle">NOT YET, RENO.</h2>
+                <div class="subtitle-tag">GOALS MISSING. RE-RIDE THE LEG.</div>
+                <ul class="goal-list" id="failedGoals"></ul>
+                <div class="subtitle-tag" id="failedRide">RIDE 2. COMPLETED GOALS ARE KEPT.</div>
+              </div>
               <button type="button" class="btn-primary" id="rerideBtn">RE-RIDE LEG</button>
             </div>
             <div class="checker"></div>
@@ -210,9 +214,11 @@ const jsonLd = {
           <div class="poster">
             <div class="checker"></div>
             <div class="poster-inner">
-              <h2 class="title-logo compact">OUT OF GAS.</h2>
-              <div class="subtitle-tag" id="oogLine">PUSHED BACK TO: STAGE START.</div>
-              <div class="subtitle-tag" id="oogScore">SCORE -10%: 0.</div>
+              <div class="poster-body">
+                <h2 class="title-logo compact">OUT OF GAS.</h2>
+                <div class="subtitle-tag" id="oogLine">PUSHED BACK TO: STAGE START.</div>
+                <div class="subtitle-tag" id="oogScore">SCORE -10%: 0.</div>
+              </div>
               <button type="button" class="btn-primary" id="oogBtn">BACK TO CHECKPOINT</button>
             </div>
             <div class="checker"></div>

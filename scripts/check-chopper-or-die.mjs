@@ -349,6 +349,7 @@ if (!fs.existsSync(path.join(root, "dist/images/og/chopper-or-die.png"))) {
 }
 
 function stubElement() {
+  const children = [];
   return {
     textContent: "",
     style: {},
@@ -357,9 +358,19 @@ function stubElement() {
       add() {},
       remove() {},
       toggle() {},
+      contains() {
+        return false;
+      },
     },
-    replaceChildren() {},
-    appendChild() {},
+    children,
+    replaceChildren(...nodes) {
+      children.length = 0;
+      for (const node of nodes) children.push(node);
+    },
+    appendChild(node) {
+      children.push(node);
+      return node;
+    },
     addEventListener() {},
     setAttribute() {},
     getAttribute() {
@@ -1008,6 +1019,11 @@ for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
   if (session.game.mode !== "stageFailed") {
     fail(`Missing required goals at stage end must fail, got ${session.game.mode}`);
   }
+  if (session.hud.failedGoals.children.length !== session.goals.length) {
+    fail(
+      `Failed overlay must list every goal, got ${session.hud.failedGoals.children.length}`,
+    );
+  }
   const keptId = stage.goals.find((goal) => goal.required).id;
   const keptRow = session.goals.find((item) => item.id === keptId);
   keptRow.count = stage.goals.find((goal) => goal.id === keptId).target;
@@ -1032,6 +1048,7 @@ for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
     row.count = goal.target;
     row.done = true;
   }
+  session.game.fuelGal = 3.4;
   session.game.stageDistance = stage.distanceUnits - 1;
   update(session, 1 / 60);
   if (session.game.mode !== "stageClear") {
@@ -1040,7 +1057,76 @@ for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
   if (session.game.stageDistance !== stage.distanceUnits) {
     fail(`Stage end must clamp to distanceUnits, got ${session.game.stageDistance}`);
   }
+  if (session.hud.clearGoals.children.length !== session.goals.length) {
+    fail(
+      `Clear overlay must list every goal, got ${session.hud.clearGoals.children.length}`,
+    );
+  }
+  const expectedFuel = `${session.game.fuelGal.toFixed(1)} GAL`;
+  if (session.hud.clearFuel.textContent !== expectedFuel) {
+    fail(`Clear fuel left must be ${expectedFuel}, got ${session.hud.clearFuel.textContent}`);
+  }
+  if (session.hud.clearMiles.textContent !== `${Math.floor(stage.miles)} MI`) {
+    fail(`Clear miles must match stage miles, got ${session.hud.clearMiles.textContent}`);
+  }
+  if (!session.hud.clearScore.textContent || !session.hud.clearBonus.textContent) {
+    fail("Clear overlay must show stage score and clear bonus");
+  }
+  if (session.hud.clearRides.textContent !== String(session.game.ridesTaken)) {
+    fail(`Clear rides must match ridesTaken, got ${session.hud.clearRides.textContent}`);
+  }
   console.log("gate clear ok");
+}
+
+{
+  const css = read("src/styles/chopper-or-die.css");
+  const page = read("src/pages/chopper-or-die.astro");
+  if (/#stageClearOverlay\s+\.goal-list\s*\{[^}]*display\s*:\s*none/s.test(css)) {
+    fail("Clear overlay must not hide the goal list on mobile");
+  }
+  if (
+    /\.overlay\s+\.clear-stats\s+\.stat-item:nth-child\(n\s*\+\s*4\)\s*\{[^}]*display\s*:\s*none/s.test(
+      css,
+    )
+  ) {
+    fail("Clear overlay must show all five stats on mobile");
+  }
+  if (!/\.overlay\s+\.poster-body\s*\{[^}]*overflow-y\s*:\s*auto/s.test(css)) {
+    fail("Mobile overlay poster body must scroll");
+  }
+  if (!/\.overlay\s+\.btn-primary\s*\{[^}]*min-height\s*:\s*44px/s.test(css)) {
+    fail("Mobile overlay primary buttons must be at least 44px");
+  }
+  if (!/\.overlay\s+\.goal-row\s*\{[^}]*font-size\s*:\s*10px/s.test(css)) {
+    fail("Mobile overlay goal rows must be at least 10px");
+  }
+  const overlayIds = ["stageClearOverlay", "stageFailedOverlay", "outOfGasOverlay"];
+  for (let index = 0; index < overlayIds.length; index += 1) {
+    const id = overlayIds[index];
+    const start = page.indexOf(`id="${id}"`);
+    if (start < 0) fail(`Missing ${id} markup`);
+    const nextId = overlayIds[index + 1];
+    const end =
+      nextId != null
+        ? page.indexOf(`id="${nextId}"`, start + 1)
+        : page.indexOf('id="finaleOverlay"', start + 1);
+    const block = page.slice(start, end < 0 ? undefined : end);
+    const bodyAt = block.indexOf('class="poster-body"');
+    const buttonAt = block.indexOf('class="btn-primary"');
+    if (bodyAt < 0) fail(`${id} must wrap scrollable content in poster-body`);
+    if (buttonAt < 0 || buttonAt < bodyAt) {
+      fail(`${id} must keep the primary button outside poster-body`);
+    }
+    const between = block.slice(block.indexOf(">", bodyAt) + 1, buttonAt);
+    let depth = 1;
+    for (const tag of between.match(/<\/?div\b[^>]*>/g) ?? []) {
+      depth += tag.startsWith("</") ? -1 : 1;
+    }
+    if (depth !== 0) {
+      fail(`${id} must keep the primary button outside poster-body`);
+    }
+  }
+  console.log("mobile clear overlay css ok");
 }
 
 {
