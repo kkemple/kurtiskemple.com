@@ -14,6 +14,22 @@ function fail(message) {
   process.exit(1);
 }
 
+function displayCapProblems(css) {
+  const problems = [];
+  for (const block of css.split("}")) {
+    const selector = (block.split("{")[0] || "").trim();
+    if (!selector.includes(".t-display") && !selector.includes(".scale-word")) continue;
+    const size = block.match(/font-size:\s*([^;]+)/);
+    if (!size) continue;
+    const value = size[1].trim();
+    const clampMax = value.match(/clamp\(\s*[\d.]+px\s*,\s*[^,]+,\s*([\d.]+)px\s*\)/);
+    if (clampMax && Number(clampMax[1]) > 72) problems.push(`${selector} display cap ${clampMax[1]}px`);
+    const fixed = value.match(/^([\d.]+)px$/);
+    if (fixed && Number(fixed[1]) > 72) problems.push(`${selector} display size ${fixed[1]}px`);
+  }
+  return problems;
+}
+
 function findChrome() {
   const names = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"];
   for (const name of names) {
@@ -359,6 +375,21 @@ const measureExpression = `(() => {
         const size = Number.parseFloat(getComputedStyle(element).fontSize);
         if (size < 12 || size > 72.5) smallType.push((element.getAttribute("data-el") || element.className || element.tagName) + " " + size);
       }
+      const spills = [];
+      for (const element of canvas.querySelectorAll("*")) {
+        if (!visible(element)) continue;
+        const hasText = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim().length > 0);
+        if (!hasText) continue;
+        const label = element.getAttribute("data-el") || (typeof element.className === "string" ? element.className : element.tagName);
+        if (element.scrollWidth > element.clientWidth + 8 || element.scrollHeight > element.clientHeight + 8) spills.push(label + " scroll");
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const text = range.getBoundingClientRect();
+        const bounds = element.getBoundingClientRect();
+        if (text.width > 0 && (text.left < bounds.left - 8 || text.right > bounds.right + 8 || text.top < bounds.top - 8 || text.bottom > bounds.bottom + 8)) {
+          spills.push(label + " bbox");
+        }
+      }
       const spec = [];
       const variant = scene?.dataset.variant || "";
       if (variant === "tall" && (id === 14 || id === 15 || id === 16)) {
@@ -416,6 +447,7 @@ const measureExpression = `(() => {
         clips: clips.slice(0, 4),
         overlaps: overlaps.slice(0, 6),
         smallType: smallType.slice(0, 4),
+        spills: spills.slice(0, 6),
         spec,
         canvas: { w: Math.round(box.width), h: Math.round(box.height) },
         union: {
@@ -465,6 +497,8 @@ async function evaluate(client, sessionId, expression) {
 }
 
 async function main() {
+  const capProblems = displayCapProblems(fs.readFileSync(path.join(root, "src/styles/toast.css"), "utf8"));
+  if (capProblems.length) fail(capProblems.join("\n"));
   if (!fs.existsSync(path.join(dist, "toaster", "index.html"))) {
     fail("dist/toaster/index.html is missing. Build the site before the runtime check.");
   }
@@ -505,10 +539,15 @@ async function main() {
   await client.send("Page.enable", {}, sessionId);
   await client.send("Runtime.enable", {}, sessionId);
   const problems = [];
-  const contradictions = [];
   const summaries = [];
+  const viewports = [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+    { width: 1920, height: 1080 },
+    { width: 2560, height: 1440 },
+  ];
   for (const motion of ["no-preference", "reduce"]) {
-    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    for (const viewport of viewports) {
       await client.send("Emulation.setDeviceMetricsOverride", {
         width: viewport.width,
         height: viewport.height,
@@ -539,16 +578,17 @@ async function main() {
         overlapCount += row.overlaps.length;
         clipCount += row.clips.length;
         smallCount += row.smallType?.length || 0;
-        const coverageLine = `${viewport.width} ${motion} beat ${row.id} coverage ${row.cover} < ${row.floor} (${row.scene}) canvas ${row.canvas.w}x${row.canvas.h} union ${row.union.w}x${row.union.h}`;
-        const tallLoop = viewport.width === 390 && row.scene === "feedback-loop";
-        if (row.cover < row.floor && (row.floor <= 0.35 || tallLoop)) contradictions.push(coverageLine);
-        else if (row.cover < row.floor) problems.push(coverageLine);
+        if (row.cover < row.floor) problems.push(`${viewport.width} ${motion} beat ${row.id} coverage ${row.cover} < ${row.floor} (${row.scene}) canvas ${row.canvas.w}x${row.canvas.h} union ${row.union.w}x${row.union.h}`);
         if (row.clips.length) problems.push(`${viewport.width} ${motion} beat ${row.id} clips ${row.clips.join(", ")}`);
         if (row.overlaps.length) problems.push(`${viewport.width} ${motion} beat ${row.id} overlap ${row.overlaps.join(", ")}`);
         if (row.smallType?.length) problems.push(`${viewport.width} ${motion} beat ${row.id} font ${row.smallType.join(", ")}`);
+        if (row.spills?.length) problems.push(`${viewport.width} ${motion} beat ${row.id} spill ${row.spills.join(", ")}`);
         if (row.spec?.length) problems.push(`${viewport.width} ${motion} beat ${row.id} spec ${row.spec.join(", ")}`);
       }
       summaries.push(`${viewport.width}x${viewport.height} ${motion} beats 44 min ${minCover} at beat ${minId} overlaps ${overlapCount} clips ${clipCount} smallType ${smallCount}`);
+      if (viewport.width === 1440 || viewport.width === 390) {
+        summaries.push(`${viewport.width} ${motion} covers ${rows.map((row) => `${row.id}:${row.cover}`).join(" ")}`);
+      }
     }
   }
   await client.send("Emulation.setEmulatedMedia", {
@@ -602,15 +642,11 @@ async function main() {
   chromeProcess.kill();
   server.close();
   summaries.push(`backdrop ${point.x},${point.y} insidePanel ${Boolean(point.inside)} focus ${focus?.id || "none"} dialogHidden ${Boolean(focus?.hidden)}`);
-  if (contradictions.length) {
-    console.log("text floor unmet");
-    console.log(contradictions.join("\n"));
-  }
+  console.log(summaries.join("\n"));
   if (problems.length) {
     console.error(problems.join("\n"));
     process.exit(1);
   }
-  console.log(summaries.join("\n"));
   console.log("ok");
 }
 

@@ -26,19 +26,6 @@ export interface Beat {
   end: number;
 }
 
-export const CHAPTER_SLUGS = [
-  "title",
-  "hype",
-  "principles",
-  "closed-loop",
-  "intent-spec",
-  "pipelines",
-  "verification",
-  "scale",
-  "why-now",
-  "factory",
-] as const;
-
 export const CHAPTERS: readonly Chapter[] = [
   { id: 0, code: "TITLE", short: "TITLE", slug: "title", name: "Title", phrase: "Title", startBeat: 0 },
   { id: 1, code: "01 · THE HYPE", short: "HYPE", slug: "hype", name: "The Hype", phrase: "The hype", startBeat: 1 },

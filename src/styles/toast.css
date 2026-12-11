@@ -733,9 +733,8 @@ html.scroll-lock { overflow: hidden; }
   width: 100%;
   max-width: 100%;
   min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
+  text-align: center;
   text-wrap: balance;
   overflow-wrap: normal;
   hyphens: manual;
@@ -812,8 +811,12 @@ html.scroll-lock { overflow: hidden; }
 .scene[data-variant='tall'][data-scene='feedback-loop'] .loop-fit { height: 100%; max-width: 100%; width: auto; aspect-ratio: 360 / 520; }
 .loop-fit .fill-svg { position: absolute; inset: 0; }
 .scene[data-scene='feedback-loop'] .html-node, .scene[data-scene='feedback-loop'] .float-chip { max-width: 28%; font-size: clamp(12px, 2.2cqh, 18px); padding: 10px 12px; }
-.scene[data-variant='tall'][data-scene='feedback-loop'] .html-node { max-width: 42%; font-size: 13px; padding: 6px 8px; }
-.scene[data-variant='tall'][data-scene='feedback-loop'] .float-chip { max-width: 32%; font-size: 12px; padding: 4px 6px; }
+.scene[data-variant='tall'][data-scene='feedback-loop'] .html-node { width: 41.666%; max-width: 41.666%; font-size: 12px; padding: 4px 6px; white-space: nowrap; box-sizing: border-box; }
+.scene[data-variant='tall'][data-scene='feedback-loop'] .float-chip { width: auto; max-width: 34%; font-size: 12px; padding: 4px 6px; white-space: normal; overflow-wrap: anywhere; box-sizing: border-box; }
+.word-card { width: 100%; min-height: 42cqh; box-sizing: border-box; justify-content: flex-start; align-items: center; gap: 12px; }
+.scene[data-slug='closing-definition'] .card { box-sizing: border-box; min-width: 0; padding: 12px 14px; }
+.scene[data-slug='closing-definition'] .t-label,
+.scene[data-slug='closing-definition'] .t-body { display: block; max-width: 100%; overflow-wrap: anywhere; }
 .scene[data-scene='half-cicd'] .board,
 .scene[data-scene='thesis'] .board,
 .scene[data-scene='pipeline-stages'] .board,

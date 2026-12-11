@@ -61,10 +61,3 @@ export const TERMS: readonly Term[] = [
   },
 ];
 
-export function termById(id: string): Term {
-  const term = TERMS.find((item) => item.id === id);
-  if (term === undefined) {
-    throw new Error(`Missing term ${id}`);
-  }
-  return term;
-}

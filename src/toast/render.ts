@@ -41,29 +41,33 @@ function board(inner: string, extra = ""): string {
   return `<div class="board ${extra}">${inner}</div>`;
 }
 
+function wordCard(inner: string): string {
+  return `<div class="card word-card">${inner}</div>`;
+}
+
 function renderTitle(): string {
-  return board(`
+  return board(wordCard(`
     <span class="chip chip-teal">AN EXPLAINER</span>
     <div class="t-display">SOFTWARE FACTORY</div>
     <span class="essay-pill">Your Delivery Pipeline Is a Toaster</span>
-  `, "center");
+  `), "center");
 }
 
 function renderHook(): string {
   const stickers = ["MAGIC", "GAME-CHANGER", "DISRUPTIVE", "10x", "AGENTIC", "NEXT-GEN", "HYPERSCALE", "ZERO-TOUCH"];
-  return board(`
+  return board(wordCard(`
     <div class="t-display dim-word">software factory</div>
     <div class="sticker-grid">
       ${stickers.map((label, index) => `<span class="zine-sticker t-label" style="--rot:${(index % 2 === 0 ? -4 : 3)}deg">${esc(label)}</span>`).join("")}
     </div>
-  `, "stack center");
+  `), "stack center");
 }
 
 function renderTen(): string {
-  return board(`
+  return board(wordCard(`
     <div class="people-grid">${Array.from({ length: 10 }, () => `<span class="person-tile">${person()}</span>`).join("")}</div>
     <div class="t-display">2 PREDICTABLE ANSWERS</div>
-  `, "center");
+  `), "center");
 }
 
 function renderCicd(): string {
@@ -95,11 +99,11 @@ function renderAgents(): string {
 }
 
 function renderMiss(): string {
-  return board(`
+  return board(wordCard(`
     <div data-el="row-headline" class="t-display">Both answers miss the point.</div>
     <div data-el="row-1" class="compare">${chip("Conveyor belt")}<span class="neq">≠</span>${chip("Factory", "chip-teal")}</div>
     <div data-el="row-2" class="compare">${chip("Implementation choice")}<span class="neq">≠</span>${chip("Architecture", "chip-violet")}</div>
-  `, "center");
+  `), "center");
 }
 
 function renderPrinciples(): string {
@@ -124,10 +128,10 @@ function renderThesis(remove: boolean): string {
 }
 
 function renderFoundation(): string {
-  return board(`
+  return board(wordCard(`
     <div class="t-display">Closed-loop system</div>
     ${chip("FEEDBACK", "chip-teal")}
-  `, "center");
+  `), "center");
 }
 
 function renderBlock(layout: RenderOpts["layout"]): string {
@@ -301,10 +305,10 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
 }
 
 function renderIntent(): string {
-  return board(`
+  return board(wordCard(`
     <div class="t-display tone-violet">INTENT</div>
     <p class="t-body gloss">the purpose or result held in mind before work begins</p>
-  `, "center");
+  `), "center");
 }
 
 function renderHuman(): string {
@@ -354,14 +358,14 @@ function renderSpec(layout: RenderOpts["layout"]): string {
 }
 
 function renderWrong(): string {
-  return board(`
+  return board(wordCard(`
     ${chip("SHIP FASTER", "chip-orange")}
     <div class="conveyor-track"></div>
     <div class="cols-2">
       <div class="card center"><div class="t-label">WHAT WAS NEEDED</div><div class="target-ring"></div></div>
       <div class="card center"><div class="miss-ring"></div><div class="t-label">THE WRONG THING</div></div>
     </div>
-  `, "center");
+  `), "center");
 }
 
 function renderStages(layout: RenderOpts["layout"]): string {
@@ -388,11 +392,11 @@ function renderLanes(layout: RenderOpts["layout"]): string {
 }
 
 function renderNoAgents(): string {
-  return board(`
+  return board(wordCard(`
     <div class="banner t-body">Notice what is deliberately missing</div>
     <div class="strike t-display">AI AGENTS</div>
     ${chip("not part of the definition", "chip-red")}
-  `, "center");
+  `), "center");
 }
 
 function renderAnyTool(): string {
@@ -402,26 +406,26 @@ function renderAnyTool(): string {
     ["tool-analyzer", "STATIC ANALYZER"],
     ["tool-workflow", "WORKFLOW ENGINE"],
   ];
-  return board(`
+  return board(wordCard(`
     <div class="t-label">STAGE: BUILD</div>
     <div class="chip-row">${tools.map(([id, label]) => `<span data-el="${id}" class="chip">${esc(label)}</span>`).join("")}</div>
     ${chip("IMPLEMENTATION DETAIL")}
-  `, "center");
+  `), "center");
 }
 
 function renderToolsChange(): string {
-  return board(`
+  return board(wordCard(`
     <div class="chip-row">${["TOOLS CHANGE", "EVERY SIX MONTHS"].map((label) => chip(label, "chip-orange")).join("")}</div>
     <div class="banner t-label">SYSTEM PROPERTIES</div>
-  `, "center");
+  `), "center");
 }
 
 function renderAutonomy(): string {
-  return board(`
+  return board(wordCard(`
     <div class="stage-row">${["SPEC", "PLAN", "BUILD", "TEST", "SCAN", "RELEASE"].map((label) => chip(label, "chip-orange")).join("")}</div>
     ${chip("AUTONOMY", "chip-orange")}
     <p class="t-body">Autonomy belongs to the pipeline.</p>
-  `, "center");
+  `), "center");
 }
 
 function renderThree(center: string, display: boolean): string {
@@ -469,10 +473,10 @@ function renderHalf(): string {
 }
 
 function renderVerifyDef(): string {
-  return board(`
+  return board(wordCard(`
     <div class="t-display tone-teal">VERIFICATION</div>
     <p class="t-body">Confirming, through <span class="teal-word">objective evidence</span>, that specified requirements have been fulfilled.</p>
-  `, "center");
+  `), "center");
 }
 
 function renderBoth(): string {
@@ -558,16 +562,16 @@ function renderFactoryCards(): string {
 }
 
 function renderPlug(): string {
-  return board(`
+  return board(wordCard(`
     <div class="chip-row">${["LLM AGENT", "COMPILER", "STATIC ANALYZER", "WORKFLOW ENGINE"].map((label) => chip(label)).join("")}</div>
     <div class="t-display">CLOSED LOOP</div>
     <p class="t-body">the factory works with whatever tools you plug into it</p>
-  `, "center");
+  `), "center");
 }
 
 function renderFinale(): string {
   return `
-    <div class="finale">
+    <div class="finale card word-card">
       <div class="t-display">SOFTWARE FACTORY</div>
       <p class="finale-essay">Essay: Your Delivery Pipeline Is a Toaster</p>
       <a class="cta-primary" href="/blog/your-delivery-pipeline-is-a-toaster/">READ THE ESSAY</a>
