@@ -131,6 +131,169 @@ body {
   box-shadow: none;
 }
 
+.hud-row-two {
+  display: flex;
+  gap: 10px;
+  padding: 0 10px 8px;
+  align-items: stretch;
+}
+
+.fuel-gauge {
+  flex: 0 0 140px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fuel-gauge.low .fuel-val,
+.fuel-gauge.low .fuel-seg:not(.empty) {
+  color: var(--red);
+  background: var(--red);
+}
+
+.fuel-gauge.low .fuel-val {
+  background: transparent;
+}
+
+.fuel-gauge.blink {
+  outline: 2px solid var(--red);
+}
+
+.fuel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.station-ahead {
+  font-size: 9px;
+  font-weight: 900;
+  background: var(--teal);
+  color: #ffffff;
+  border: 1px solid var(--ink);
+  padding: 1px 4px;
+}
+
+.fuel-segments {
+  display: flex;
+  gap: 3px;
+}
+
+.fuel-seg {
+  flex: 1;
+  height: 12px;
+  background: var(--teal);
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+}
+
+.fuel-seg.empty {
+  background: rgba(18, 18, 18, 0.15);
+}
+
+.fuel-val {
+  font-size: 12px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-list {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  min-width: 0;
+}
+
+.goal-row {
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.goal-row.done {
+  color: var(--teal);
+}
+
+.goal-row.bonus {
+  opacity: 0.7;
+}
+
+.pause-goals {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.progress-strip {
+  padding: 0 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-track {
+  position: relative;
+  height: 10px;
+  background: rgba(18, 18, 18, 0.15);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  overflow: visible;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--blue);
+  width: 0%;
+}
+
+.progress-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.progress-tick {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 14px;
+  background: var(--ink);
+  transform: translateX(-50%);
+}
+
+.progress-tick.station {
+  background: var(--teal);
+  width: 4px;
+}
+
+.progress-tick.city {
+  background: var(--pink);
+  width: 5px;
+}
+
+.progress-label {
+  font-size: 10px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.clear-stats {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .screen-frame {
   position: relative;
   width: 100%;
@@ -420,6 +583,17 @@ canvas {
   .hud-val {
     font-size: 13px;
   }
+  .hud-row-two {
+    padding: 0 6px 6px;
+    gap: 6px;
+  }
+  .fuel-gauge {
+    flex: 0 0 110px;
+    padding: 4px 6px;
+  }
+  .goal-row {
+    font-size: 11px;
+  }
   .controls-panel {
     grid-template-columns: 1fr;
   }
@@ -432,5 +606,13 @@ canvas {
     width: 82px;
     height: 48px;
     font-size: 10px;
+  }
+  .overlay {
+    padding: 8px;
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+  .btn-primary {
+    min-height: 44px;
   }
 }

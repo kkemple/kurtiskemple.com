@@ -1,4 +1,15 @@
-export type GameMode = "title" | "playing" | "paused" | "gameover";
+export type GameMode =
+  | "title"
+  | "playing"
+  | "paused"
+  | "gameover"
+  | "stageClear"
+  | "stageFailed"
+  | "outOfGas"
+  | "dissolve"
+  | "rest"
+  | "finale"
+  | "victory";
 
 export type PlayerPose = "none" | "grab" | "nohand" | "superman" | "salute";
 
@@ -10,7 +21,9 @@ export type RoadType =
   | "rival"
   | "pick"
   | "soda"
-  | "wrench";
+  | "wrench"
+  | "gas"
+  | "slugger";
 
 export type PassingType = "pass_moto" | "pass_car";
 
@@ -39,6 +52,7 @@ export interface PassingEntity extends SpriteBase {
   variant: string;
   color: string;
   whooshed: boolean;
+  dodged: boolean;
 }
 
 export type Entity = RoadEntity | PassingEntity;
@@ -73,11 +87,30 @@ export interface Popup {
   vy: number;
 }
 
+export interface CheckpointMemory {
+  stageIndex: number;
+  stationIndex: number;
+  stageDistance: number;
+  score: number;
+  health: number;
+  goalProgress: { id: string; count: number; done: boolean; kept: boolean }[];
+}
+
 export interface GameState {
   mode: GameMode;
   score: number;
   scoreCarry: number;
   distance: number;
+  stageDistance: number;
+  stageIndex: number;
+  fuelGal: number;
+  ridesTaken: number;
+  stageScore: number;
+  lowFuelWarned: boolean;
+  sputterTimer: number;
+  outOfGasPending: boolean;
+  sluggerSpawned: boolean;
+  stationsVisited: number[];
   speed: number;
   baseSpeed: number;
   minSpeed: number;
@@ -87,7 +120,6 @@ export interface GameState {
   combo: number;
   bestCombo: number;
   comboTimer: number;
-  zoneIndex: number;
   scrollX: number;
   time: number;
   shakeTime: number;
@@ -112,6 +144,7 @@ export interface PlayerState {
   wobbleTimer: number;
   boostTimer: number;
   wheelSpin: number;
+  airHadTrick: boolean;
 }
 
 export interface InputKeys {
@@ -130,9 +163,35 @@ export interface HudNodes {
   combo: HTMLElement;
   zone: HTMLElement;
   health: HTMLElement;
+  fuelSegments: HTMLElement;
+  fuelValue: HTMLElement;
+  fuelGauge: HTMLElement;
+  stationAhead: HTMLElement;
+  goalList: HTMLElement;
+  progressFill: HTMLElement;
+  progressLabel: HTMLElement;
+  progressTicks: HTMLElement;
+  pauseGoals: HTMLElement;
   titleOverlay: HTMLElement;
   pauseOverlay: HTMLElement;
   gameOverOverlay: HTMLElement;
+  stageClearOverlay: HTMLElement;
+  stageFailedOverlay: HTMLElement;
+  outOfGasOverlay: HTMLElement;
+  finaleOverlay: HTMLElement;
+  clearTitle: HTMLElement;
+  clearSubtitle: HTMLElement;
+  clearGoals: HTMLElement;
+  clearScore: HTMLElement;
+  clearBonus: HTMLElement;
+  clearRides: HTMLElement;
+  clearFuel: HTMLElement;
+  clearMiles: HTMLElement;
+  failedTitle: HTMLElement;
+  failedGoals: HTMLElement;
+  failedRide: HTMLElement;
+  oogLine: HTMLElement;
+  oogScore: HTMLElement;
   goScore: HTMLElement;
   goDist: HTMLElement;
   goCombo: HTMLElement;

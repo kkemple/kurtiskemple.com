@@ -3,6 +3,23 @@ import { register } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+const chopperResolveLoader = `
+export async function resolve(specifier, context, nextResolve) {
+  if (
+    (specifier.startsWith(".") || specifier.startsWith("/")) &&
+    !/\\.[cm]?[jt]sx?$/.test(specifier)
+  ) {
+    try {
+      return await nextResolve(specifier + ".ts", context);
+    } catch {
+      return nextResolve(specifier, context);
+    }
+  }
+  return nextResolve(specifier, context);
+}
+`;
+register(`data:text/javascript,${encodeURIComponent(chopperResolveLoader)}`);
+
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 function fail(message) {
@@ -36,20 +53,6 @@ function numberConst(source, name) {
     current = alias[1];
   }
   fail(`Cycle while reading ${name} from src/chopper-or-die/constants.ts`);
-}
-
-function zoneAt(source, index) {
-  const start = source.indexOf("export const ZONES");
-  if (start < 0) fail("Could not find ZONES in src/chopper-or-die/constants.ts");
-  const end = source.indexOf("];", start);
-  if (end < 0) fail("Could not find the end of ZONES");
-  const names = [...source.slice(start, end).matchAll(/name:\s*"([^"]+)"/g)].map(
-    (match) => match[1],
-  );
-  if (!Number.isInteger(index) || index < 0 || index >= names.length) {
-    fail(`ZONES has no zone at index ${index}`);
-  }
-  return names[index];
 }
 
 function expectResult(label, fn, expected) {
@@ -165,6 +168,8 @@ if (working.saved.get(hiScoreKey) !== "420") {
 
 const constants = read("src/chopper-or-die/constants.ts");
 const page = read("src/pages/chopper-or-die.astro");
+const startSource = read("src/chopper-or-die/start.ts");
+const gameSource = read("src/chopper-or-die/game.ts");
 
 if (page.includes("global.css")) {
   fail("src/pages/chopper-or-die.astro must not import global.css");
@@ -175,19 +180,41 @@ if (!page.includes("preloadSiteFonts={false}")) {
 if (!page.includes("width={VIEW_W}") || !page.includes("height={VIEW_H}")) {
   fail("The canvas size must come from VIEW_W and VIEW_H");
 }
+if (constants.includes("ZONES") || gameSource.includes("nextZone") || gameSource.includes("ZONES")) {
+  fail("ZONES / nextZone paths must be removed");
+}
 for (const token of [
   "formatScore(INITIAL_SCORE)",
   "formatScore(INITIAL_HI_SCORE)",
   "formatSpeed(INITIAL_SPEED)",
   "formatCombo(INITIAL_COMBO)",
-  "INITIAL_ZONE_NAME",
+  "INITIAL_STAGE_LABEL",
   "healthPipClass(index, INITIAL_HEALTH)",
   "formatFinalScore(INITIAL_SCORE)",
   "formatDistance(INITIAL_DISTANCE)",
+  "formatFuel(INITIAL_FUEL)",
+  "id=\"stageClearOverlay\"",
+  "id=\"stageFailedOverlay\"",
+  "id=\"outOfGasOverlay\"",
+  "id=\"fuelGauge\"",
+  "id=\"goalList\"",
+  "id=\"progressFill\"",
 ]) {
   if (!page.includes(token)) {
     fail(`src/pages/chopper-or-die.astro is missing ${token}`);
   }
+}
+if (!startSource.includes("autoPauseIfPlaying")) {
+  fail("start.ts must use autoPauseIfPlaying");
+}
+if (!startSource.includes('addEventListener("blur"') && !startSource.includes("addEventListener('blur'")) {
+  fail("start.ts must auto-pause on window blur");
+}
+if (!startSource.includes("visibilitychange")) {
+  fail("start.ts must auto-pause on visibilitychange");
+}
+if (!startSource.includes("applyDevJump")) {
+  fail("start.ts must support ?stage=&p= jump");
 }
 
 const initialScore = numberConst(constants, "INITIAL_SCORE");
@@ -200,7 +227,6 @@ const initialHealth = numberConst(constants, "INITIAL_HEALTH");
 const maxHealth = numberConst(constants, "MAX_HEALTH");
 const viewW = numberConst(constants, "VIEW_W");
 const viewH = numberConst(constants, "VIEW_H");
-const zoneName = zoneAt(constants, numberConst(constants, "INITIAL_ZONE_INDEX"));
 
 const htmlPath = path.join(root, "dist/chopper-or-die/index.html");
 if (!fs.existsSync(htmlPath)) {
@@ -226,12 +252,14 @@ const formatSpeed = (speed) =>
   `${String(Math.round(speed * speedToMph)).padStart(2, "0")} MPH`;
 const formatCombo = (combo) => `x${combo}`;
 const formatDistance = (distance) => `${(distance / 1000).toFixed(1)} MI`;
+const formatFuel = (gallons) => `${gallons.toFixed(1)} GAL`;
 
 expectText("hudScore", formatScore(initialScore));
 expectText("hudHiScore", formatScore(initialHi));
 expectText("hudSpeed", formatSpeed(initialSpeed));
 expectText("hudCombo", formatCombo(initialCombo));
-expectText("hudZone", zoneName);
+expectText("hudZone", "1/12");
+expectText("fuelValue", formatFuel(5));
 expectText("goScore", initialScore.toLocaleString());
 expectText("goDist", formatDistance(initialDistance));
 expectText("goCombo", formatCombo(initialCombo));
@@ -304,26 +332,10 @@ if (!fs.existsSync(path.join(root, "dist/images/og/chopper-or-die.png"))) {
   fail("dist/images/og/chopper-or-die.png is missing.");
 }
 
-const chopperResolveLoader = `
-export async function resolve(specifier, context, nextResolve) {
-  if (
-    (specifier.startsWith(".") || specifier.startsWith("/")) &&
-    !/\\.[cm]?[jt]sx?$/.test(specifier)
-  ) {
-    try {
-      return await nextResolve(specifier + ".ts", context);
-    } catch {
-      return nextResolve(specifier, context);
-    }
-  }
-  return nextResolve(specifier, context);
-}
-`;
-register(`data:text/javascript,${encodeURIComponent(chopperResolveLoader)}`);
-
 function stubElement() {
   return {
     textContent: "",
+    style: {},
     classList: {
       add() {},
       remove() {},
@@ -351,21 +363,159 @@ if (typeof globalThis.localStorage === "undefined") {
 let createSession;
 let startGame;
 let update;
+let autoPauseIfPlaying;
+let applyDevJump;
+let advanceFromStageClear;
+let rerideStage;
+let returnFromOutOfGas;
+let STAGES;
+let fuelStopsForLeg;
+let fuelDrainGallons;
+let addGasCan;
+let applyOutOfGasScorePenalty;
+let createGoalProgress;
+let requiredGoalsMet;
+let noteWheelieHop;
+let noteBigAir;
+let notePickup;
+let MPG;
+let FUEL_BOOST_MULT;
+let FUEL_WHEELIE_MULT;
+let GAS_CAN_GAL;
+let TANK_GALLONS;
+let MILES_TO_UNITS;
 try {
-  ({ createSession, startGame, update } = await import(
-    new URL("../src/chopper-or-die/game.ts", import.meta.url).href
+  ({
+    createSession,
+    startGame,
+    update,
+    autoPauseIfPlaying,
+    applyDevJump,
+    advanceFromStageClear,
+    rerideStage,
+    returnFromOutOfGas,
+  } = await import(new URL("../src/chopper-or-die/game.ts", import.meta.url).href));
+  ({
+    STAGES,
+    fuelStopsForLeg,
+    MPG,
+    FUEL_BOOST_MULT,
+    FUEL_WHEELIE_MULT,
+    GAS_CAN_GAL,
+    TANK_GALLONS,
+    MILES_TO_UNITS,
+  } = await import(new URL("../src/chopper-or-die/route.ts", import.meta.url).href));
+  ({ fuelDrainGallons, addGasCan, applyOutOfGasScorePenalty } = await import(
+    new URL("../src/chopper-or-die/fuel.ts", import.meta.url).href
   ));
+  ({ createGoalProgress, requiredGoalsMet, noteWheelieHop, noteBigAir, notePickup } =
+    await import(new URL("../src/chopper-or-die/goals.ts", import.meta.url).href));
 } catch (error) {
   const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  fail(`Could not load Chopper or Die update loop: ${detail}`);
+  fail(`Could not load Chopper or Die modules: ${detail}`);
 }
 
+if (STAGES.length !== 12) fail(`Expected 12 stages, found ${STAGES.length}`);
+const expectedMiles = [30, 218, 398, 121, 237, 354, 341, 267, 248, 260, 358, 314];
+const expectedCities = [
+  "San Francisco",
+  "Reno",
+  "West Wendover",
+  "Salt Lake City",
+  "Moab",
+  "Denver",
+  "Hays",
+  "Kansas City",
+  "St. Louis",
+  "Louisville",
+  "Lewisburg",
+  "Virginia Beach",
+];
+for (let index = 0; index < 12; index += 1) {
+  const stage = STAGES[index];
+  if (stage.miles !== expectedMiles[index]) {
+    fail(`Stage ${index + 1} miles ${stage.miles}, expected ${expectedMiles[index]}`);
+  }
+  if (stage.distanceUnits !== stage.miles * MILES_TO_UNITS) {
+    fail(`Stage ${index + 1} distanceUnits must be miles * ${MILES_TO_UNITS}`);
+  }
+  if (stage.toCity !== expectedCities[index]) {
+    fail(`Stage ${index + 1} ends at ${stage.toCity}, expected ${expectedCities[index]}`);
+  }
+  const stations = fuelStopsForLeg(stage.miles);
+  if (stage.stationFractions.length !== stations) {
+    fail(
+      `Stage ${index + 1} has ${stage.stationFractions.length} stations, formula gives ${stations}`,
+    );
+  }
+}
+if (STAGES[1].distanceUnits !== 218000) {
+  fail(`Stage 2 must be 218000 units, got ${STAGES[1].distanceUnits}`);
+}
+if (STAGES[0].stationFractions.length !== 0) fail("Stage 1 must have 0 stations");
+if (STAGES[2].stationFractions.length !== 2) fail("Stage 3 must have 2 stations");
+if (STAGES[3].stationFractions.length !== 0) fail("Stage 4 must have 0 stations");
+for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
+  if (STAGES[index].stationFractions.length !== 1) {
+    fail(`Stage ${index + 1} must have 1 station`);
+  }
+}
+
+const baseDrain = fuelDrainGallons(MILES_TO_UNITS * MPG, false, false);
+if (Math.abs(baseDrain - 1) > 1e-9) {
+  fail(`Base drain over ${MPG} mi should be 1 gal, got ${baseDrain}`);
+}
+const boostDrain = fuelDrainGallons(MILES_TO_UNITS, true, false);
+const wheelieDrain = fuelDrainGallons(MILES_TO_UNITS, false, true);
+if (Math.abs(boostDrain - (1 / MPG) * FUEL_BOOST_MULT) > 1e-9) {
+  fail(`Boost drain mismatch: ${boostDrain}`);
+}
+if (Math.abs(wheelieDrain - (1 / MPG) * FUEL_WHEELIE_MULT) > 1e-9) {
+  fail(`Wheelie drain mismatch: ${wheelieDrain}`);
+}
+if (addGasCan(3) !== 3 + GAS_CAN_GAL) fail("Gas can must add 1 gal");
+if (addGasCan(TANK_GALLONS) !== TANK_GALLONS) fail("Gas can must cap at tank size");
+if (applyOutOfGasScorePenalty(10000) !== 9000) {
+  fail("Out of gas must lose 10% of score");
+}
+
+const gateStage = STAGES[1];
+let goals = createGoalProgress(gateStage, null);
+if (requiredGoalsMet(goals, gateStage)) fail("Fresh goals must not clear the gate");
+for (const goal of gateStage.goals.filter((item) => item.required)) {
+  const row = goals.find((item) => item.id === goal.id);
+  row.count = goal.target;
+  row.done = true;
+}
+if (!requiredGoalsMet(goals, gateStage)) fail("All required goals must clear the gate");
+const kept = createGoalProgress(gateStage, goals);
+if (!kept.every((row, index) => row.done === goals[index].done)) {
+  fail("Re-ride must keep completed goals");
+}
+const partial = createGoalProgress(gateStage, null);
+noteWheelieHop(partial, gateStage);
+noteWheelieHop(partial, gateStage);
+const hop = partial.find((row) => row.id === "chain");
+if (hop.count !== 2) fail("Wheelie hop goal must count");
+noteBigAir(partial, gateStage);
+notePickup(partial, gateStage);
+
 function stubAudio() {
+  let music = false;
   return {
-    unlock() {},
+    unlock() {
+      music = true;
+    },
     updateEngine() {},
-    stopMusic() {},
-    resumeMusic() {},
+    stopMusic() {
+      music = false;
+    },
+    resumeMusic() {
+      music = true;
+    },
+    isMusicRunning() {
+      return music;
+    },
     sfxJump() {},
     sfxTrick() {},
     sfxWhip() {},
@@ -386,9 +536,35 @@ function stubHud() {
     combo: stubElement(),
     zone: stubElement(),
     health: stubElement(),
+    fuelSegments: stubElement(),
+    fuelValue: stubElement(),
+    fuelGauge: stubElement(),
+    stationAhead: stubElement(),
+    goalList: stubElement(),
+    progressFill: stubElement(),
+    progressLabel: stubElement(),
+    progressTicks: stubElement(),
+    pauseGoals: stubElement(),
     titleOverlay: stubElement(),
     pauseOverlay: stubElement(),
     gameOverOverlay: stubElement(),
+    stageClearOverlay: stubElement(),
+    stageFailedOverlay: stubElement(),
+    outOfGasOverlay: stubElement(),
+    finaleOverlay: stubElement(),
+    clearTitle: stubElement(),
+    clearSubtitle: stubElement(),
+    clearGoals: stubElement(),
+    clearScore: stubElement(),
+    clearBonus: stubElement(),
+    clearRides: stubElement(),
+    clearFuel: stubElement(),
+    clearMiles: stubElement(),
+    failedTitle: stubElement(),
+    failedGoals: stubElement(),
+    failedRide: stubElement(),
+    oogLine: stubElement(),
+    oogScore: stubElement(),
     goScore: stubElement(),
     goDist: stubElement(),
     goCombo: stubElement(),
@@ -487,6 +663,154 @@ function simulateParticleRate(hz, seconds, seed) {
     }
     return particleSpawns / (steps * dt);
   });
+}
+
+{
+  const session = createSession(stubAudio(), stubHud());
+  startGame(session);
+  session.audio.unlock();
+  if (!session.audio.isMusicRunning()) fail("Music should run while playing after unlock");
+  const beforeDistance = session.game.distance;
+  const beforeScore = session.game.score;
+  const beforeStageDistance = session.game.stageDistance;
+  autoPauseIfPlaying(session);
+  if (session.game.mode !== "paused") fail("autoPauseIfPlaying must pause while playing");
+  if (session.audio.isMusicRunning()) {
+    fail("Hidden-tab / blur pause must stop the music interval");
+  }
+  for (let step = 0; step < 120; step += 1) update(session, 1 / 60);
+  if (session.game.distance !== beforeDistance) {
+    fail("Nothing may advance distance while paused/hidden");
+  }
+  if (session.game.score !== beforeScore) {
+    fail("Nothing may advance score while paused/hidden");
+  }
+  if (session.game.stageDistance !== beforeStageDistance) {
+    fail("Nothing may advance stageDistance while paused/hidden");
+  }
+  console.log("pause music+freeze ok");
+}
+
+{
+  const session = createSession(stubAudio(), stubHud());
+  applyDevJump(session, 7, 0.5);
+  if (session.game.stageIndex !== 6) fail("Dev jump stage 7 must land on index 6");
+  const stage = STAGES[6];
+  if (Math.abs(session.game.stageDistance - stage.distanceUnits * 0.5) > 1e-6) {
+    fail("Dev jump p=0.5 must set half stage distance");
+  }
+  if (session.game.mode !== "playing") fail("Dev jump must enter playing");
+  console.log("dev jump ok");
+}
+
+{
+  const session = createSession(stubAudio(), stubHud());
+  startGame(session);
+  session.game.spawnTimer = 1e9;
+  session.game.trafficTimer = 1e9;
+  const stage = STAGES[0];
+  session.game.stageDistance = stage.distanceUnits - 1;
+  session.game.fuelGal = 5;
+  for (const goal of stage.goals.filter((item) => item.required)) {
+    const row = session.goals.find((item) => item.id === goal.id);
+    row.count = goal.target;
+    row.done = true;
+  }
+  update(session, 1 / 60);
+  if (session.game.mode !== "stageClear") {
+    fail(`Stage end with goals met should clear, got ${session.game.mode}`);
+  }
+  advanceFromStageClear(session);
+  if (session.game.stageIndex !== 1) fail("NEXT STAGE must advance to stage 2");
+  console.log("gate clear ok");
+}
+
+{
+  const session = createSession(stubAudio(), stubHud());
+  startGame(session);
+  session.game.spawnTimer = 1e9;
+  session.game.trafficTimer = 1e9;
+  const stage = STAGES[0];
+  const first = stage.goals.find((goal) => goal.required);
+  const row = session.goals.find((item) => item.id === first.id);
+  row.count = first.target;
+  row.done = true;
+  session.game.stageDistance = stage.distanceUnits - 1;
+  update(session, 1 / 60);
+  if (session.game.mode !== "stageFailed") {
+    fail(`Stage end with missing goals should fail, got ${session.game.mode}`);
+  }
+  rerideStage(session);
+  const keptRow = session.goals.find((item) => item.id === first.id);
+  if (!keptRow.done) fail("Re-ride must keep completed goals");
+  if (session.game.ridesTaken !== 2) fail("Re-ride must increment ridesTaken");
+  console.log("gate fail+reride ok");
+}
+
+{
+  const session = createSession(stubAudio(), stubHud());
+  startGame(session);
+  session.game.spawnTimer = 1e9;
+  session.game.trafficTimer = 1e9;
+  session.game.score = 10000;
+  session.game.fuelGal = 0;
+  session.game.outOfGasPending = true;
+  session.game.sputterTimer = 1.9;
+  let steps = 0;
+  while (session.game.mode === "playing" && steps < 600) {
+    update(session, 1 / 60);
+    steps += 1;
+  }
+  if (session.game.mode !== "outOfGas") {
+    fail(`Running dry should show outOfGas, got ${session.game.mode}`);
+  }
+  const beforePenalty = session.game.score;
+  const expected = applyOutOfGasScorePenalty(beforePenalty);
+  returnFromOutOfGas(session);
+  if (session.game.score !== expected) {
+    fail(
+      `Out of gas checkpoint return must apply 10% penalty, got ${session.game.score}, expected ${expected} from ${beforePenalty}`,
+    );
+  }
+  if (expected !== Math.floor(beforePenalty * 0.9)) {
+    fail(`Penalty helper must drop 10%, got ${expected} from ${beforePenalty}`);
+  }
+  if (session.game.fuelGal !== TANK_GALLONS) {
+    fail("Checkpoint return must refill tank");
+  }
+  if (session.game.mode !== "playing") fail("Checkpoint return must resume playing");
+  console.log("out of gas ok");
+}
+
+{
+  const session = createSession(stubAudio(), stubHud());
+  startGame(session);
+  session.game.spawnTimer = 1e9;
+  session.game.trafficTimer = 1e9;
+  const stage = STAGES[0];
+  let steps = 0;
+  const dt = 1 / 60;
+  while (session.game.stageDistance < stage.distanceUnits && steps < 60 * 60 * 20) {
+    update(session, dt);
+    steps += 1;
+    if (session.game.mode !== "playing" && session.game.mode !== "outOfGas") break;
+    if (session.game.mode === "outOfGas") {
+      returnFromOutOfGas(session);
+      session.game.spawnTimer = 1e9;
+      session.game.trafficTimer = 1e9;
+    }
+  }
+  if (session.game.stageDistance < stage.distanceUnits && session.game.mode === "playing") {
+    fail("Stage should end only by reaching leg miles");
+  }
+  if (
+    session.game.mode !== "stageClear" &&
+    session.game.mode !== "stageFailed" &&
+    session.game.mode !== "playing"
+  ) {
+    fail(`Unexpected mode after stage 1 ride: ${session.game.mode}`);
+  }
+  console.log("stage ends at leg miles ok");
 }
 
 const zoneDistance = 1350;

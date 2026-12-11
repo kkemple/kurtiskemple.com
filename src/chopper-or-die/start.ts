@@ -1,7 +1,12 @@
 import { SoundEngine } from "./audio";
 import {
+  advanceFromStageClear,
+  applyDevJump,
+  autoPauseIfPlaying,
   createSession,
   renderHealthBar,
+  returnFromOutOfGas,
+  rerideStage,
   startGame,
   togglePause,
   update,
@@ -66,14 +71,51 @@ function readHud(): HudNodes {
     combo: requireElement("hudCombo"),
     zone: requireElement("hudZone"),
     health: requireElement("hudHealth"),
+    fuelSegments: requireElement("fuelSegments"),
+    fuelValue: requireElement("fuelValue"),
+    fuelGauge: requireElement("fuelGauge"),
+    stationAhead: requireElement("stationAhead"),
+    goalList: requireElement("goalList"),
+    progressFill: requireElement("progressFill"),
+    progressLabel: requireElement("progressLabel"),
+    progressTicks: requireElement("progressTicks"),
+    pauseGoals: requireElement("pauseGoals"),
     titleOverlay: requireElement("titleOverlay"),
     pauseOverlay: requireElement("pauseOverlay"),
     gameOverOverlay: requireElement("gameOverOverlay"),
+    stageClearOverlay: requireElement("stageClearOverlay"),
+    stageFailedOverlay: requireElement("stageFailedOverlay"),
+    outOfGasOverlay: requireElement("outOfGasOverlay"),
+    finaleOverlay: requireElement("finaleOverlay"),
+    clearTitle: requireElement("clearTitle"),
+    clearSubtitle: requireElement("clearSubtitle"),
+    clearGoals: requireElement("clearGoals"),
+    clearScore: requireElement("clearScore"),
+    clearBonus: requireElement("clearBonus"),
+    clearRides: requireElement("clearRides"),
+    clearFuel: requireElement("clearFuel"),
+    clearMiles: requireElement("clearMiles"),
+    failedTitle: requireElement("failedTitle"),
+    failedGoals: requireElement("failedGoals"),
+    failedRide: requireElement("failedRide"),
+    oogLine: requireElement("oogLine"),
+    oogScore: requireElement("oogScore"),
     goScore: requireElement("goScore"),
     goDist: requireElement("goDist"),
     goCombo: requireElement("goCombo"),
     newHiBadge: requireElement("newHiBadge"),
   };
+}
+
+function readDevJump(): { stage: number; p: number } | null {
+  const params = new URLSearchParams(window.location.search);
+  const stageRaw = params.get("stage");
+  const pRaw = params.get("p");
+  if (stageRaw == null) return null;
+  const stage = Number(stageRaw);
+  const p = pRaw == null ? 0 : Number(pRaw);
+  if (!Number.isInteger(stage) || !(p >= 0) || !(p <= 1)) return null;
+  return { stage, p };
 }
 
 export function startChopper(): void {
@@ -89,6 +131,10 @@ export function startChopper(): void {
   const restartButton = requireButton("restartBtn");
   const muteButton = requireButton("muteBtn");
   const pauseButton = requireButton("pauseBtn");
+  const nextStageButton = requireButton("nextStageBtn");
+  const rerideButton = requireButton("rerideBtn");
+  const oogButton = requireButton("oogBtn");
+  const finaleButton = requireButton("finaleBtn");
   const pads = document.querySelectorAll(".pad-btn[data-key]");
   if (pads.length !== 6) {
     throw new Error(`Expected 6 touch controls, found ${pads.length}`);
@@ -116,6 +162,18 @@ export function startChopper(): void {
   });
   restartButton.addEventListener("click", () => {
     startGame(session);
+  });
+  finaleButton.addEventListener("click", () => {
+    startGame(session);
+  });
+  nextStageButton.addEventListener("click", () => {
+    advanceFromStageClear(session);
+  });
+  rerideButton.addEventListener("click", () => {
+    rerideStage(session);
+  });
+  oogButton.addEventListener("click", () => {
+    returnFromOutOfGas(session);
   });
   muteButton.addEventListener("click", toggleMute);
   pauseButton.addEventListener("click", () => {
@@ -159,13 +217,20 @@ export function startChopper(): void {
       if (!session.keys.whip) session.whipPressed = true;
       session.keys.whip = true;
     }
-    if (code === "KeyP") togglePause(session);
+    if (code === "KeyP" || code === "Escape") togglePause(session);
     if (code === "KeyM") toggleMute();
-    if (
-      code === "Enter" &&
-      (session.game.mode === "title" || session.game.mode === "gameover")
-    ) {
-      startGame(session);
+    if (code === "Enter") {
+      if (session.game.mode === "title" || session.game.mode === "gameover" || session.game.mode === "finale") {
+        startGame(session);
+      } else if (session.game.mode === "stageClear") {
+        advanceFromStageClear(session);
+      } else if (session.game.mode === "stageFailed") {
+        rerideStage(session);
+      } else if (session.game.mode === "outOfGas") {
+        returnFromOutOfGas(session);
+      } else if (session.game.mode === "paused") {
+        togglePause(session);
+      }
     }
   });
 
@@ -211,13 +276,22 @@ export function startChopper(): void {
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden" && session.game.mode === "playing") {
-      togglePause(session);
+    if (document.visibilityState === "hidden") {
+      autoPauseIfPlaying(session);
     }
   });
 
-  renderHealthBar(session);
-  updateHud(session);
+  window.addEventListener("blur", () => {
+    autoPauseIfPlaying(session);
+  });
+
+  const jump = readDevJump();
+  if (jump != null) {
+    applyDevJump(session, jump.stage, jump.p);
+  } else {
+    renderHealthBar(session);
+    updateHud(session);
+  }
 
   let lastTs = 0;
   const loop = (timestamp: number): void => {

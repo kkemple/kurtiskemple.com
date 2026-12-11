@@ -1,13 +1,5 @@
 import type { PlayerPose } from "./types";
-
-export interface Zone {
-  name: string;
-  full: string;
-  skyTop: string;
-  skyMid: string;
-  skyBot: string;
-  road: string;
-}
+import { formatStageLabel, STAGE_COUNT, stageAt, TANK_GALLONS } from "./route";
 
 export interface Trick {
   name: string;
@@ -48,43 +40,19 @@ export const INITIAL_DISTANCE = 0;
 export const INITIAL_COMBO = 1;
 export const INITIAL_HEALTH = 4;
 export const MAX_HEALTH = 5;
-export const INITIAL_ZONE_INDEX = 0;
+export const INITIAL_STAGE_INDEX = 0;
 export const INITIAL_SPAWN_TIMER = 0.8;
 export const INITIAL_TRAFFIC_TIMER = 2.6;
 export const RUN_SPAWN_TIMER = 0.7;
 export const RUN_TRAFFIC_TIMER = 2.5;
+export const INITIAL_FUEL = TANK_GALLONS;
+export const INITIAL_STAGE_LABEL = formatStageLabel(INITIAL_STAGE_INDEX);
+export const INITIAL_STAGE_MILES = stageAt(INITIAL_STAGE_INDEX).miles;
 
 export const PLAYER_START_X = 210;
 export const PLAYER_START_Y = ROAD_TOP + LANE_H * 2.2;
 
 export const HI_SCORE_KEY = "chopper_or_die_hi";
-
-export const ZONES: readonly Zone[] = [
-  {
-    name: "BOARDWALK",
-    full: "CALIFORNIA BOARDWALK",
-    skyTop: "#0ea5e9",
-    skyMid: "#38bdf8",
-    skyBot: "#bae6fd",
-    road: "#5c6470",
-  },
-  {
-    name: "WARPED",
-    full: "WARPED TOUR GROUNDS",
-    skyTop: "#0284c7",
-    skyMid: "#22d3ee",
-    skyBot: "#fef08a",
-    road: "#525864",
-  },
-  {
-    name: "DESERT",
-    full: "SUN-BAKED DESERT HWY",
-    skyTop: "#0284c7",
-    skyMid: "#fb923c",
-    skyBot: "#fde047",
-    road: "#595552",
-  },
-];
 
 export const TRICKS: readonly Trick[] = [
   { name: "APE-HANGER GRAB", call: "RADICAL!", pts: 300, pose: "grab" },
@@ -101,14 +69,16 @@ export function at<T>(items: readonly T[], index: number): T {
   return item;
 }
 
-export const INITIAL_ZONE_NAME = at(ZONES, INITIAL_ZONE_INDEX).name;
-
 if (MAX_SPEED <= MIN_SPEED) {
   throw new Error("Max speed must be greater than min speed");
 }
 
 if (LANE_COUNT <= 0 || ROAD_BOTTOM <= ROAD_TOP) {
   throw new Error("Road lanes are not configured");
+}
+
+if (STAGE_COUNT <= 0) {
+  throw new Error("Stage count must be positive");
 }
 
 export function pick<T>(items: readonly T[]): T {
@@ -143,6 +113,14 @@ export function formatCombo(combo: number): string {
 
 export function formatDistance(distance: number): string {
   return `${(distance / 1000).toFixed(1)} MI`;
+}
+
+export function formatMiles(miles: number): string {
+  return `${Math.floor(miles)} MI`;
+}
+
+export function formatFuel(gallons: number): string {
+  return `${gallons.toFixed(1)} GAL`;
 }
 
 export function formatFinalScore(score: number): string {

@@ -1,5 +1,4 @@
 import {
-  at,
   LANE_COUNT,
   LANE_H,
   rand,
@@ -7,8 +6,8 @@ import {
   ROAD_TOP,
   VIEW_H,
   VIEW_W,
-  ZONES,
 } from "./constants";
+import { stageAt, stageProgress } from "./route";
 import type { Entity, GameState, Particle, PlayerState, Popup, Warning } from "./types";
 
 const FONT = '"Courier New", monospace';
@@ -31,17 +30,18 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
     );
   }
 
-  const zone = at(ZONES, state.game.zoneIndex);
+  const stage = stageAt(state.game.stageIndex);
   const sky = ctx.createLinearGradient(0, 0, 0, ROAD_TOP);
-  sky.addColorStop(0, zone.skyTop);
-  sky.addColorStop(0.6, zone.skyMid);
-  sky.addColorStop(1, zone.skyBot);
+  sky.addColorStop(0, stage.colors.skyTop);
+  sky.addColorStop(0.55, stage.colors.skyMid);
+  sky.addColorStop(1, stage.colors.skyBot);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, VIEW_W, ROAD_TOP);
 
   drawSunAndClouds(ctx, state);
   drawParallaxScenery(ctx, state);
-  drawRoad(ctx, state, zone.road);
+  drawRoad(ctx, state, stage.colors.road);
+  drawGasStations(ctx, state);
 
   const sprites: { y: number; paint: () => void }[] = [];
   for (const entity of state.entities) {
@@ -111,144 +111,104 @@ function drawSunAndClouds(ctx: CanvasRenderingContext2D, state: DrawState): void
 }
 
 function drawParallaxScenery(ctx: CanvasRenderingContext2D, state: DrawState): void {
+  const stage = stageAt(state.game.stageIndex);
   const scroll = state.game.scrollX;
-  if (state.game.zoneIndex === 0) {
-    ctx.fillStyle = "#0284c7";
-    ctx.fillRect(0, ROAD_TOP - 86, VIEW_W, 34);
-    ctx.fillStyle = "#e0f2fe";
-    const waveOffset = (scroll * 0.25) % 90;
-    for (let x = -90; x < VIEW_W + 90; x += 90) {
-      ctx.fillRect(
-        x - waveOffset,
-        ROAD_TOP - 74 + Math.sin(state.game.time * 4 + x) * 2,
-        36,
-        4,
-      );
-      ctx.fillRect(x - waveOffset + 42, ROAD_TOP - 62, 28, 3);
-    }
-    ctx.fillStyle = "#f5d79c";
-    ctx.fillRect(0, ROAD_TOP - 52, VIEW_W, 52);
+  const mid = stage.colors.mid;
+  const accent = stage.colors.accent;
 
-    const palmOffset = (scroll * 0.42) % 360;
-    for (let x = -360; x < VIEW_W + 360; x += 360) {
-      const px = x - palmOffset;
-      ctx.fillStyle = "#8b5a2b";
-      ctx.fillRect(px + 44, ROAD_TOP - 134, 12, 118);
-      ctx.fillStyle = "#16a34a";
-      ctx.beginPath();
-      ctx.ellipse(px + 22, ROAD_TOP - 134, 34, 9, -0.35, 0, Math.PI * 2);
-      ctx.ellipse(px + 74, ROAD_TOP - 132, 36, 9, 0.3, 0, Math.PI * 2);
-      ctx.ellipse(px + 50, ROAD_TOP - 146, 30, 9, 0, 0, Math.PI * 2);
-      ctx.fill();
+  ctx.fillStyle = mid;
+  ctx.globalAlpha = 0.55;
+  ctx.fillRect(0, ROAD_TOP - 88, VIEW_W, 56);
+  ctx.globalAlpha = 1;
 
-      ctx.fillStyle = "#ffd400";
-      ctx.fillRect(px + 140, ROAD_TOP - 84, 112, 68);
-      ctx.strokeStyle = "#121212";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(px + 140, ROAD_TOP - 84, 112, 68);
-      ctx.fillStyle = "#ff2a85";
-      ctx.fillRect(px + 132, ROAD_TOP - 98, 128, 16);
-      ctx.strokeRect(px + 132, ROAD_TOP - 98, 128, 16);
-      ctx.fillStyle = "#121212";
-      ctx.font = `900 12px ${FONT}`;
-      ctx.textAlign = "center";
-      ctx.fillText("SURF & SK8", px + 196, ROAD_TOP - 50);
-    }
-    return;
-  }
-
-  if (state.game.zoneIndex === 1) {
-    ctx.fillStyle = "#94a3b8";
-    ctx.fillRect(0, ROAD_TOP - 36, VIEW_W, 36);
-    const festOffset = (scroll * 0.44) % 440;
-    for (let x = -440; x < VIEW_W + 440; x += 440) {
-      const fx = x - festOffset;
-      ctx.fillStyle = "#1e293b";
-      ctx.fillRect(fx + 14, ROAD_TOP - 126, 146, 110);
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(fx + 14, ROAD_TOP - 126, 146, 110);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(fx + 16, ROAD_TOP - 124, 142, 20);
-      ctx.fillStyle = "#121212";
-      for (let check = 0; check < 140; check += 16) {
-        ctx.fillRect(fx + 16 + check, ROAD_TOP - 124, 8, 10);
-        ctx.fillRect(fx + 24 + check, ROAD_TOP - 114, 8, 10);
-      }
-      ctx.fillStyle = "#ff2a85";
-      ctx.font = `900 12px ${FONT}`;
-      ctx.textAlign = "center";
-      ctx.fillText("MAIN STAGE", fx + 87, ROAD_TOP - 82);
-
-      ctx.fillStyle = "#d97706";
-      ctx.beginPath();
-      ctx.moveTo(fx + 184, ROAD_TOP - 16);
-      ctx.lineTo(fx + 184, ROAD_TOP - 68);
-      ctx.quadraticCurveTo(fx + 234, ROAD_TOP - 22, fx + 284, ROAD_TOP - 68);
-      ctx.lineTo(fx + 284, ROAD_TOP - 16);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = "#121212";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = "#00c4b4";
-      ctx.beginPath();
-      ctx.moveTo(fx + 306, ROAD_TOP - 74);
-      ctx.lineTo(fx + 358, ROAD_TOP - 106);
-      ctx.lineTo(fx + 410, ROAD_TOP - 74);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(fx + 312, ROAD_TOP - 74, 92, 58);
-      ctx.strokeStyle = "#121212";
-      ctx.strokeRect(fx + 312, ROAD_TOP - 74, 92, 58);
-      ctx.fillStyle = "#121212";
-      ctx.fillText("MERCH", fx + 358, ROAD_TOP - 44);
-    }
-    return;
-  }
-
-  const mesaOffset = (scroll * 0.16) % 380;
-  ctx.fillStyle = "#c26d3a";
-  for (let x = -380; x < VIEW_W + 380; x += 380) {
-    const mx = x - mesaOffset;
+  const ridgeOffset = (scroll * 0.14) % 420;
+  ctx.fillStyle = accent;
+  ctx.globalAlpha = 0.4;
+  for (let x = -420; x < VIEW_W + 420; x += 420) {
+    const rx = x - ridgeOffset;
     ctx.beginPath();
-    ctx.moveTo(mx, ROAD_TOP - 16);
-    ctx.lineTo(mx + 45, ROAD_TOP - 96);
-    ctx.lineTo(mx + 145, ROAD_TOP - 96);
-    ctx.lineTo(mx + 190, ROAD_TOP - 16);
+    ctx.moveTo(rx, ROAD_TOP - 16);
+    ctx.lineTo(rx + 70, ROAD_TOP - 110);
+    ctx.lineTo(rx + 160, ROAD_TOP - 70);
+    ctx.lineTo(rx + 250, ROAD_TOP - 120);
+    ctx.lineTo(rx + 340, ROAD_TOP - 16);
     ctx.closePath();
     ctx.fill();
   }
+  ctx.globalAlpha = 1;
 
-  ctx.fillStyle = "#eab364";
-  ctx.fillRect(0, ROAD_TOP - 32, VIEW_W, 32);
+  ctx.fillStyle = stage.colors.skyBot;
+  ctx.globalAlpha = 0.35;
+  ctx.fillRect(0, ROAD_TOP - 40, VIEW_W, 40);
+  ctx.globalAlpha = 1;
 
-  const desertOffset = (scroll * 0.44) % 400;
-  for (let x = -400; x < VIEW_W + 400; x += 400) {
-    const dx = x - desertOffset;
-    ctx.fillStyle = "#15803d";
-    ctx.fillRect(dx + 56, ROAD_TOP - 84, 12, 68);
-    ctx.fillRect(dx + 40, ROAD_TOP - 64, 16, 10);
-    ctx.fillRect(dx + 40, ROAD_TOP - 76, 8, 16);
-    ctx.fillRect(dx + 68, ROAD_TOP - 56, 16, 10);
-    ctx.fillRect(dx + 76, ROAD_TOP - 72, 8, 20);
+  const propOffset = (scroll * 0.42) % 380;
+  for (let x = -380; x < VIEW_W + 380; x += 380) {
+    const px = x - propOffset;
+    ctx.fillStyle = accent;
+    ctx.fillRect(px + 48, ROAD_TOP - 92, 10, 76);
+    ctx.fillStyle = mid;
+    ctx.fillRect(px + 36, ROAD_TOP - 70, 34, 12);
 
-    ctx.fillStyle = "#52525b";
-    ctx.fillRect(dx + 206, ROAD_TOP - 54, 8, 38);
-    ctx.fillRect(dx + 302, ROAD_TOP - 54, 8, 38);
     ctx.fillStyle = "#ffd400";
-    ctx.fillRect(dx + 186, ROAD_TOP - 114, 144, 62);
+    ctx.fillRect(px + 170, ROAD_TOP - 114, 144, 62);
     ctx.strokeStyle = "#121212";
     ctx.lineWidth = 3;
-    ctx.strokeRect(dx + 186, ROAD_TOP - 114, 144, 62);
+    ctx.strokeRect(px + 170, ROAD_TOP - 114, 144, 62);
     ctx.fillStyle = "#ff2a85";
     ctx.font = `900 14px ${FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText("CHOPPER", dx + 258, ROAD_TOP - 88);
+    ctx.fillText("CHOPPER", px + 242, ROAD_TOP - 88);
     ctx.fillStyle = "#121212";
-    ctx.fillText("OR DIE!!", dx + 258, ROAD_TOP - 68);
+    ctx.fillText("OR DIE!!", px + 242, ROAD_TOP - 68);
+  }
+
+  ctx.fillStyle = "#121212";
+  ctx.globalAlpha = 0.55;
+  ctx.font = `900 11px ${FONT}`;
+  ctx.textAlign = "left";
+  ctx.fillText(stage.landmark.toUpperCase(), 18, 28);
+  ctx.globalAlpha = 1;
+}
+
+function drawGasStations(ctx: CanvasRenderingContext2D, state: DrawState): void {
+  const stage = stageAt(state.game.stageIndex);
+  const p = stageProgress(state.game.stageDistance, stage);
+  for (let index = 0; index < stage.stationFractions.length; index += 1) {
+    const frac = stage.stationFractions[index];
+    if (frac === undefined) continue;
+    const delta = frac - p;
+    if (delta > 0.08 || delta < -0.01) continue;
+    const x = VIEW_W * 0.5 + delta * VIEW_W * 12;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x - 28, ROAD_TOP - 70, 56, 28);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x - 28, ROAD_TOP - 70, 56, 28);
+    ctx.fillStyle = "#00c4b4";
+    ctx.font = `900 14px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText("GAS", x, ROAD_TOP - 50);
+    ctx.fillStyle = "#ffd400";
+    ctx.fillRect(x - 40, ROAD_TOP + 8, 80, 14);
+    ctx.strokeStyle = "#121212";
+    ctx.strokeRect(x - 40, ROAD_TOP + 8, 80, 14);
+  }
+  for (let index = 0; index < stage.stationFractions.length; index += 1) {
+    const frac = stage.stationFractions[index];
+    if (frac === undefined) continue;
+    const ahead = frac - p;
+    if (ahead > 0.05 || ahead <= 0.02) continue;
+    const sx = VIEW_W - 120;
+    ctx.fillStyle = "#ffd400";
+    ctx.fillRect(sx, ROAD_TOP - 96, 88, 36);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(sx, ROAD_TOP - 96, 88, 36);
+    ctx.fillStyle = "#121212";
+    ctx.font = `900 11px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText("GAS 2 MI", sx + 44, ROAD_TOP - 72);
   }
 }
 
@@ -402,6 +362,30 @@ function drawEntity(
     ctx.strokeStyle = "#121212";
     ctx.lineWidth = 2;
     ctx.stroke();
+  } else if (entity.type === "gas") {
+    const bob = Math.sin(state.game.time * 7) * 4;
+    ctx.translate(0, bob - 18);
+    ctx.fillStyle = "#e62325";
+    ctx.fillRect(-12, -16, 24, 30);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-12, -16, 24, 30);
+    ctx.fillStyle = "#ffd400";
+    ctx.fillRect(-8, -8, 16, 10);
+    ctx.fillStyle = "#121212";
+    ctx.font = `900 9px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText("GAS", 0, 8);
+  } else if (entity.type === "slugger") {
+    const bob = Math.sin(state.game.time * 6) * 4;
+    ctx.translate(0, bob - 22);
+    ctx.fillStyle = "#c47a2c";
+    ctx.fillRect(-6, -40, 12, 52);
+    ctx.fillStyle = "#8a5520";
+    ctx.fillRect(-10, -44, 20, 10);
+    ctx.strokeStyle = "#121212";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-6, -40, 12, 52);
   } else if (entity.type === "soda") {
     const bob = Math.sin(state.game.time * 8) * 4;
     ctx.translate(0, bob - 18);

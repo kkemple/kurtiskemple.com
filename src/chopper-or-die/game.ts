@@ -5,6 +5,8 @@ import {
   formatCombo,
   formatDistance,
   formatFinalScore,
+  formatFuel,
+  formatMiles,
   formatScore,
   formatSpeed,
   frames,
@@ -12,12 +14,13 @@ import {
   spawnCount,
   INITIAL_COMBO,
   INITIAL_DISTANCE,
+  INITIAL_FUEL,
   INITIAL_HEALTH,
   INITIAL_SCORE,
   INITIAL_SPAWN_TIMER,
   INITIAL_SPEED,
+  INITIAL_STAGE_INDEX,
   INITIAL_TRAFFIC_TIMER,
-  INITIAL_ZONE_INDEX,
   LANE_COUNT,
   laneCenterY,
   MAX_HEALTH,
@@ -34,10 +37,48 @@ import {
   TRICKS,
   VIEW_H,
   VIEW_W,
-  ZONES,
 } from "./constants";
+import {
+  addGasCan,
+  applyOutOfGasScorePenalty,
+  clampFuel,
+  fillTank,
+  fuelDrainGallons,
+} from "./fuel";
+import {
+  bonusGoalDone,
+  createGoalProgress,
+  noteBash,
+  noteBigAir,
+  noteBigAirTrick,
+  noteCombo,
+  noteDodge,
+  noteGasCan,
+  notePickup,
+  noteSlugger,
+  noteWheelieHop,
+  requiredGoalsMet,
+  type GoalProgress,
+} from "./goals";
+import {
+  BONUS_GOAL_SCORE,
+  formatStageLabel,
+  LOW_FUEL_GAL,
+  MILES_TO_UNITS,
+  routeProgress,
+  SPUTTER_DURATION,
+  SPUTTER_SPEED,
+  STAGE_COUNT,
+  STATION_AHEAD_FRAC,
+  stageAt,
+  stageClearBonus,
+  stageProgress,
+  TANK_GALLONS,
+  type StageDef,
+} from "./route";
 import { readHiScore, saveHiScore } from "./storage";
 import type {
+  CheckpointMemory,
   Entity,
   GameState,
   HudNodes,
@@ -57,6 +98,8 @@ export interface Session {
   warnings: Warning[];
   particles: Particle[];
   popups: Popup[];
+  goals: GoalProgress[];
+  checkpoint: CheckpointMemory | null;
   hiScore: number;
   audio: SoundEngine;
   hud: HudNodes;
@@ -72,6 +115,16 @@ function createGameState(): GameState {
     score: INITIAL_SCORE,
     scoreCarry: 0,
     distance: INITIAL_DISTANCE,
+    stageDistance: INITIAL_DISTANCE,
+    stageIndex: INITIAL_STAGE_INDEX,
+    fuelGal: INITIAL_FUEL,
+    ridesTaken: 1,
+    stageScore: INITIAL_SCORE,
+    lowFuelWarned: false,
+    sputterTimer: 0,
+    outOfGasPending: false,
+    sluggerSpawned: false,
+    stationsVisited: [],
     speed: INITIAL_SPEED,
     baseSpeed: BASE_SPEED,
     minSpeed: MIN_SPEED,
@@ -81,7 +134,6 @@ function createGameState(): GameState {
     combo: INITIAL_COMBO,
     bestCombo: INITIAL_COMBO,
     comboTimer: 0,
-    zoneIndex: INITIAL_ZONE_INDEX,
     scrollX: 0,
     time: 0,
     shakeTime: 0,
@@ -108,17 +160,21 @@ function createPlayerState(): PlayerState {
     wobbleTimer: 0,
     boostTimer: 0,
     wheelSpin: 0,
+    airHadTrick: false,
   };
 }
 
 export function createSession(audio: SoundEngine, hud: HudNodes): Session {
+  const game = createGameState();
   return {
-    game: createGameState(),
+    game,
     player: createPlayerState(),
     entities: [],
     warnings: [],
     particles: [],
     popups: [],
+    goals: createGoalProgress(stageAt(game.stageIndex), null),
+    checkpoint: null,
     hiScore: readHiScore(),
     audio,
     hud,
@@ -136,6 +192,21 @@ export function createSession(audio: SoundEngine, hud: HudNodes): Session {
   };
 }
 
+function currentStage(session: Session): StageDef {
+  return stageAt(session.game.stageIndex);
+}
+
+function hideRideOverlays(session: Session): void {
+  session.hud.titleOverlay.classList.add("hidden");
+  session.hud.pauseOverlay.classList.add("hidden");
+  session.hud.gameOverOverlay.classList.add("hidden");
+  session.hud.stageClearOverlay.classList.add("hidden");
+  session.hud.stageFailedOverlay.classList.add("hidden");
+  session.hud.outOfGasOverlay.classList.add("hidden");
+  session.hud.finaleOverlay.classList.add("hidden");
+  session.hud.newHiBadge.classList.add("hidden");
+}
+
 export function renderHealthBar(session: Session): void {
   const host = session.hud.health;
   host.replaceChildren();
@@ -146,30 +217,97 @@ export function renderHealthBar(session: Session): void {
   }
 }
 
+function renderFuelGauge(session: Session): void {
+  const host = session.hud.fuelSegments;
+  host.replaceChildren();
+  const filled = Math.ceil(session.game.fuelGal);
+  for (let index = 0; index < TANK_GALLONS; index += 1) {
+    const seg = document.createElement("span");
+    seg.className =
+      index < filled ? "fuel-seg" : "fuel-seg empty";
+    host.appendChild(seg);
+  }
+  session.hud.fuelValue.textContent = formatFuel(session.game.fuelGal);
+  const low = session.game.fuelGal < LOW_FUEL_GAL;
+  session.hud.fuelGauge.classList.toggle("low", low);
+  const blinkOn =
+    low && Math.floor(session.game.time * 2) % 2 === 0;
+  session.hud.fuelGauge.classList.toggle("blink", blinkOn);
+}
+
+function goalRowHtml(
+  progress: GoalProgress,
+  stage: StageDef,
+  compact: boolean,
+): HTMLElement {
+  const def = stage.goals.find((goal) => goal.id === progress.id);
+  if (def === undefined) {
+    throw new Error(`Missing goal ${progress.id}`);
+  }
+  const row = document.createElement("li");
+  row.className = "goal-row";
+  if (progress.done) row.classList.add("done");
+  if (!def.required) row.classList.add("bonus");
+  const label = compact ? def.shortLabel : def.label;
+  const mark = progress.done ? "✓" : "•";
+  const count = `${Math.min(progress.count, def.target)}/${def.target}`;
+  const bonus = def.required ? "" : " BONUS";
+  row.textContent = `${mark} ${label} ${count}${bonus}`;
+  return row;
+}
+
+function renderGoalList(session: Session, host: HTMLElement, compact: boolean): void {
+  const stage = currentStage(session);
+  host.replaceChildren();
+  for (const progress of session.goals) {
+    host.appendChild(goalRowHtml(progress, stage, compact));
+  }
+}
+
+function renderProgressStrip(session: Session): void {
+  const stage = currentStage(session);
+  const p = stageProgress(session.game.stageDistance, stage);
+  session.hud.progressFill.style.width = `${(p * 100).toFixed(2)}%`;
+  const milesDone = session.game.stageDistance / MILES_TO_UNITS;
+  session.hud.progressLabel.textContent = `${Math.floor(milesDone)} / ${stage.miles} MI`;
+  const ticks = session.hud.progressTicks;
+  ticks.replaceChildren();
+  for (const frac of stage.stationFractions) {
+    const tick = document.createElement("span");
+    tick.className = "progress-tick station";
+    tick.style.left = `${(frac * 100).toFixed(2)}%`;
+    ticks.appendChild(tick);
+  }
+  const city = document.createElement("span");
+  city.className = "progress-tick city";
+  city.style.left = "100%";
+  ticks.appendChild(city);
+
+  let ahead = false;
+  for (let index = 0; index < stage.stationFractions.length; index += 1) {
+    if (session.game.stationsVisited.includes(index)) continue;
+    const frac = at(stage.stationFractions, index);
+    if (frac - p > 0 && frac - p <= STATION_AHEAD_FRAC) {
+      ahead = true;
+      break;
+    }
+  }
+  session.hud.stationAhead.classList.toggle("hidden", !ahead);
+}
+
 export function updateHud(session: Session): void {
   session.hud.score.textContent = formatScore(session.game.score);
   session.hud.hiScore.textContent = formatScore(session.hiScore);
   session.hud.speed.textContent = formatSpeed(session.game.speed);
   session.hud.combo.textContent = formatCombo(session.game.combo);
-  session.hud.zone.textContent = at(ZONES, session.game.zoneIndex).name;
+  session.hud.zone.textContent = formatStageLabel(session.game.stageIndex);
+  renderFuelGauge(session);
+  renderGoalList(session, session.hud.goalList, true);
+  renderGoalList(session, session.hud.pauseGoals, false);
+  renderProgressStrip(session);
 }
 
-export function startGame(session: Session): void {
-  session.audio.unlock();
-  session.game.mode = "playing";
-  session.game.score = INITIAL_SCORE;
-  session.game.scoreCarry = 0;
-  session.game.distance = INITIAL_DISTANCE;
-  session.game.speed = session.game.baseSpeed;
-  session.game.health = INITIAL_HEALTH;
-  session.game.combo = INITIAL_COMBO;
-  session.game.bestCombo = INITIAL_COMBO;
-  session.game.comboTimer = 0;
-  session.game.zoneIndex = INITIAL_ZONE_INDEX;
-  session.game.shakeTime = 0;
-  session.game.spawnTimer = RUN_SPAWN_TIMER;
-  session.game.trafficTimer = RUN_TRAFFIC_TIMER;
-
+function resetPlayerForRide(session: Session): void {
   session.player.x = PLAYER_START_X;
   session.player.y = PLAYER_START_Y;
   session.player.z = 0;
@@ -184,19 +322,101 @@ export function startGame(session: Session): void {
   session.player.wipeoutTimer = 0;
   session.player.wobbleTimer = 0;
   session.player.boostTimer = 0;
-
+  session.player.airHadTrick = false;
   session.entities = [];
   session.warnings = [];
   session.particles = [];
   session.popups = [];
+}
 
-  session.hud.titleOverlay.classList.add("hidden");
-  session.hud.pauseOverlay.classList.add("hidden");
-  session.hud.gameOverOverlay.classList.add("hidden");
-  session.hud.newHiBadge.classList.add("hidden");
+function saveStageStartCheckpoint(session: Session): void {
+  session.checkpoint = {
+    stageIndex: session.game.stageIndex,
+    stationIndex: -1,
+    stageDistance: 0,
+    score: session.game.score,
+    health: session.game.health,
+    goalProgress: session.goals.map((goal) => ({ ...goal })),
+  };
+}
 
+function beginStage(
+  session: Session,
+  stageIndex: number,
+  keepGoals: GoalProgress[] | null,
+  keepScore: boolean,
+): void {
+  const stage = stageAt(stageIndex);
+  session.game.mode = "playing";
+  session.game.stageIndex = stageIndex;
+  session.game.stageDistance = 0;
+  session.game.fuelGal = fillTank();
+  session.game.lowFuelWarned = false;
+  session.game.sputterTimer = 0;
+  session.game.outOfGasPending = false;
+  session.game.sluggerSpawned = false;
+  session.game.stationsVisited = [];
+  session.game.speed = session.game.baseSpeed;
+  session.game.combo = INITIAL_COMBO;
+  session.game.comboTimer = 0;
+  session.game.shakeTime = 0;
+  session.game.spawnTimer = RUN_SPAWN_TIMER;
+  session.game.trafficTimer = RUN_TRAFFIC_TIMER;
+  session.game.stageScore = session.game.score;
+  if (!keepScore) {
+    session.game.score = INITIAL_SCORE;
+    session.game.scoreCarry = 0;
+    session.game.distance = INITIAL_DISTANCE;
+    session.game.bestCombo = INITIAL_COMBO;
+    session.game.health = INITIAL_HEALTH;
+    session.game.ridesTaken = 1;
+  }
+  session.goals = createGoalProgress(stage, keepGoals);
+  resetPlayerForRide(session);
+  saveStageStartCheckpoint(session);
+  hideRideOverlays(session);
   renderHealthBar(session);
   updateHud(session);
+  addPopup(
+    session,
+    VIEW_W / 2,
+    165,
+    `${stage.fromCity.toUpperCase()} → ${stage.toCity.toUpperCase()}`,
+    "#ffd400",
+    16,
+  );
+}
+
+export function startGame(session: Session): void {
+  session.audio.unlock();
+  beginStage(session, INITIAL_STAGE_INDEX, null, false);
+}
+
+export function applyDevJump(session: Session, stageNumber: number, p: number): void {
+  if (!Number.isInteger(stageNumber) || stageNumber < 1 || stageNumber > STAGE_COUNT) {
+    throw new Error(`Invalid stage ${stageNumber}`);
+  }
+  if (!(p >= 0) || !(p <= 1)) {
+    throw new Error(`Invalid progress ${p}`);
+  }
+  session.audio.unlock();
+  const stageIndex = stageNumber - 1;
+  beginStage(session, stageIndex, null, false);
+  const stage = stageAt(stageIndex);
+  session.game.stageDistance = stage.distanceUnits * p;
+  session.game.distance = session.game.stageDistance;
+  for (let index = 0; index < stage.stationFractions.length; index += 1) {
+    if (at(stage.stationFractions, index) <= p) {
+      session.game.stationsVisited.push(index);
+    }
+  }
+  updateHud(session);
+}
+
+export function autoPauseIfPlaying(session: Session): void {
+  if (session.game.mode === "playing") {
+    togglePause(session);
+  }
 }
 
 export function togglePause(session: Session): void {
@@ -204,6 +424,7 @@ export function togglePause(session: Session): void {
     session.game.mode = "paused";
     session.audio.updateEngine(0, false, false);
     session.audio.stopMusic();
+    renderGoalList(session, session.hud.pauseGoals, false);
     session.hud.pauseOverlay.classList.remove("hidden");
     return;
   }
@@ -217,6 +438,7 @@ export function togglePause(session: Session): void {
 function endGame(session: Session): void {
   session.game.mode = "gameover";
   session.audio.updateEngine(0, false, false);
+  session.audio.stopMusic();
   if (session.game.score > session.hiScore) {
     session.hiScore = session.game.score;
     saveHiScore(session.hiScore);
@@ -227,6 +449,127 @@ function endGame(session: Session): void {
   session.hud.goCombo.textContent = formatCombo(session.game.bestCombo);
   updateHud(session);
   session.hud.gameOverOverlay.classList.remove("hidden");
+}
+
+function showStageClear(session: Session): void {
+  const stage = currentStage(session);
+  session.game.mode = "stageClear";
+  session.audio.updateEngine(0, false, false);
+  session.audio.stopMusic();
+  const bonus = stageClearBonus(session.game.ridesTaken);
+  if (bonusGoalDone(session.goals, stage)) {
+    session.game.score += BONUS_GOAL_SCORE;
+  }
+  session.game.score += bonus;
+  session.hud.clearTitle.textContent = "STAGE CLEAR!";
+  session.hud.clearSubtitle.textContent = `WELCOME TO ${stage.toCity.toUpperCase()}.`;
+  renderGoalList(session, session.hud.clearGoals, false);
+  session.hud.clearScore.textContent = formatFinalScore(
+    session.game.score - session.game.stageScore,
+  );
+  session.hud.clearBonus.textContent = formatFinalScore(bonus);
+  session.hud.clearRides.textContent = String(session.game.ridesTaken);
+  session.hud.clearFuel.textContent = formatFuel(session.game.fuelGal);
+  session.hud.clearMiles.textContent = formatMiles(stage.miles);
+  hideRideOverlays(session);
+  session.hud.stageClearOverlay.classList.remove("hidden");
+  updateHud(session);
+}
+
+function showStageFailed(session: Session): void {
+  const stage = currentStage(session);
+  session.game.mode = "stageFailed";
+  session.audio.updateEngine(0, false, false);
+  session.audio.stopMusic();
+  session.hud.failedTitle.textContent = `NOT YET, ${stage.toCity.toUpperCase()}.`;
+  renderGoalList(session, session.hud.failedGoals, false);
+  session.hud.failedRide.textContent = `RIDE ${session.game.ridesTaken + 1}. COMPLETED GOALS ARE KEPT.`;
+  hideRideOverlays(session);
+  session.hud.stageFailedOverlay.classList.remove("hidden");
+  updateHud(session);
+}
+
+function showOutOfGas(session: Session): void {
+  session.game.mode = "outOfGas";
+  session.audio.updateEngine(0, false, false);
+  session.audio.stopMusic();
+  const checkpoint = session.checkpoint;
+  const stage = currentStage(session);
+  let where = `STAGE START, ${stage.fromCity.toUpperCase()}`;
+  if (checkpoint != null && checkpoint.stationIndex >= 0) {
+    where = `GAS STATION, ${stage.toCity.toUpperCase()}, STAGE ${stage.id}`;
+  } else {
+    where = `STAGE START, ${stage.fromCity.toUpperCase()}, STAGE ${stage.id}`;
+  }
+  const nextScore = applyOutOfGasScorePenalty(session.game.score);
+  session.hud.oogLine.textContent = `PUSHED BACK TO: ${where}.`;
+  session.hud.oogScore.textContent = `SCORE -10%: ${nextScore.toLocaleString()}.`;
+  hideRideOverlays(session);
+  session.hud.outOfGasOverlay.classList.remove("hidden");
+  updateHud(session);
+}
+
+function showFinale(session: Session): void {
+  session.game.mode = "finale";
+  session.audio.updateEngine(0, false, false);
+  session.audio.stopMusic();
+  hideRideOverlays(session);
+  session.hud.finaleOverlay.classList.remove("hidden");
+  updateHud(session);
+}
+
+export function advanceFromStageClear(session: Session): void {
+  if (session.game.mode !== "stageClear") return;
+  if (session.game.stageIndex >= STAGE_COUNT - 1) {
+    showFinale(session);
+    return;
+  }
+  beginStage(session, session.game.stageIndex + 1, null, true);
+  session.game.ridesTaken = 1;
+  session.audio.resumeMusic();
+}
+
+export function rerideStage(session: Session): void {
+  if (session.game.mode !== "stageFailed") return;
+  const kept = session.goals.map((goal) => ({ ...goal }));
+  session.game.ridesTaken += 1;
+  beginStage(session, session.game.stageIndex, kept, true);
+  session.game.health = Math.max(session.game.health, 3);
+  renderHealthBar(session);
+  session.audio.resumeMusic();
+}
+
+export function returnFromOutOfGas(session: Session): void {
+  if (session.game.mode !== "outOfGas") return;
+  session.game.score = applyOutOfGasScorePenalty(session.game.score);
+  const checkpoint = session.checkpoint;
+  if (checkpoint == null) {
+    beginStage(session, session.game.stageIndex, session.goals, true);
+    session.audio.resumeMusic();
+    return;
+  }
+  session.game.mode = "playing";
+  session.game.stageIndex = checkpoint.stageIndex;
+  session.game.stageDistance = checkpoint.stageDistance;
+  session.game.health = checkpoint.health;
+  session.game.fuelGal = fillTank();
+  session.game.lowFuelWarned = false;
+  session.game.sputterTimer = 0;
+  session.game.outOfGasPending = false;
+  session.goals = checkpoint.goalProgress.map((goal) => ({ ...goal }));
+  if (checkpoint.stationIndex >= 0) {
+    session.game.stationsVisited = [];
+    for (let index = 0; index <= checkpoint.stationIndex; index += 1) {
+      session.game.stationsVisited.push(index);
+    }
+  } else {
+    session.game.stationsVisited = [];
+  }
+  resetPlayerForRide(session);
+  hideRideOverlays(session);
+  renderHealthBar(session);
+  updateHud(session);
+  session.audio.resumeMusic();
 }
 
 function addPopup(
@@ -303,10 +646,28 @@ function addPoints(
   }
 }
 
+function onGoalComplete(session: Session, goalId: string | null): void {
+  if (goalId == null) return;
+  addPopup(
+    session,
+    session.player.x,
+    session.player.y - session.player.z - 90,
+    "GOAL!",
+    "#00c4b4",
+    16,
+  );
+  session.audio.sfxPickup();
+  updateHud(session);
+}
+
 function bumpCombo(session: Session): void {
   session.game.combo = Math.min(10, session.game.combo + 1);
   session.game.bestCombo = Math.max(session.game.bestCombo, session.game.combo);
   session.game.comboTimer = 4.2;
+  onGoalComplete(
+    session,
+    noteCombo(session.goals, currentStage(session), session.game.combo),
+  );
 }
 
 function damagePlayer(session: Session, reason = "WIPEOUT!"): void {
@@ -356,21 +717,55 @@ function randomLane(): number {
   return lane;
 }
 
-function nextRoadType(): RoadType {
+function waveIntervalScale(progress: number): number {
+  if (progress < 0.15) return 1.25;
+  if (progress >= 0.6 && progress < 0.9) return 0.9;
+  if (progress >= 0.92) return 1.35;
+  return 1;
+}
+
+function nextRoadType(session: Session): RoadType {
+  const stage = currentStage(session);
+  const p = stageProgress(session.game.stageDistance, stage);
+  if (session.game.stageIndex === 0) {
+    if (p < 0.2) return Math.random() < 0.5 ? "ramp" : "pothole";
+    if (p < 0.4) return Math.random() < 0.5 ? "oil" : "pothole";
+    if (p < 0.55) return Math.random() < 0.55 ? "trash" : "oil";
+    if (p < 0.7) return Math.random() < 0.5 ? "rival" : "trash";
+  }
+  if (
+    stage.id === 10 &&
+    !session.game.sluggerSpawned &&
+    p >= 0.85
+  ) {
+    session.game.sluggerSpawned = true;
+    return "slugger";
+  }
   const roll = Math.random();
   if (roll < 0.16) return "ramp";
   if (roll < 0.3) return "pothole";
   if (roll < 0.41) return "oil";
   if (roll < 0.54) return "trash";
   if (roll < 0.69) return "rival";
-  if (roll < 0.82) return "pick";
+  if (roll < 0.7875) return "pick";
+  if (roll < 0.82) return "gas";
   if (roll < 0.92) return "soda";
   return "wrench";
 }
 
+function nearStation(session: Session): boolean {
+  const stage = currentStage(session);
+  const p = stageProgress(session.game.stageDistance, stage);
+  for (const frac of stage.stationFractions) {
+    if (Math.abs(p - frac) < 0.02) return true;
+  }
+  return false;
+}
+
 function spawnAheadEntity(session: Session): void {
+  if (nearStation(session)) return;
   const y = laneCenterY(randomLane());
-  const type = nextRoadType();
+  const type = nextRoadType(session);
   const crowded = session.entities.some(
     (entity) =>
       Math.abs(entity.x - (VIEW_W + 85)) < 110 && Math.abs(entity.y - y) < 34,
@@ -399,6 +794,7 @@ function spawnPassingVehicle(session: Session, warning: Warning): void {
         variant: warning.variant,
         color: warning.color,
         whooshed: false,
+        dodged: false,
         x: -135,
         y: warning.y,
         vx: rand(9, 12.2),
@@ -415,6 +811,7 @@ function spawnPassingVehicle(session: Session, warning: Warning): void {
         variant: warning.variant,
         color: warning.color,
         whooshed: false,
+        dodged: false,
         x: -135,
         y: warning.y,
         vx: rand(7, 9.8),
@@ -429,6 +826,10 @@ function spawnPassingVehicle(session: Session, warning: Warning): void {
 }
 
 function spawnTrafficWarning(session: Session): void {
+  const stage = currentStage(session);
+  const p = stageProgress(session.game.stageDistance, stage);
+  if (session.game.stageIndex === 0 && p < 0.4) return;
+  if (nearStation(session)) return;
   const lane = randomLane();
   if (session.warnings.some((warning) => warning.lane === lane)) return;
   const isMoto = Math.random() < 0.44;
@@ -476,12 +877,54 @@ function updatePopups(session: Session, dt: number): void {
   }
 }
 
+function checkStations(session: Session): void {
+  const stage = currentStage(session);
+  const p = stageProgress(session.game.stageDistance, stage);
+  for (let index = 0; index < stage.stationFractions.length; index += 1) {
+    if (session.game.stationsVisited.includes(index)) continue;
+    const frac = at(stage.stationFractions, index);
+    if (p >= frac) {
+      session.game.stationsVisited.push(index);
+      session.game.fuelGal = fillTank();
+      session.game.lowFuelWarned = false;
+      session.checkpoint = {
+        stageIndex: session.game.stageIndex,
+        stationIndex: index,
+        stageDistance: session.game.stageDistance,
+        score: session.game.score,
+        health: session.game.health,
+        goalProgress: session.goals.map((goal) => ({ ...goal })),
+      };
+      addPopup(
+        session,
+        session.player.x,
+        session.player.y - 80,
+        "FILL 'ER UP!",
+        "#00c4b4",
+        16,
+      );
+      session.audio.sfxPickup();
+    }
+  }
+}
+
+function checkStageEnd(session: Session): void {
+  const stage = currentStage(session);
+  if (session.game.stageDistance < stage.distanceUnits) return;
+  session.game.stageDistance = stage.distanceUnits;
+  if (requiredGoalsMet(session.goals, stage)) {
+    showStageClear(session);
+  } else {
+    showStageFailed(session);
+  }
+}
+
 export function update(session: Session, dt: number): void {
   const { game, player, keys } = session;
   const f = frames(dt);
-  game.time += dt;
 
   if (game.mode === "title") {
+    game.time += dt;
     game.scrollX += 4.5 * f;
     player.wheelSpin += 0.22 * f;
     for (let n = spawnCount(0.3, f); n > 0; n -= 1) {
@@ -493,18 +936,7 @@ export function update(session: Session, dt: number): void {
 
   if (game.mode !== "playing") return;
 
-  const nextZone = Math.floor(game.distance / 1350) % ZONES.length;
-  if (nextZone !== game.zoneIndex) {
-    game.zoneIndex = nextZone;
-    addPopup(
-      session,
-      VIEW_W / 2,
-      165,
-      `ENTERING: ${at(ZONES, nextZone).full}!`,
-      "#ffd400",
-      16,
-    );
-  }
+  game.time += dt;
 
   if (game.combo > 1) {
     game.comboTimer -= dt;
@@ -526,26 +958,63 @@ export function update(session: Session, dt: number): void {
     if (player.trickTimer <= 0) player.trickPose = "none";
   }
 
+  const stage = currentStage(session);
+  const progress = stageProgress(game.stageDistance, stage);
+  const R = routeProgress(game.stageIndex, progress);
   const boostAdd = player.boostTimer > 0 ? 4.2 : 0;
   const targetSpeed = keys.right
     ? game.maxSpeed + boostAdd
     : keys.left
       ? game.minSpeed
-      : game.baseSpeed + Math.min(3.4, game.distance / 2200) + boostAdd;
+      : game.baseSpeed + 3.4 * R + boostAdd;
 
-  if (player.wipeoutTimer > 0) {
+  if (game.outOfGasPending || game.sputterTimer > 0) {
+    game.sputterTimer += dt;
+    game.speed += (SPUTTER_SPEED - game.speed) * 0.12 * f;
+    if (game.sputterTimer >= SPUTTER_DURATION) {
+      showOutOfGas(session);
+      session.spacePressed = false;
+      session.whipPressed = false;
+      session.dirPressedInAir = false;
+      return;
+    }
+  } else if (player.wipeoutTimer > 0) {
     game.speed += (3 - game.speed) * 0.08 * f;
   } else {
     game.speed += (targetSpeed - game.speed) * 0.08 * f;
   }
 
+  const distGain = game.speed * 0.35 * f;
   game.scrollX += game.speed * f;
-  game.distance += game.speed * 0.35 * f;
+  game.distance += distGain;
+  game.stageDistance += distGain;
   game.scoreCarry += Math.floor(game.speed * 0.25 * game.combo) * f;
   const scoreGain = Math.floor(game.scoreCarry);
   game.score += scoreGain;
   game.scoreCarry -= scoreGain;
   player.wheelSpin += game.speed * 0.055 * f;
+
+  if (!game.outOfGasPending) {
+    const drained = fuelDrainGallons(
+      distGain,
+      player.boostTimer > 0,
+      player.wheelie,
+    );
+    game.fuelGal = clampFuel(game.fuelGal - drained);
+    if (game.fuelGal < LOW_FUEL_GAL && !game.lowFuelWarned) {
+      game.lowFuelWarned = true;
+      addPopup(session, player.x, player.y - 70, "LOW FUEL", "#ff2a85", 15);
+      session.audio.sfxHorn();
+    }
+    if (game.fuelGal <= 0) {
+      game.fuelGal = 0;
+      game.outOfGasPending = true;
+      game.sputterTimer = 0.0001;
+      addPopup(session, player.x, player.y - 76, "OUT OF GAS!", "#ff2a85", 16);
+    }
+  }
+
+  checkStations(session);
 
   const speedSpan = game.maxSpeed - game.minSpeed;
   if (speedSpan <= 0) {
@@ -557,7 +1026,7 @@ export function update(session: Session, dt: number): void {
   );
   session.audio.updateEngine(
     speedRatio,
-    player.wipeoutTimer <= 0,
+    player.wipeoutTimer <= 0 && !game.outOfGasPending,
     player.wheelie || player.z > 0,
   );
 
@@ -577,7 +1046,7 @@ export function update(session: Session, dt: number): void {
     player.y = Math.max(ROAD_TOP + 20, Math.min(ROAD_BOTTOM - 16, player.y));
   }
 
-  if (player.wipeoutTimer <= 0) {
+  if (player.wipeoutTimer <= 0 && !game.outOfGasPending) {
     if (player.z === 0) {
       if (keys.space) {
         if (!player.wheelie) {
@@ -602,6 +1071,7 @@ export function update(session: Session, dt: number): void {
       ) {
         const trick = at(TRICKS, player.airTricks % TRICKS.length);
         player.airTricks += 1;
+        player.airHadTrick = true;
         player.trickPose = trick.pose;
         player.trickTimer = 0.45;
         bumpCombo(session);
@@ -634,6 +1104,7 @@ export function update(session: Session, dt: number): void {
       player.vz = 0;
       player.trickPose = "none";
       player.airTricks = 0;
+      player.airHadTrick = false;
       if (impact > 180) {
         shake(session, Math.min(10, impact / 50), 0.18);
         spawnSparks(session, player.x - 36, player.y + 6, 12, "#ffd400");
@@ -650,17 +1121,18 @@ export function update(session: Session, dt: number): void {
     spawnExhaust(session, player.x - 48, player.y - player.z - 8);
   }
 
+  const wave = waveIntervalScale(progress);
   game.spawnTimer -= dt;
   if (game.spawnTimer <= 0) {
     spawnAheadEntity(session);
-    const pace = Math.max(0.48, 1.15 - game.distance / 8000);
+    const pace = Math.max(0.48, stage.pacing.spawnInterval * wave);
     game.spawnTimer = rand(pace * 0.72, pace * 1.28);
   }
 
   game.trafficTimer -= dt;
   if (game.trafficTimer <= 0) {
     spawnTrafficWarning(session);
-    const trafficPace = Math.max(2.1, 4.1 - game.distance / 6000);
+    const trafficPace = Math.max(2.1, stage.pacing.trafficInterval * wave);
     game.trafficTimer = rand(trafficPace * 0.75, trafficPace * 1.25);
   }
 
@@ -713,6 +1185,13 @@ export function update(session: Session, dt: number): void {
         session.particles.push(exhaust);
       }
       if (entity.x > VIEW_W + 170) {
+        if (!entity.hit && !entity.bashed && !entity.dodged) {
+          entity.dodged = true;
+          onGoalComplete(
+            session,
+            noteDodge(session.goals, currentStage(session)),
+          );
+        }
         session.entities.splice(index, 1);
         continue;
       }
@@ -746,6 +1225,7 @@ export function update(session: Session, dt: number): void {
         entity.type === "pass_moto" ? 550 : entity.type === "rival" ? 500 : 250;
       const label = entity.type === "trash" ? "SMASHED!" : "KO BASH!";
       addPoints(session, pts, label, "#ff2a85");
+      onGoalComplete(session, noteBash(session.goals, currentStage(session)));
       spawnSparks(session, entity.x, entity.y - 16, 16, "#ffd400");
       shake(session, 6, 0.14);
       session.audio.sfxWhip();
@@ -760,9 +1240,14 @@ export function update(session: Session, dt: number): void {
           entity.hit = true;
           player.vz = 335 + game.speed * 18;
           player.z = 4;
+          player.airHadTrick = false;
           session.audio.sfxJump();
           spawnSparks(session, player.x - 30, player.y, 10, "#ffd400");
           addPopup(session, player.x, player.y - 62, "BIG AIR!", "#0088ff", 15);
+          onGoalComplete(
+            session,
+            noteBigAir(session.goals, currentStage(session)),
+          );
         }
       } else if (entity.type === "pick") {
         entity.hit = true;
@@ -770,6 +1255,32 @@ export function update(session: Session, dt: number): void {
         bumpCombo(session);
         addPoints(session, 250, "GUITAR PICK!", "#ffd400");
         session.audio.sfxPickup();
+        onGoalComplete(
+          session,
+          notePickup(session.goals, currentStage(session)),
+        );
+      } else if (entity.type === "gas") {
+        entity.hit = true;
+        session.entities.splice(index, 1);
+        game.fuelGal = addGasCan(game.fuelGal);
+        if (game.fuelGal >= LOW_FUEL_GAL) game.lowFuelWarned = false;
+        bumpCombo(session);
+        addPoints(session, 200, "GAS CAN!", "#00c4b4");
+        session.audio.sfxPickup();
+        onGoalComplete(
+          session,
+          noteGasCan(session.goals, currentStage(session)),
+        );
+      } else if (entity.type === "slugger") {
+        entity.hit = true;
+        session.entities.splice(index, 1);
+        bumpCombo(session);
+        addPoints(session, 800, "SLUGGER!", "#c47a2c");
+        session.audio.sfxPickup();
+        onGoalComplete(
+          session,
+          noteSlugger(session.goals, currentStage(session)),
+        );
       } else if (entity.type === "soda") {
         entity.hit = true;
         session.entities.splice(index, 1);
@@ -777,6 +1288,10 @@ export function update(session: Session, dt: number): void {
         bumpCombo(session);
         addPoints(session, 300, "SODA BOOST!", "#00c4b4");
         session.audio.sfxPickup();
+        onGoalComplete(
+          session,
+          notePickup(session.goals, currentStage(session)),
+        );
       } else if (entity.type === "wrench") {
         entity.hit = true;
         session.entities.splice(index, 1);
@@ -786,6 +1301,10 @@ export function update(session: Session, dt: number): void {
         }
         addPoints(session, 200, "+1 HEALTH!", "#00c4b4");
         session.audio.sfxPickup();
+        onGoalComplete(
+          session,
+          notePickup(session.goals, currentStage(session)),
+        );
       } else if (entity.type === "pothole") {
         if (player.z < 12 && !player.wheelie) {
           entity.hit = true;
@@ -794,6 +1313,10 @@ export function update(session: Session, dt: number): void {
           entity.hit = true;
           bumpCombo(session);
           addPoints(session, 120, "WHEELIE HOP!", "#ffd400");
+          onGoalComplete(
+            session,
+            noteWheelieHop(session.goals, currentStage(session)),
+          );
         }
       } else if (entity.type === "oil") {
         if (player.z < 12 && !player.wheelie && player.boostTimer <= 0) {
@@ -805,6 +1328,10 @@ export function update(session: Session, dt: number): void {
           entity.hit = true;
           bumpCombo(session);
           addPoints(session, 120, "CLEAN HOP!", "#ffd400");
+          onGoalComplete(
+            session,
+            noteWheelieHop(session.goals, currentStage(session)),
+          );
         }
       } else if (
         entity.type === "trash" ||
@@ -819,6 +1346,10 @@ export function update(session: Session, dt: number): void {
             entity.vy = rand(-5, 5);
             entity.vz = 260;
             addPoints(session, 300, "BOOST SMASH!", "#00c4b4");
+            onGoalComplete(
+              session,
+              noteBash(session.goals, currentStage(session)),
+            );
             spawnSparks(session, entity.x, entity.y - 16, 14, "#ffd400");
           } else {
             entity.hit = true;
@@ -835,6 +1366,15 @@ export function update(session: Session, dt: number): void {
     }
   }
 
+  if (player.airHadTrick && player.z > 20) {
+    onGoalComplete(
+      session,
+      noteBigAirTrick(session.goals, currentStage(session)),
+    );
+    player.airHadTrick = false;
+  }
+
+  checkStageEnd(session);
   updateParticles(session, dt);
   updatePopups(session, dt);
   updateHud(session);
