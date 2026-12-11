@@ -303,9 +303,21 @@ for (const viewport of VIEWPORTS) {
   }
 }
 
-chrome.kill("SIGKILL");
+await new Promise((resolve) => {
+  if (chrome.exitCode != null || chrome.signalCode != null) {
+    resolve();
+    return;
+  }
+  chrome.once("exit", () => resolve());
+  chrome.kill("SIGKILL");
+});
 server.close();
-fs.rmSync(userDataDir, { recursive: true, force: true });
+await fs.promises.rm(userDataDir, {
+  recursive: true,
+  force: true,
+  maxRetries: 10,
+  retryDelay: 100,
+});
 
 let failed = false;
 for (const row of measurements) {
