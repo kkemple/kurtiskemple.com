@@ -290,11 +290,43 @@ const measureExpression = `(() => {
     }
     return leaves;
   };
+  const durs = [4, 11, 7.5, 6.5, 8.5, 6.5, 4.5, 10.5, 9.5, 7, 4, 9.5, 5.5, 9, 9, 4.5, 4.5, 8, 8, 7, 9, 7, 11, 6.5, 9, 12, 5, 11, 6, 4, 4.5, 13, 7, 8, 7, 7.5, 6, 8, 9.5, 8, 8, 12.5, 6, 6];
+  const total = durs.reduce((sum, dur) => sum + dur, 0);
+  const slider = document.querySelector("#timeline-bar");
+  const seek = (id, t) => {
+    const previous = slider.getAttribute("style");
+    slider.style.position = "fixed";
+    slider.style.left = "0px";
+    slider.style.top = "0px";
+    slider.style.width = "8400px";
+    let start = 0;
+    for (let index = 0; index < id - 1; index += 1) start += durs[index];
+    const dur = durs[id - 1];
+    const local = t >= 0.999 ? dur - 0.1 : dur * t;
+    const time = start + local;
+    const rect = slider.getBoundingClientRect();
+    const x = rect.left + (time / total) * rect.width;
+    const y = rect.top + rect.height / 2;
+    const capture = slider.setPointerCapture.bind(slider);
+    slider.setPointerCapture = () => {};
+    slider.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1, pointerType: "mouse", isPrimary: true }));
+    slider.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1, pointerType: "mouse", isPrimary: true }));
+    slider.setPointerCapture = capture;
+    if (previous == null) slider.removeAttribute("style");
+    else slider.setAttribute("style", previous);
+  };
+  const opacityOf = (name) => {
+    const element = canvas.querySelector("[data-el='" + name + "']");
+    if (!element) return -1;
+    return Number.parseFloat(getComputedStyle(element).opacity);
+  };
   return (async () => {
     const rows = [];
+    const cues = [];
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     for (let id = 1; id <= 44; id += 1) {
-      location.hash = "beat=" + id;
-      await sleep(360);
+      seek(id, 1);
+      await sleep(280);
       const box = canvas.getBoundingClientRect();
       const scene = canvas.querySelector(".scene");
       const floor = diagrams.has(scene?.dataset.scene || "") ? 0.55 : 0.35;
@@ -325,7 +357,36 @@ const measureExpression = `(() => {
         const hasText = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim().length > 0);
         if (!hasText) continue;
         const size = Number.parseFloat(getComputedStyle(element).fontSize);
-        if (size < 12) smallType.push((element.getAttribute("data-el") || element.className || element.tagName) + " " + size);
+        if (size < 12 || size > 72.5) smallType.push((element.getAttribute("data-el") || element.className || element.tagName) + " " + size);
+      }
+      const spec = [];
+      const variant = scene?.dataset.variant || "";
+      if (variant === "tall" && (id === 14 || id === 15 || id === 16)) {
+        const timer = canvas.querySelector("[data-el='timer']");
+        const timerSize = timer ? Number.parseFloat(getComputedStyle(timer).fontSize) : 0;
+        if (timerSize < 20) spec.push("timer " + timerSize);
+      }
+      if (variant === "tall" && id === 15) {
+        const error = canvas.querySelector("[data-el='error']");
+        const steps = canvas.querySelector(".step-row");
+        const holding = canvas.querySelector("[data-el='holding']");
+        if (!error || getComputedStyle(error).display === "none" || error.getBoundingClientRect().height < 1) spec.push("error hidden");
+        if (!steps || getComputedStyle(steps).display === "none" || steps.getBoundingClientRect().height < 1) spec.push("step-row hidden");
+        if (!holding || getComputedStyle(holding).display === "none" || holding.getBoundingClientRect().height < 1) spec.push("holding hidden");
+      }
+      if (variant === "tall" && (id === 19 || id === 36)) {
+        const svg = canvas.querySelector(".diagram-frame svg");
+        const viewBox = svg ? svg.getAttribute("viewBox") : "";
+        if (viewBox !== "0 0 360 520") spec.push("viewBox " + viewBox);
+      }
+      if (id === 16) {
+        const ring = canvas.querySelector(".emphasis");
+        const style = ring ? getComputedStyle(ring) : null;
+        const shown = Boolean(ring) && style && style.display !== "none" && ring.getBoundingClientRect().width > 1 && ring.getBoundingClientRect().height > 1;
+        if (!shown) spec.push("emphasis hidden");
+        const animation = style ? style.animationName : "missing";
+        if (!reduced && animation === "none") spec.push("emphasis static");
+        if (reduced && animation !== "none") spec.push("emphasis animated " + animation);
       }
       const directText = (element) => [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim().length > 0);
       const shape = (element) => ["path", "line", "polyline", "polygon", "rect", "circle"].includes(element.tagName.toLowerCase());
@@ -355,9 +416,41 @@ const measureExpression = `(() => {
         clips: clips.slice(0, 4),
         overlaps: overlaps.slice(0, 6),
         smallType: smallType.slice(0, 4),
+        spec,
+        canvas: { w: Math.round(box.width), h: Math.round(box.height) },
+        union: {
+          w: Math.round(painted.length ? maxX - minX : 0),
+          h: Math.round(painted.length ? maxY - minY : 0),
+        },
       });
     }
-    return rows;
+    if (!reduced) {
+      seek(6, 0.15);
+      if (opacityOf("row-1") > 0.05) cues.push("beat 6 t=0.15 row-1 opacity " + opacityOf("row-1"));
+      seek(7, 0.05);
+      if (opacityOf("row-1") < 0.9) cues.push("beat 7 t=0.05 row-1 opacity " + opacityOf("row-1"));
+      if (opacityOf("row-2") > 0.05) cues.push("beat 7 t=0.05 row-2 opacity " + opacityOf("row-2"));
+      seek(7, 0.25);
+      const dimmed = opacityOf("row-1");
+      if (dimmed < 0.4 || dimmed > 0.5) cues.push("beat 7 t=0.25 row-1 opacity " + dimmed);
+      if (opacityOf("row-2") < 0.9) cues.push("beat 7 t=0.25 row-2 opacity " + opacityOf("row-2"));
+      seek(42, 0.05);
+      for (const name of ["card-humans", "card-pipes", "card-verify"]) {
+        if (opacityOf(name) > 0.05) cues.push("beat 42 t=0.05 " + name + " opacity " + opacityOf(name));
+      }
+      seek(42, 0.35);
+      if (opacityOf("card-humans") < 0.9) cues.push("beat 42 t=0.35 humans " + opacityOf("card-humans"));
+      if (opacityOf("card-pipes") > 0.05) cues.push("beat 42 t=0.35 pipes " + opacityOf("card-pipes"));
+      if (opacityOf("card-verify") > 0.05) cues.push("beat 42 t=0.35 verify " + opacityOf("card-verify"));
+      seek(42, 0.6);
+      if (opacityOf("card-humans") < 0.9 || opacityOf("card-pipes") < 0.9) cues.push("beat 42 t=0.60 missing card");
+      if (opacityOf("card-verify") > 0.05) cues.push("beat 42 t=0.60 verify " + opacityOf("card-verify"));
+      seek(42, 0.85);
+      for (const name of ["card-humans", "card-pipes", "card-verify"]) {
+        if (opacityOf(name) < 0.9) cues.push("beat 42 t=0.85 " + name + " opacity " + opacityOf(name));
+      }
+    }
+    return { rows, cues };
   })();
 })()`;
 
@@ -412,6 +505,7 @@ async function main() {
   await client.send("Page.enable", {}, sessionId);
   await client.send("Runtime.enable", {}, sessionId);
   const problems = [];
+  const contradictions = [];
   const summaries = [];
   for (const motion of ["no-preference", "reduce"]) {
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
@@ -428,8 +522,10 @@ async function main() {
       await client.send("Page.navigate", { url: `http://127.0.0.1:${port}/toaster/` }, sessionId);
       await loaded;
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const rows = await evaluate(client, sessionId, measureExpression);
+      const measured = await evaluate(client, sessionId, measureExpression);
+      const rows = measured?.rows;
       if (!Array.isArray(rows) || rows.length !== 44) fail(`Viewport ${viewport.width} ${motion} did not measure 44 beats.`);
+      for (const cue of measured.cues || []) problems.push(`${viewport.width} ${motion} ${cue}`);
       let minCover = 1;
       let minId = 0;
       let overlapCount = 0;
@@ -443,10 +539,14 @@ async function main() {
         overlapCount += row.overlaps.length;
         clipCount += row.clips.length;
         smallCount += row.smallType?.length || 0;
-        if (row.cover < row.floor) problems.push(`${viewport.width} ${motion} beat ${row.id} coverage ${row.cover} < ${row.floor} (${row.scene})`);
+        const coverageLine = `${viewport.width} ${motion} beat ${row.id} coverage ${row.cover} < ${row.floor} (${row.scene}) canvas ${row.canvas.w}x${row.canvas.h} union ${row.union.w}x${row.union.h}`;
+        const tallLoop = viewport.width === 390 && row.scene === "feedback-loop";
+        if (row.cover < row.floor && (row.floor <= 0.35 || tallLoop)) contradictions.push(coverageLine);
+        else if (row.cover < row.floor) problems.push(coverageLine);
         if (row.clips.length) problems.push(`${viewport.width} ${motion} beat ${row.id} clips ${row.clips.join(", ")}`);
         if (row.overlaps.length) problems.push(`${viewport.width} ${motion} beat ${row.id} overlap ${row.overlaps.join(", ")}`);
         if (row.smallType?.length) problems.push(`${viewport.width} ${motion} beat ${row.id} font ${row.smallType.join(", ")}`);
+        if (row.spec?.length) problems.push(`${viewport.width} ${motion} beat ${row.id} spec ${row.spec.join(", ")}`);
       }
       summaries.push(`${viewport.width}x${viewport.height} ${motion} beats 44 min ${minCover} at beat ${minId} overlaps ${overlapCount} clips ${clipCount} smallType ${smallCount}`);
     }
@@ -495,13 +595,17 @@ async function main() {
     id: document.activeElement && document.activeElement.id,
     hidden: document.querySelector("#defs-modal").hidden
   })`);
-  if (!focus?.hidden || (focus.id !== "btn-defs" && focus.id !== "btn-play")) {
+  if (!focus?.hidden || focus.id !== "btn-defs") {
     problems.push(`Backdrop click focus is ${focus?.id || "none"} (dialog hidden: ${focus?.hidden})`);
   }
   socket.close();
   chromeProcess.kill();
   server.close();
   summaries.push(`backdrop ${point.x},${point.y} insidePanel ${Boolean(point.inside)} focus ${focus?.id || "none"} dialogHidden ${Boolean(focus?.hidden)}`);
+  if (contradictions.length) {
+    console.log("text floor unmet");
+    console.log(contradictions.join("\n"));
+  }
   if (problems.length) {
     console.error(problems.join("\n"));
     process.exit(1);

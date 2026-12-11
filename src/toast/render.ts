@@ -250,11 +250,11 @@ function renderDelivery(): string {
 
 function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]): string {
   const wide = layout === "wide";
-  const view = wide ? "0 0 1080 500" : "0 0 360 380";
-  const forward = wide ? "M 230 60 H 450 M 630 60 H 850" : "M 140 53 H 220";
-  const retA = wide ? "M 950 105 V 440 H 630" : "M 65 90 V 300";
-  const retB = wide ? "M 450 440 H 130 V 105" : "M 295 300 V 90";
-  const retC = wide ? "M 540 370 V 115" : "M 140 327 H 220";
+  const view = wide ? "0 0 1080 500" : "0 0 360 520";
+  const forward = wide ? "M 230 60 H 450 M 630 60 H 850" : "M 130 88 V 172 M 130 228 V 312";
+  const retA = wide ? "M 950 105 V 440 H 630" : "M 130 368 V 450 H 195";
+  const retB = wide ? "M 450 440 H 130 V 105" : "M 345 450 H 345 V 60 H 205";
+  const retC = wide ? "M 540 370 V 115" : "M 270 422 V 200 H 205";
   const nodes = wide
     ? [
         ["node-spec", "SPECIFICATIONS", "12%", "12%"],
@@ -263,10 +263,10 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
         ["node-ver", "VERIFICATION", "50%", "88%"],
       ]
     : [
-        ["node-spec", "SPECIFICATIONS", "18%", "14%"],
-        ["node-pipe", "PIPELINE", "82%", "14%"],
-        ["node-prod", "PRODUCTION", "18%", "86%"],
-        ["node-ver", "VERIFICATION", "82%", "86%"],
+        ["node-spec", "SPECIFICATIONS", "36.1%", "11.5%"],
+        ["node-pipe", "PIPELINE", "36.1%", "38.5%"],
+        ["node-prod", "PRODUCTION", "36.1%", "65.4%"],
+        ["node-ver", "VERIFICATION", "75%", "86.5%"],
       ];
   const markers = kind === "regulates"
     ? `<div data-rm-only class="rm-row"><span class="t-label">1 FAILURE</span><span class="t-label">2 EVIDENCE TO SPEC AND PIPELINE</span><span class="t-label">3 RETRY OK</span></div>`
@@ -289,11 +289,11 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
         <circle data-el="pulse-c" r="6" fill="#ff8fa0" cx="0" cy="0" hidden/>
       </svg>
       ${nodes.map(([id, label, x, y]) => `<div data-el="${id}" class="html-node t-label" style="left:${x};top:${y}">${id === "node-prod" ? `<span data-el="prod-label">PRODUCTION</span>` : label}</div>`).join("")}
-      <div data-el="badge-tighten" class="float-chip t-label" style="left:50%;top:${wide ? "40%" : "42%"}" hidden>TIGHTEN SPEC</div>
-      <div data-el="badge-harden" class="float-chip t-label" style="left:50%;top:${wide ? "58%" : "58%"}" hidden>HARDEN OUTPUT</div>
-      <div data-el="chip-trigger" class="float-chip t-label" style="left:50%;top:50%" hidden>TRIGGER CORRECTIONS</div>
-      <div data-el="chip-tighten" class="float-chip t-label" style="left:50%;top:${wide ? "34%" : "28%"}" hidden>TIGHTEN SPECIFICATIONS</div>
-      <div data-el="chip-harden" class="float-chip t-label" style="left:50%;top:${wide ? "66%" : "72%"}" hidden>HARDEN FUTURE OUTPUT</div>
+      <div data-el="badge-tighten" class="float-chip t-label" style="left:${wide ? "50%" : "84%"};top:${wide ? "40%" : "26%"}" hidden>TIGHTEN SPEC</div>
+      <div data-el="badge-harden" class="float-chip t-label" style="left:${wide ? "50%" : "84%"};top:${wide ? "58%" : "52%"}" hidden>HARDEN OUTPUT</div>
+      <div data-el="chip-trigger" class="float-chip t-label" style="left:${wide ? "50%" : "84%"};top:50%" hidden>TRIGGER CORRECTIONS</div>
+      <div data-el="chip-tighten" class="float-chip t-label" style="left:${wide ? "50%" : "84%"};top:${wide ? "34%" : "26%"}" hidden>TIGHTEN SPECIFICATIONS</div>
+      <div data-el="chip-harden" class="float-chip t-label" style="left:${wide ? "50%" : "84%"};top:${wide ? "66%" : "72%"}" hidden>HARDEN FUTURE OUTPUT</div>
       </div>
     </div>
     ${markers}
