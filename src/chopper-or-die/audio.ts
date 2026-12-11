@@ -237,6 +237,10 @@ export class SoundEngine {
     this.startMusicLoop();
   }
 
+  isMusicRunning(): boolean {
+    return this.musicInterval != null;
+  }
+
   private startMusicLoop(): void {
     if (this.musicInterval != null) return;
     this.musicInterval = setInterval(() => {

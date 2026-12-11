@@ -131,6 +131,169 @@ body {
   box-shadow: none;
 }
 
+.hud-row-two {
+  display: flex;
+  gap: 10px;
+  padding: 0 10px 8px;
+  align-items: stretch;
+}
+
+.fuel-gauge {
+  flex: 0 0 140px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fuel-gauge.low .fuel-val,
+.fuel-gauge.low .fuel-seg:not(.empty) {
+  color: var(--red);
+  background: var(--red);
+}
+
+.fuel-gauge.low .fuel-val {
+  background: transparent;
+}
+
+.fuel-gauge.blink {
+  outline: 2px solid var(--red);
+}
+
+.fuel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.station-ahead {
+  font-size: 9px;
+  font-weight: 900;
+  background: var(--teal);
+  color: #ffffff;
+  border: 1px solid var(--ink);
+  padding: 1px 4px;
+}
+
+.fuel-segments {
+  display: flex;
+  gap: 3px;
+}
+
+.fuel-seg {
+  flex: 1;
+  height: 12px;
+  background: var(--teal);
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+}
+
+.fuel-seg.empty {
+  background: rgba(18, 18, 18, 0.15);
+}
+
+.fuel-val {
+  font-size: 12px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-list {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  min-width: 0;
+}
+
+.goal-row {
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.goal-row.done {
+  color: var(--teal);
+}
+
+.goal-row.bonus {
+  opacity: 0.7;
+}
+
+.pause-goals {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.progress-strip {
+  padding: 0 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-track {
+  position: relative;
+  height: 10px;
+  background: rgba(18, 18, 18, 0.15);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  overflow: visible;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--blue);
+  width: 0%;
+}
+
+.progress-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.progress-tick {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 14px;
+  background: var(--ink);
+  transform: translateX(-50%);
+}
+
+.progress-tick.station {
+  background: var(--teal);
+  width: 4px;
+}
+
+.progress-tick.city {
+  background: var(--pink);
+  width: 5px;
+}
+
+.progress-label {
+  font-size: 10px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.clear-stats {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .screen-frame {
   position: relative;
   width: 100%;
@@ -184,6 +347,16 @@ canvas {
   flex-direction: column;
   align-items: center;
   text-align: center;
+  min-height: 0;
+}
+
+.poster-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-height: 0;
 }
 
 .title-logo {
@@ -239,7 +412,8 @@ canvas {
   font-weight: 900;
 }
 
-.btn-primary {
+.btn-primary,
+.btn-secondary {
   font-family: inherit;
   font-size: clamp(14px, 2.2vw, 19px);
   font-weight: 900;
@@ -253,15 +427,37 @@ canvas {
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
+.btn-secondary {
+  background: var(--blue);
+  font-size: clamp(12px, 1.8vw, 16px);
+  padding: 9px 22px;
+}
+
 .btn-primary:hover {
   background: #ff4796;
   transform: translate(-1px, -1px);
   box-shadow: 6px 6px 0 var(--ink);
 }
 
-.btn-primary:active {
+.btn-secondary:hover {
+  background: #1a9cff;
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.btn-primary:active,
+.btn-secondary:active {
   transform: translate(4px, 4px);
   box-shadow: 1px 1px 0 var(--ink);
+}
+
+.poster-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  flex: 0 0 auto;
 }
 
 .stats-row {
@@ -420,6 +616,17 @@ canvas {
   .hud-val {
     font-size: 13px;
   }
+  .hud-row-two {
+    padding: 0 6px 6px;
+    gap: 6px;
+  }
+  .fuel-gauge {
+    flex: 0 0 110px;
+    padding: 4px 6px;
+  }
+  .goal-row {
+    font-size: 11px;
+  }
   .controls-panel {
     grid-template-columns: 1fr;
   }
@@ -432,5 +639,120 @@ canvas {
     width: 82px;
     height: 48px;
     font-size: 10px;
+  }
+}
+
+@media (max-width: 720px), (max-height: 520px) {
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    padding: 10px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .overlay .poster {
+    width: 100%;
+    max-width: none;
+    max-height: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .overlay .poster > .checker {
+    display: none;
+  }
+  .overlay .poster-inner {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-height: 100%;
+    padding: 10px 10px 12px;
+    overflow: hidden;
+    gap: 8px;
+  }
+  .overlay .poster-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    gap: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .overlay .poster-actions {
+    gap: 6px;
+  }
+  .overlay .title-logo.compact {
+    font-size: 16px;
+    margin: 0;
+    text-shadow: 2px 2px 0 var(--pink), 3px 3px 0 var(--ink);
+    -webkit-text-stroke: 1px var(--ink);
+  }
+  .overlay .subtitle-tag {
+    font-size: 9px;
+    padding: 2px 6px;
+    margin-bottom: 4px;
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+  .overlay .goal-list {
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 4px 6px;
+    gap: 2px;
+    max-height: none;
+    overflow: visible;
+  }
+  .overlay .goal-list:empty {
+    display: none;
+    flex: 0 0 0;
+    padding: 0;
+    border: none;
+    min-height: 0;
+    margin: 0;
+  }
+  .overlay .goal-row {
+    font-size: 10px;
+    line-height: 1.25;
+  }
+  .overlay .stats-row,
+  .overlay .clear-stats {
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 4px;
+    margin: 2px 0 4px;
+    gap: 4px;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .overlay .clear-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .overlay .stat-lbl {
+    font-size: 9px;
+  }
+  .overlay .stat-num {
+    font-size: 13px;
+  }
+  .overlay .hi-badge {
+    font-size: 9px;
+    padding: 2px 6px;
+    margin-bottom: 2px;
+  }
+  .overlay .btn-primary,
+  .overlay .btn-secondary {
+    position: relative;
+    z-index: 2;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+    margin-top: 0;
+    flex: 0 0 auto;
+    align-self: stretch;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .overlay .controls-panel {
+    display: none;
   }
 }

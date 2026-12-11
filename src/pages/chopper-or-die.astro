@@ -4,27 +4,31 @@ import {
   formatCombo,
   formatDistance,
   formatFinalScore,
+  formatFuel,
   formatScore,
   formatSpeed,
   healthPipClass,
   INITIAL_COMBO,
   INITIAL_DISTANCE,
+  INITIAL_FUEL,
   INITIAL_HEALTH,
   INITIAL_HI_SCORE,
   INITIAL_SCORE,
   INITIAL_SPEED,
-  INITIAL_ZONE_NAME,
+  INITIAL_STAGE_LABEL,
+  INITIAL_STAGE_MILES,
   MAX_HEALTH,
   VIEW_H,
   VIEW_W,
 } from "../chopper-or-die/constants";
+import { TANK_GALLONS } from "../chopper-or-die/route";
 import { role, summary } from "../data/bio";
 import { requireSite } from "../site";
 import "../styles/chopper-or-die.css";
 
 const pageTitle = "Chopper or Die";
 const description =
-  "An 80s skate-punk arcade game. Pull wheelies, whip chains, and tear through the boardwalk, Warped Tour grounds, and desert highway.";
+  "An 80s skate-punk arcade ride from San Francisco to Virginia Beach. Pull wheelies, whip chains, hit every stage goal, and don't run out of gas.";
 const siteUrl = requireSite(Astro.site);
 const canonicalUrl = new URL(Astro.url.pathname, siteUrl).href;
 const jsonLd = {
@@ -77,8 +81,8 @@ const jsonLd = {
             <span class="hud-val pink" id="hudCombo">{formatCombo(INITIAL_COMBO)}</span>
           </div>
           <div class="hud-cell">
-            <span class="hud-label">ZONE</span>
-            <span class="hud-val" id="hudZone">{INITIAL_ZONE_NAME}</span>
+            <span class="hud-label">STAGE</span>
+            <span class="hud-val" id="hudZone">{INITIAL_STAGE_LABEL}</span>
           </div>
           <div class="hud-cell">
             <span class="hud-label">HEALTH</span>
@@ -91,17 +95,41 @@ const jsonLd = {
             </div>
           </div>
         </div>
+        <div class="hud-row-two">
+          <div class="fuel-gauge" id="fuelGauge">
+            <div class="fuel-head">
+              <span class="hud-label">FUEL</span>
+              <span class="station-ahead hidden" id="stationAhead" aria-hidden="true">PUMP</span>
+            </div>
+            <div class="fuel-segments" id="fuelSegments">
+              {
+                Array.from({ length: TANK_GALLONS }, () => (
+                  <span class="fuel-seg" />
+                ))
+              }
+            </div>
+            <span class="fuel-val" id="fuelValue">{formatFuel(INITIAL_FUEL)}</span>
+          </div>
+          <ul class="goal-list" id="goalList" aria-live="polite"></ul>
+        </div>
+        <div class="progress-strip">
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            <div class="progress-ticks" id="progressTicks"></div>
+          </div>
+          <span class="progress-label" id="progressLabel">{`0 / ${INITIAL_STAGE_MILES} MI`}</span>
+        </div>
       </div>
 
       <div class="screen-frame">
-        <canvas id="gameCanvas" width={VIEW_W} height={VIEW_H}></canvas>
+        <canvas id="gameCanvas" width={VIEW_W} height={VIEW_H} aria-label="Chopper or Die game"></canvas>
 
         <div class="overlay" id="titleOverlay">
           <div class="poster">
             <div class="checker"></div>
             <div class="poster-inner">
               <h1 class="title-logo">CHOPPER OR DIE</h1>
-              <div class="subtitle-tag">WARPED SKATE-PUNK EDITION • 1987</div>
+              <div class="subtitle-tag">PACIFIC TO ATLANTIC • 12 STAGES</div>
               <div class="controls-panel">
                 <div><span class="kbd">↑↓ / W S</span> Switch 4 Lanes</div>
                 <div><span class="kbd">←→ / A D</span> Speed & Position</div>
@@ -122,7 +150,97 @@ const jsonLd = {
             <div class="poster-inner">
               <h2 class="title-logo compact">PAUSED</h2>
               <div class="subtitle-tag">PRESS P OR CLICK BELOW TO RESUME</div>
+              <ul class="goal-list pause-goals" id="pauseGoals"></ul>
               <button type="button" class="btn-primary" id="resumeBtn">RESUME RIDE</button>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="stageClearOverlay">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <div class="poster-body">
+                <h2 class="title-logo compact" id="clearTitle">STAGE CLEAR!</h2>
+                <div class="subtitle-tag" id="clearSubtitle">WELCOME TO RENO.</div>
+                <ul class="goal-list" id="clearGoals"></ul>
+                <div class="stats-row clear-stats">
+                  <div class="stat-item">
+                    <span class="stat-lbl">STAGE SCORE</span>
+                    <span class="stat-num" id="clearScore">{formatFinalScore(INITIAL_SCORE)}</span>
+                  </div>
+                  <div class="stat-item">
+                    <span class="stat-lbl">CLEAR BONUS</span>
+                    <span class="stat-num" id="clearBonus">{formatFinalScore(INITIAL_SCORE)}</span>
+                  </div>
+                  <div class="stat-item">
+                    <span class="stat-lbl">RIDES</span>
+                    <span class="stat-num" id="clearRides">1</span>
+                  </div>
+                  <div class="stat-item">
+                    <span class="stat-lbl">FUEL LEFT</span>
+                    <span class="stat-num" id="clearFuel">{formatFuel(INITIAL_FUEL)}</span>
+                  </div>
+                  <div class="stat-item">
+                    <span class="stat-lbl">MILES</span>
+                    <span class="stat-num" id="clearMiles">{String(INITIAL_STAGE_MILES)}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="poster-actions">
+                <button type="button" class="btn-primary" id="nextStageBtn">NEXT STAGE</button>
+                <button type="button" class="btn-secondary" id="clearTitleBtn">TITLE</button>
+              </div>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="stageFailedOverlay">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <div class="poster-body">
+                <h2 class="title-logo compact" id="failedTitle">NOT YET, RENO.</h2>
+                <div class="subtitle-tag">GOALS MISSING. RE-RIDE THE LEG.</div>
+                <ul class="goal-list" id="failedGoals"></ul>
+                <div class="subtitle-tag" id="failedRide">RIDE 2. COMPLETED GOALS ARE KEPT.</div>
+              </div>
+              <div class="poster-actions">
+                <button type="button" class="btn-primary" id="rerideBtn">RE-RIDE LEG</button>
+                <button type="button" class="btn-secondary" id="failedTitleBtn">TITLE</button>
+              </div>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="outOfGasOverlay">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <div class="poster-body">
+                <h2 class="title-logo compact">OUT OF GAS.</h2>
+                <div class="subtitle-tag" id="oogLine">PUSHED BACK TO: STAGE START.</div>
+                <div class="subtitle-tag" id="oogScore">SCORE -10%: 0.</div>
+              </div>
+              <div class="poster-actions">
+                <button type="button" class="btn-primary" id="oogBtn">BACK TO CHECKPOINT</button>
+                <button type="button" class="btn-secondary" id="oogTitleBtn">TITLE</button>
+              </div>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="finaleOverlay">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact">VIRGINIA BEACH</h2>
+              <div class="subtitle-tag">END OF THE ROAD.</div>
+              <button type="button" class="btn-primary" id="finaleBtn">RIDE AGAIN!</button>
             </div>
             <div class="checker"></div>
           </div>
@@ -160,7 +278,7 @@ const jsonLd = {
           <button type="button" class="btn-mini on" id="muteBtn">AUDIO: ON</button>
           <button type="button" class="btn-mini" id="pauseBtn">PAUSE (P)</button>
         </div>
-        <div class="tip">WHEELIE OVER POTHOLES & OIL • LAUNCH RAMPS FOR TRICKS • WATCH LEFT EDGE FOR PASSING TRAFFIC!</div>
+        <div class="tip">CLEAR STAGE GOALS • WATCH YOUR FUEL • WHEELIE OVER POTHOLES & OIL • LAUNCH RAMPS FOR TRICKS</div>
       </div>
 
       <div class="touch-row">
