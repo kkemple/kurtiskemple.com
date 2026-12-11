@@ -256,9 +256,9 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
   const wide = layout === "wide";
   const view = wide ? "0 0 1128 558" : "0 0 370 380";
   const forward = wide ? "M 260 80 H 484 M 644 80 H 868" : "M 100 72 V 118 M 100 182 V 228";
-  const retA = wide ? "M 948 112 V 470 H 644" : "M 180 260 H 275 V 308";
-  const retB = wide ? "M 484 470 H 180 V 112" : "M 275 308 V 40 H 180";
-  const retC = wide ? "M 564 400 V 112" : "M 180 340 H 100 V 292";
+  const retA = wide ? "M 948 112 V 470 H 600" : "M 190 260 H 275 V 325";
+  const retB = wide ? "M 480 470 H 180 V 96" : "M 275 330 V 40 H 155";
+  const retC = wide ? "M 564 430 V 96" : "M 250 348 V 374 H 8 V 150 H 50";
   const nodes = wide
     ? [
         ["node-spec", "SPECIFICATIONS", "15.96%", "14.34%"],
@@ -273,8 +273,8 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
         ["node-ver", "VERIFICATION", "74.32%", "89.47%"],
       ];
   const beside = wide
-    ? { tighten: ["15.96%", "34%"], trigger: ["50%", "34%"], harden: ["84.04%", "34%"] }
-    : { tighten: ["74%", "10.53%"], trigger: ["74%", "39.47%"], harden: ["74%", "68.42%"] };
+    ? { tighten: ["15.96%", "27%"], trigger: ["84.04%", "27%"], harden: ["50%", "27%"] }
+    : { tighten: ["74%", "10.53%"], trigger: ["27.03%", "calc(68.42% + 64px)"], harden: ["74%", "39.47%"] };
   const markers = kind === "regulates"
     ? `<div data-rm-only class="rm-row"><span class="t-label">1 FAILURE</span><span class="t-label">2 EVIDENCE TO SPEC AND PIPELINE</span><span class="t-label">3 RETRY OK</span></div>`
     : "";

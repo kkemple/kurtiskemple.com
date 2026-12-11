@@ -451,10 +451,71 @@ const measureExpression = `(() => {
             }
             const centerX = (rect.left + rect.width / 2 - fitBox.left) / fitBox.width;
             const centerY = (rect.top + rect.height / 2 - fitBox.top) / fitBox.height;
-            if (Math.abs(centerX - expectX) > 0.04 || Math.abs(centerY - expectY) > 0.04) {
+            const driftX = Math.abs(centerX - expectX) * fitBox.width;
+            const driftY = Math.abs(centerY - expectY) * fitBox.height;
+            if (driftX > 6 || driftY > 6) {
               spec.push(name + " at " + centerX.toFixed(3) + "," + centerY.toFixed(3));
             }
           }
+        }
+        const returns = [
+          ["p-return-a", "node-ver"],
+          ["p-return-b", "node-spec"],
+          ["p-return-c", "node-pipe"],
+        ];
+        for (const [pathId, target] of returns) {
+          const path = canvas.querySelector("#" + pathId);
+          const node = canvas.querySelector("[data-el='" + target + "']");
+          const length = path && typeof path.getTotalLength === "function" ? path.getTotalLength() : 0;
+          const ctm = path && length > 0 ? path.getScreenCTM() : null;
+          const box = node ? node.getBoundingClientRect() : null;
+          if (!path || !box || !ctm) {
+            spec.push(pathId + " missing");
+          } else {
+            const end = path.getPointAtLength(length);
+            const point = new DOMPoint(end.x, end.y).matrixTransform(ctm);
+            if (point.x < box.left || point.x > box.right || point.y < box.top || point.y > box.bottom) {
+              spec.push(pathId + " ends outside " + target);
+            }
+          }
+        }
+        const owners = [
+          ["badge-tighten", "node-spec"],
+          ["chip-tighten", "node-spec"],
+          ["badge-harden", "node-pipe"],
+          ["chip-harden", "node-pipe"],
+          ["chip-trigger", "node-prod"],
+        ];
+        const nodeBoxes = ["node-spec", "node-pipe", "node-prod", "node-ver"].map((name) => {
+          const element = canvas.querySelector("[data-el='" + name + "']");
+          return [name, element ? element.getBoundingClientRect() : null];
+        });
+        const mid = (rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+        const edgeGap = (a, b) => {
+          const dx = Math.max(a.left - b.right, b.left - a.right, 0);
+          const dy = Math.max(a.top - b.bottom, b.top - a.bottom, 0);
+          return Math.hypot(dx, dy);
+        };
+        for (const [chipName, owner] of owners) {
+          const chip = canvas.querySelector("[data-el='" + chipName + "']");
+          if (!chip || !visible(chip)) continue;
+          const chipBox = chip.getBoundingClientRect();
+          const chipMid = mid(chipBox);
+          let nearest = "";
+          let nearestDist = Infinity;
+          let ownerGap = Infinity;
+          for (const [name, box] of nodeBoxes) {
+            if (!box) continue;
+            const nodeMid = mid(box);
+            const dist = Math.hypot(chipMid.x - nodeMid.x, chipMid.y - nodeMid.y);
+            if (dist < nearestDist) {
+              nearestDist = dist;
+              nearest = name;
+            }
+            if (name === owner) ownerGap = edgeGap(chipBox, box);
+          }
+          if (nearest !== owner) spec.push(chipName + " nearest " + nearest);
+          if (ownerGap > 40) spec.push(chipName + " gap " + Math.round(ownerGap));
         }
         const pills = [...canvas.querySelectorAll(".html-node, .float-chip")].filter((element) => visible(element));
         for (let left = 0; left < pills.length; left += 1) {
@@ -470,6 +531,28 @@ const measureExpression = `(() => {
               if (!overlaps.includes(pair)) overlaps.push(pair);
             }
           }
+        }
+      }
+      const wordCards = [...canvas.querySelectorAll(".word-card")].filter((element) => visible(element));
+      if ((id === 29 || id === 43) && wordCards.length === 0) spec.push("word-card missing");
+      for (const card of wordCards) {
+        const style = getComputedStyle(card);
+        if (style.flexDirection !== "column" || style.justifyContent !== "center") {
+          spec.push("word-card " + style.flexDirection + " " + style.justifyContent);
+        }
+        const bounds = card.getBoundingClientRect();
+        let top = Infinity;
+        let bottom = -Infinity;
+        for (const child of card.children) {
+          if (!visible(child)) continue;
+          const rect = child.getBoundingClientRect();
+          if (rect.height < 1) continue;
+          top = Math.min(top, rect.top);
+          bottom = Math.max(bottom, rect.bottom);
+        }
+        if (top < Infinity) {
+          const shift = Math.abs((top + bottom) / 2 - (bounds.top + bounds.bottom) / 2);
+          if (shift > 8) spec.push("word-card shift " + Math.round(shift));
         }
       }
       const caption = document.querySelector("#vo-text");
