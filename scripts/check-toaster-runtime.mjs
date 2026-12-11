@@ -463,6 +463,48 @@ const measureExpression = `(() => {
           ["p-return-b", "node-spec"],
           ["p-return-c", "node-pipe"],
         ];
+        const screenOf = (path, x, y) => new DOMPoint(x, y).matrixTransform(path.getScreenCTM());
+        const boundary = (point, box) => {
+          const inside = point.x >= box.left && point.x <= box.right && point.y >= box.top && point.y <= box.bottom;
+          if (inside) {
+            return { inside: true, distance: Math.min(point.x - box.left, box.right - point.x, point.y - box.top, box.bottom - point.y) };
+          }
+          const dx = point.x < box.left ? box.left - point.x : point.x > box.right ? point.x - box.right : 0;
+          const dy = point.y < box.top ? box.top - point.y : point.y > box.bottom ? point.y - box.bottom : 0;
+          return { inside: false, distance: Math.hypot(dx, dy) };
+        };
+        const pathSegments = (path) => {
+          const length = path.getTotalLength();
+          const points = [];
+          const step = 6;
+          for (let dist = 0; dist <= length; dist += step) {
+            const point = path.getPointAtLength(Math.min(dist, length));
+            points.push(screenOf(path, point.x, point.y));
+          }
+          const end = path.getPointAtLength(length);
+          points.push(screenOf(path, end.x, end.y));
+          const segments = [];
+          for (let index = 1; index < points.length; index += 1) {
+            const from = points[index - 1];
+            const to = points[index];
+            if (Math.hypot(to.x - from.x, to.y - from.y) > 24) continue;
+            segments.push([from, to]);
+          }
+          return segments;
+        };
+        const hitsRect = (from, to, rect) => {
+          const inside = (point) => point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
+          if (inside(from) || inside(to)) return true;
+          const edges = [
+            [{ x: rect.left, y: rect.top }, { x: rect.right, y: rect.top }],
+            [{ x: rect.right, y: rect.top }, { x: rect.right, y: rect.bottom }],
+            [{ x: rect.right, y: rect.bottom }, { x: rect.left, y: rect.bottom }],
+            [{ x: rect.left, y: rect.bottom }, { x: rect.left, y: rect.top }],
+          ];
+          const side = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+          return edges.some(([c, d]) => side(from, to, c) * side(from, to, d) < 0 && side(c, d, from) * side(c, d, to) < 0);
+        };
+        const drawn = [];
         for (const [pathId, target] of returns) {
           const path = canvas.querySelector("#" + pathId);
           const node = canvas.querySelector("[data-el='" + target + "']");
@@ -471,11 +513,66 @@ const measureExpression = `(() => {
           const box = node ? node.getBoundingClientRect() : null;
           if (!path || !box || !ctm) {
             spec.push(pathId + " missing");
-          } else {
-            const end = path.getPointAtLength(length);
-            const point = new DOMPoint(end.x, end.y).matrixTransform(ctm);
-            if (point.x < box.left || point.x > box.right || point.y < box.top || point.y > box.bottom) {
-              spec.push(pathId + " ends outside " + target);
+            continue;
+          }
+          const end = path.getPointAtLength(length);
+          const before = path.getPointAtLength(Math.max(0, length - 6));
+          const point = screenOf(path, end.x, end.y);
+          const prior = screenOf(path, before.x, before.y);
+          const where = boundary(point, box);
+          if (where.inside && where.distance > 1) spec.push(pathId + " ends inside " + target);
+          if (!where.inside && where.distance > 6) spec.push(pathId + " ends " + where.distance.toFixed(1) + "px off " + target);
+          const dirX = point.x - prior.x;
+          const dirY = point.y - prior.y;
+          const intoX = box.left + box.width / 2 - point.x;
+          const intoY = box.top + box.height / 2 - point.y;
+          if (dirX * intoX + dirY * intoY <= 0) spec.push(pathId + " points away from " + target);
+          const span = Math.hypot(end.x - before.x, end.y - before.y) || 1;
+          const marker = screenOf(path, end.x - ((end.x - before.x) / span) * 6, end.y - ((end.y - before.y) / span) * 6);
+          const hit = document.elementFromPoint(marker.x, marker.y);
+          if (hit && (hit.closest(".html-node") || hit.closest(".float-chip"))) spec.push(pathId + " marker covered");
+          drawn.push([pathId, pathSegments(path)]);
+        }
+        const spanOverlap = (a1, a2, b1, b2) => Math.min(Math.max(a1, a2), Math.max(b1, b2)) - Math.max(Math.min(a1, a2), Math.min(b1, b2));
+        const shared = new Set();
+        for (let left = 0; left < drawn.length; left += 1) {
+          for (let right = left + 1; right < drawn.length; right += 1) {
+            const label = drawn[left][0] + " shares " + drawn[right][0];
+            if (shared.has(label)) continue;
+            for (const [a, b] of drawn[left][1]) {
+              for (const [c, d] of drawn[right][1]) {
+                const horizontal = Math.abs(a.y - b.y) < 1.5 && Math.abs(c.y - d.y) < 1.5 && Math.abs(a.y - c.y) < 2;
+                const vertical = Math.abs(a.x - b.x) < 1.5 && Math.abs(c.x - d.x) < 1.5 && Math.abs(a.x - c.x) < 2;
+                const overlap = horizontal ? spanOverlap(a.x, b.x, c.x, d.x) : vertical ? spanOverlap(a.y, b.y, c.y, d.y) : 0;
+                if (overlap > 4) {
+                  shared.add(label);
+                  spec.push(label);
+                }
+              }
+            }
+          }
+        }
+        const textBoxes = [];
+        for (const element of canvas.querySelectorAll(".rm-row span, .float-chip")) {
+          if (!visible(element)) continue;
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const rect = range.getBoundingClientRect();
+          if (rect.width < 1 || rect.height < 1) continue;
+          textBoxes.push([element.getAttribute("data-el") || "rm-row", rect]);
+        }
+        const crossed = new Set();
+        for (const idName of ["p-forward", "p-return-a", "p-return-b", "p-return-c"]) {
+          const path = canvas.querySelector("#" + idName);
+          if (!path || !path.getScreenCTM()) continue;
+          for (const [from, to] of pathSegments(path)) {
+            for (const [name, rect] of textBoxes) {
+              const label = idName + " crosses " + name;
+              if (crossed.has(label)) continue;
+              if (hitsRect(from, to, rect)) {
+                crossed.add(label);
+                spec.push(label);
+              }
             }
           }
         }

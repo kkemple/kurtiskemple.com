@@ -256,9 +256,9 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
   const wide = layout === "wide";
   const view = wide ? "0 0 1128 558" : "0 0 370 380";
   const forward = wide ? "M 260 80 H 484 M 644 80 H 868" : "M 100 72 V 118 M 100 182 V 228";
-  const retA = wide ? "M 948 112 V 470 H 600" : "M 190 260 H 275 V 325";
-  const retB = wide ? "M 480 470 H 180 V 96" : "M 275 330 V 40 H 155";
-  const retC = wide ? "M 564 430 V 96" : "M 250 348 V 374 H 8 V 150 H 50";
+  const retA = wide ? "M 1000 116 V 470 H 646" : "M 190 280 H 300 V 307";
+  const retB = wide ? "M 470 470 H 180 V 112" : "M 275 360 V 374 H 4 V 40 H 15";
+  const retC = wide ? "M 564 436 V 112" : "M 250 360 V 368 H 10 V 150 H 15";
   const nodes = wide
     ? [
         ["node-spec", "SPECIFICATIONS", "15.96%", "14.34%"],
@@ -273,7 +273,7 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
         ["node-ver", "VERIFICATION", "74.32%", "89.47%"],
       ];
   const beside = wide
-    ? { tighten: ["15.96%", "27%"], trigger: ["84.04%", "27%"], harden: ["50%", "27%"] }
+    ? { tighten: ["26.6%", "27%"], trigger: ["78%", "27%"], harden: ["59.9%", "27%"] }
     : { tighten: ["74%", "10.53%"], trigger: ["27.03%", "calc(68.42% + 64px)"], harden: ["74%", "39.47%"] };
   const markers = kind === "regulates"
     ? `<div data-rm-only class="rm-row"><span class="t-label">1 FAILURE</span><span class="t-label">2 EVIDENCE TO SPEC AND PIPELINE</span><span class="t-label">3 RETRY OK</span></div>`
@@ -283,7 +283,7 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
       <div class="loop-fit">
       <svg viewBox="${view}" class="fill-svg" preserveAspectRatio="xMidYMid meet">
         <defs>
-          <marker id="mk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <marker id="mk" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
             <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#14f1d9"/>
           </marker>
         </defs>
