@@ -28,6 +28,18 @@ export const BASE_SPEED = 7;
 export const MIN_SPEED = 4.4;
 export const MAX_SPEED = 13.5;
 export const SPEED_TO_MPH = 8.5;
+export const REF_FPS = 60;
+
+export function frames(dt: number): number {
+  return dt * REF_FPS;
+}
+
+export function spawnCount(probability: number, frameCount: number): number {
+  if (frameCount <= 0 || probability <= 0) return 0;
+  const expected = probability * frameCount;
+  const whole = Math.floor(expected);
+  return whole + (Math.random() < expected - whole ? 1 : 0);
+}
 
 export const INITIAL_SPEED = BASE_SPEED;
 export const INITIAL_SCORE = 0;

@@ -76,6 +76,7 @@ export interface Popup {
 export interface GameState {
   mode: GameMode;
   score: number;
+  scoreCarry: number;
   distance: number;
   speed: number;
   baseSpeed: number;

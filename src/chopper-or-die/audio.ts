@@ -227,6 +227,16 @@ export class SoundEngine {
     this.engineLfo = engineLfo;
   }
 
+  stopMusic(): void {
+    if (this.musicInterval == null) return;
+    clearInterval(this.musicInterval);
+    this.musicInterval = null;
+  }
+
+  resumeMusic(): void {
+    this.startMusicLoop();
+  }
+
   private startMusicLoop(): void {
     if (this.musicInterval != null) return;
     this.musicInterval = setInterval(() => {

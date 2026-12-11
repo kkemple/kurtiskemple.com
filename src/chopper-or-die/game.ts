@@ -7,7 +7,9 @@ import {
   formatFinalScore,
   formatScore,
   formatSpeed,
+  frames,
   healthPipClass,
+  spawnCount,
   INITIAL_COMBO,
   INITIAL_DISTANCE,
   INITIAL_HEALTH,
@@ -68,6 +70,7 @@ function createGameState(): GameState {
   return {
     mode: "title",
     score: INITIAL_SCORE,
+    scoreCarry: 0,
     distance: INITIAL_DISTANCE,
     speed: INITIAL_SPEED,
     baseSpeed: BASE_SPEED,
@@ -155,6 +158,7 @@ export function startGame(session: Session): void {
   session.audio.unlock();
   session.game.mode = "playing";
   session.game.score = INITIAL_SCORE;
+  session.game.scoreCarry = 0;
   session.game.distance = INITIAL_DISTANCE;
   session.game.speed = session.game.baseSpeed;
   session.game.health = INITIAL_HEALTH;
@@ -199,11 +203,13 @@ export function togglePause(session: Session): void {
   if (session.game.mode === "playing") {
     session.game.mode = "paused";
     session.audio.updateEngine(0, false, false);
+    session.audio.stopMusic();
     session.hud.pauseOverlay.classList.remove("hidden");
     return;
   }
   if (session.game.mode === "paused") {
     session.game.mode = "playing";
+    session.audio.resumeMusic();
     session.hud.pauseOverlay.classList.add("hidden");
   }
 }
@@ -449,20 +455,22 @@ function spawnTrafficWarning(session: Session): void {
 }
 
 function updateParticles(session: Session, dt: number): void {
+  const f = frames(dt);
   for (let index = session.particles.length - 1; index >= 0; index -= 1) {
     const particle = at(session.particles, index);
-    particle.x += particle.vx;
-    particle.y += particle.vy;
-    particle.vy += particle.gravity;
+    particle.x += particle.vx * f;
+    particle.y += particle.vy * f;
+    particle.vy += particle.gravity * f;
     particle.life -= dt;
     if (particle.life <= 0) session.particles.splice(index, 1);
   }
 }
 
 function updatePopups(session: Session, dt: number): void {
+  const f = frames(dt);
   for (let index = session.popups.length - 1; index >= 0; index -= 1) {
     const popup = at(session.popups, index);
-    popup.y += popup.vy;
+    popup.y += popup.vy * f;
     popup.life -= dt * 0.9;
     if (popup.life <= 0) session.popups.splice(index, 1);
   }
@@ -470,12 +478,15 @@ function updatePopups(session: Session, dt: number): void {
 
 export function update(session: Session, dt: number): void {
   const { game, player, keys } = session;
+  const f = frames(dt);
   game.time += dt;
 
   if (game.mode === "title") {
-    game.scrollX += 4.5;
-    player.wheelSpin += 0.22;
-    if (Math.random() < 0.3) spawnExhaust(session, player.x - 48, player.y - 8);
+    game.scrollX += 4.5 * f;
+    player.wheelSpin += 0.22 * f;
+    for (let n = spawnCount(0.3, f); n > 0; n -= 1) {
+      spawnExhaust(session, player.x - 48, player.y - 8);
+    }
     updateParticles(session, dt);
     return;
   }
@@ -523,15 +534,18 @@ export function update(session: Session, dt: number): void {
       : game.baseSpeed + Math.min(3.4, game.distance / 2200) + boostAdd;
 
   if (player.wipeoutTimer > 0) {
-    game.speed += (3 - game.speed) * 0.08;
+    game.speed += (3 - game.speed) * 0.08 * f;
   } else {
-    game.speed += (targetSpeed - game.speed) * 0.08;
+    game.speed += (targetSpeed - game.speed) * 0.08 * f;
   }
 
-  game.scrollX += game.speed;
-  game.distance += game.speed * 0.35;
-  game.score += Math.floor(game.speed * 0.25 * game.combo);
-  player.wheelSpin += game.speed * 0.055;
+  game.scrollX += game.speed * f;
+  game.distance += game.speed * 0.35 * f;
+  game.scoreCarry += Math.floor(game.speed * 0.25 * game.combo) * f;
+  const scoreGain = Math.floor(game.scoreCarry);
+  game.score += scoreGain;
+  game.scoreCarry -= scoreGain;
+  player.wheelSpin += game.speed * 0.055 * f;
 
   const speedSpan = game.maxSpeed - game.minSpeed;
   if (speedSpan <= 0) {
@@ -553,7 +567,7 @@ export function update(session: Session, dt: number): void {
     if (keys.down) player.y += steerY * dt;
     if (keys.right) player.x += 120 * dt;
     else if (keys.left) player.x -= 130 * dt;
-    else player.x += (PLAYER_START_X - player.x) * 0.04;
+    else player.x += (PLAYER_START_X - player.x) * 0.04 * f;
 
     if (player.wobbleTimer > 0) {
       player.y += Math.sin(game.time * 28) * 145 * dt;
@@ -571,17 +585,17 @@ export function update(session: Session, dt: number): void {
           session.audio.sfxJump();
           spawnSparks(session, player.x - 42, player.y + 4, 6, "#ffd400");
         }
-        player.wheelieAngle += (-0.38 - player.wheelieAngle) * 0.22;
-        if (Math.random() < 0.35) {
+        player.wheelieAngle += (-0.38 - player.wheelieAngle) * 0.22 * f;
+        for (let n = spawnCount(0.35, f); n > 0; n -= 1) {
           spawnSparks(session, player.x - 44, player.y + 6, 2, "#ff8800");
         }
       } else {
         player.wheelie = false;
-        player.wheelieAngle += (0 - player.wheelieAngle) * 0.22;
+        player.wheelieAngle += (0 - player.wheelieAngle) * 0.22 * f;
       }
     } else {
       player.wheelie = false;
-      player.wheelieAngle += (-0.16 - player.wheelieAngle) * 0.1;
+      player.wheelieAngle += (-0.16 - player.wheelieAngle) * 0.1 * f;
       if (
         (session.spacePressed || session.dirPressedInAir) &&
         player.trickTimer <= 0.05
@@ -628,7 +642,11 @@ export function update(session: Session, dt: number): void {
     }
   }
 
-  if (Math.random() < (player.boostTimer > 0 ? 0.85 : 0.35)) {
+  for (
+    let n = spawnCount(player.boostTimer > 0 ? 0.85 : 0.35, f);
+    n > 0;
+    n -= 1
+  ) {
     spawnExhaust(session, player.x - 48, player.y - player.z - 8);
   }
 
@@ -659,11 +677,11 @@ export function update(session: Session, dt: number): void {
     const entity = at(session.entities, index);
 
     if (entity.bashed) {
-      entity.x += entity.vx;
-      entity.y += entity.vy;
+      entity.x += entity.vx * f;
+      entity.y += entity.vy * f;
       entity.z += entity.vz * dt;
       entity.vz -= 520 * dt;
-      entity.rot += 0.28;
+      entity.rot += 0.28 * f;
       if (
         entity.x > VIEW_W + 200 ||
         entity.x < -200 ||
@@ -676,12 +694,12 @@ export function update(session: Session, dt: number): void {
     }
 
     if (entity.passing) {
-      entity.x += entity.vx;
+      entity.x += entity.vx * f;
       if (!entity.whooshed && entity.x > player.x - 40) {
         entity.whooshed = true;
         session.audio.sfxWhoosh();
       }
-      if (Math.random() < 0.3) {
+      for (let n = spawnCount(0.3, f); n > 0; n -= 1) {
         const exhaust: Particle = {
           x: entity.x - (entity.type === "pass_car" ? 54 : 32),
           y: entity.y - 6,
@@ -699,7 +717,7 @@ export function update(session: Session, dt: number): void {
         continue;
       }
     } else {
-      entity.x -= game.speed - entity.vx;
+      entity.x -= (game.speed - entity.vx) * f;
       if (entity.x < -120) {
         session.entities.splice(index, 1);
         continue;
