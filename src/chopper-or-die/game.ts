@@ -754,7 +754,7 @@ function nearStation(session: Session): boolean {
   return false;
 }
 
-function spawnAheadEntity(session: Session): void {
+export function spawnAheadEntity(session: Session): void {
   if (nearStation(session)) return;
   const y = laneCenterY(randomLane());
   const type = nextRoadType(session);

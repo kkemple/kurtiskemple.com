@@ -640,27 +640,44 @@ canvas {
     box-shadow: 1px 1px 0 var(--ink);
   }
   .overlay .goal-list {
-    padding: 2px 4px;
+    flex: 0 0 auto;
+    padding: 1px 4px;
     gap: 0;
-    max-height: 48px;
+    max-height: 36px;
     overflow: hidden;
   }
+  .overlay .goal-list:empty,
+  #stageClearOverlay .goal-list {
+    display: none;
+    flex: 0 0 0;
+    padding: 0;
+    border: none;
+    min-height: 0;
+    margin: 0;
+  }
   .overlay .goal-row {
-    font-size: 9px;
-    line-height: 1.15;
+    font-size: 8px;
+    line-height: 1.2;
   }
   .overlay .stats-row,
   .overlay .clear-stats {
-    padding: 4px;
-    margin: 2px 0 6px;
-    gap: 4px;
+    flex: 0 0 auto;
+    padding: 3px;
+    margin: 1px 0 4px;
+    gap: 2px;
     box-shadow: 2px 2px 0 var(--ink);
   }
+  .overlay .clear-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .overlay .clear-stats .stat-item:nth-child(n + 4) {
+    display: none;
+  }
   .overlay .stat-lbl {
-    font-size: 8px;
+    font-size: 7px;
   }
   .overlay .stat-num {
-    font-size: 11px;
+    font-size: 10px;
   }
   .overlay .hi-badge {
     font-size: 9px;
@@ -668,8 +685,8 @@ canvas {
     margin-bottom: 2px;
   }
   .overlay .btn-primary {
-    min-height: 40px;
-    padding: 8px 14px;
+    min-height: 44px;
+    padding: 10px 14px;
     font-size: 13px;
     margin-top: 2px;
     flex-shrink: 0;

@@ -754,6 +754,8 @@ let startGame;
 let update;
 let applyDevJump;
 let returnFromOutOfGas;
+let rerideStage;
+let spawnAheadEntity;
 let STAGES;
 let fuelStopsForLeg;
 let MPG;
@@ -762,8 +764,13 @@ let FUEL_WHEELIE_MULT;
 let GAS_CAN_GAL;
 let TANK_GALLONS;
 let MILES_TO_UNITS;
+let OUT_OF_GAS_SCORE_FRACTION;
 let applyOutOfGasScorePenalty;
 let startChopper;
+let draw;
+let formatGasAheadSign;
+let laneCenterY;
+let VIEW_W;
 
 try {
   ({
@@ -772,6 +779,8 @@ try {
     update,
     applyDevJump,
     returnFromOutOfGas,
+    rerideStage,
+    spawnAheadEntity,
   } = await import(new URL("../src/chopper-or-die/game.ts", import.meta.url).href));
   ({
     STAGES,
@@ -782,9 +791,16 @@ try {
     GAS_CAN_GAL,
     TANK_GALLONS,
     MILES_TO_UNITS,
+    OUT_OF_GAS_SCORE_FRACTION,
   } = await import(new URL("../src/chopper-or-die/route.ts", import.meta.url).href));
   ({ applyOutOfGasScorePenalty } = await import(
     new URL("../src/chopper-or-die/fuel.ts", import.meta.url).href
+  ));
+  ({ draw, formatGasAheadSign } = await import(
+    new URL("../src/chopper-or-die/render.ts", import.meta.url).href
+  ));
+  ({ laneCenterY, VIEW_W } = await import(
+    new URL("../src/chopper-or-die/constants.ts", import.meta.url).href
   ));
 } catch (error) {
   const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -835,9 +851,6 @@ for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
   if (STAGES[index].stationFractions.length !== 1) {
     fail(`Stage ${index + 1} must have 1 station`);
   }
-}
-if (!gameSource.includes('"sheep"') || !gameSource.includes('"deer"')) {
-  fail("Stages 6/9/11 must spawn sheep/deer obstacle entities");
 }
 
 {
@@ -986,6 +999,34 @@ if (!gameSource.includes('"sheep"') || !gameSource.includes('"deer"')) {
   if (session.game.mode !== "playing") {
     fail(`Stage must not end at 90% progress, got ${session.game.mode}`);
   }
+  for (const goal of session.goals) {
+    goal.done = false;
+    goal.count = 0;
+  }
+  session.game.stageDistance = stage.distanceUnits - 1;
+  update(session, 1 / 60);
+  if (session.game.mode !== "stageFailed") {
+    fail(`Missing required goals at stage end must fail, got ${session.game.mode}`);
+  }
+  const keptId = stage.goals.find((goal) => goal.required).id;
+  const keptRow = session.goals.find((item) => item.id === keptId);
+  keptRow.count = stage.goals.find((goal) => goal.id === keptId).target;
+  keptRow.done = true;
+  rerideStage(session);
+  const after = session.goals.find((item) => item.id === keptId);
+  if (!after.done || after.count !== stage.goals.find((goal) => goal.id === keptId).target) {
+    fail("Re-ride must keep completed goals");
+  }
+  if (session.game.ridesTaken !== 2) fail("Re-ride must increment ridesTaken");
+  console.log("gate fail+reride keep goals ok");
+}
+
+{
+  const session = createSession(stubAudio(), stubHud());
+  startGame(session);
+  session.game.spawnTimer = 1e9;
+  session.game.trafficTimer = 1e9;
+  const stage = STAGES[0];
   for (const goal of stage.goals.filter((item) => item.required)) {
     const row = session.goals.find((item) => item.id === goal.id);
     row.count = goal.target;
@@ -994,12 +1035,12 @@ if (!gameSource.includes('"sheep"') || !gameSource.includes('"deer"')) {
   session.game.stageDistance = stage.distanceUnits - 1;
   update(session, 1 / 60);
   if (session.game.mode !== "stageClear") {
-    fail(`Stage must end at distanceUnits with goals met, got ${session.game.mode}`);
+    fail(`All required goals at stage end must clear, got ${session.game.mode}`);
   }
   if (session.game.stageDistance !== stage.distanceUnits) {
     fail(`Stage end must clamp to distanceUnits, got ${session.game.stageDistance}`);
   }
-  console.log("update stage end at distanceUnits ok");
+  console.log("gate clear ok");
 }
 
 {
@@ -1036,7 +1077,13 @@ if (!gameSource.includes('"sheep"') || !gameSource.includes('"deer"')) {
   }
   const healthBefore = session.game.health;
   const goalsBefore = session.goals.map((goal) => ({ ...goal }));
-  const expectedScore = applyOutOfGasScorePenalty(session.game.score);
+  session.game.score = 10000;
+  if (OUT_OF_GAS_SCORE_FRACTION !== 0.1) {
+    fail(`OUT_OF_GAS_SCORE_FRACTION must be 0.1, got ${OUT_OF_GAS_SCORE_FRACTION}`);
+  }
+  if (applyOutOfGasScorePenalty(10000) !== 9000) {
+    fail(`10% of 10000 must be 9000, got ${applyOutOfGasScorePenalty(10000)}`);
+  }
   returnFromOutOfGas(session);
   if (session.game.mode !== "playing") fail("Return must resume playing");
   if (session.game.fuelGal !== TANK_GALLONS) {
@@ -1047,8 +1094,8 @@ if (!gameSource.includes('"sheep"') || !gameSource.includes('"deer"')) {
       `Return must restore checkpoint stageDistance ${savedDistance}, got ${session.game.stageDistance}`,
     );
   }
-  if (session.game.score !== expectedScore) {
-    fail(`Return must apply 10% penalty, got ${session.game.score}`);
+  if (session.game.score !== 9000) {
+    fail(`Return must apply 10% penalty to 10000 -> 9000, got ${session.game.score}`);
   }
   if (session.game.health !== healthBefore) {
     fail(`Return must keep current health ${healthBefore}, got ${session.game.health}`);
@@ -1069,7 +1116,134 @@ if (!gameSource.includes('"sheep"') || !gameSource.includes('"deer"')) {
   if (blank.game.stageIndex !== 6 || blank.game.mode !== "playing") {
     fail("Valid jump must still work");
   }
-  console.log("dev jump ignore invalid ok");
+  if (blank.game.stageDistance !== 170500) {
+    fail(`applyDevJump must honor p=0.5 on stage 7 (170500), got ${blank.game.stageDistance}`);
+  }
+  console.log("dev jump ignore invalid + honor p ok");
+}
+
+{
+  if (formatGasAheadSign(0.04, 218) !== "GAS 9 MI") {
+    fail(`formatGasAheadSign(0.04, 218) must be GAS 9 MI, got ${formatGasAheadSign(0.04, 218)}`);
+  }
+  const session = createSession(stubAudio(), stubHud());
+  applyDevJump(session, 2, 0.46);
+  const texts = [];
+  const ctx = {
+    canvas: {},
+    fillStyle: "",
+    strokeStyle: "",
+    font: "",
+    lineWidth: 1,
+    globalAlpha: 1,
+    textAlign: "left",
+    save() {},
+    restore() {},
+    translate() {},
+    rotate() {},
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    quadraticCurveTo() {},
+    arc() {},
+    ellipse() {},
+    fill() {},
+    stroke() {},
+    fillRect() {},
+    strokeRect() {},
+    fillText(text) {
+      texts.push(String(text));
+    },
+    strokeText() {},
+    createLinearGradient() {
+      return { addColorStop() {} };
+    },
+  };
+  draw(ctx, session);
+  if (!texts.includes("GAS 9 MI")) {
+    fail(`Gas sign must show computed miles GAS 9 MI, got ${texts.filter((t) => t.startsWith("GAS")).join(",") || "none"}`);
+  }
+  console.log("gas ahead sign ok");
+}
+
+{
+  function countWildlife(stageNumber, kind, seed) {
+    return withSeededRandom(seed, () => {
+      const session = createSession(stubAudio(), stubHud());
+      applyDevJump(session, stageNumber, 0.55);
+      session.game.spawnTimer = 1e9;
+      session.game.trafficTimer = 1e9;
+      let hits = 0;
+      for (let step = 0; step < 400; step += 1) {
+        session.entities = session.entities.filter((entity) => entity.x > -50);
+        spawnAheadEntity(session);
+        if (session.entities.some((entity) => entity.type === kind)) hits += 1;
+        for (const entity of session.entities) {
+          if (!entity.passing) entity.x -= 40;
+        }
+      }
+      return hits;
+    });
+  }
+  const sheep6 = countWildlife(6, "sheep", 0x51ee06);
+  const deer9 = countWildlife(9, "deer", 0xde0009);
+  const deer11 = countWildlife(11, "deer", 0xde0011);
+  if (sheep6 < 5) fail(`Stage 6 must spawn sheep via spawnAheadEntity, hits=${sheep6}`);
+  if (deer9 < 5) fail(`Stage 9 must spawn deer via spawnAheadEntity, hits=${deer9}`);
+  if (deer11 < 5) fail(`Stage 11 must spawn deer via spawnAheadEntity, hits=${deer11}`);
+  for (const stageNumber of [1, 2, 3, 4, 5, 7, 8, 10, 12]) {
+    const sheep = countWildlife(stageNumber, "sheep", 0xbad000 + stageNumber);
+    const deer = countWildlife(stageNumber, "deer", 0xbad100 + stageNumber);
+    if (sheep > 0) fail(`Stage ${stageNumber} must not spawn sheep, hits=${sheep}`);
+    if (deer > 0) fail(`Stage ${stageNumber} must not spawn deer, hits=${deer}`);
+  }
+  console.log("sheep/deer spawn stages ok");
+}
+
+{
+  const session = createSession(stubAudio(), stubHud());
+  applyDevJump(session, 10, 0.9);
+  session.entities = [];
+  for (let lane = 0; lane < 4; lane += 1) {
+    session.entities.push({
+      type: "trash",
+      x: VIEW_W + 90,
+      y: laneCenterY(lane),
+      vx: 0,
+      vy: 0,
+      z: 0,
+      vz: 0,
+      rot: 0,
+      passing: false,
+      bashed: false,
+      hit: false,
+    });
+  }
+  spawnAheadEntity(session);
+  if (session.game.sluggerSpawned) {
+    fail("Crowded lanes must not consume the slugger spawn");
+  }
+  if (session.entities.some((entity) => entity.type === "slugger")) {
+    fail("Crowded lanes must not place a slugger");
+  }
+  session.entities = [];
+  spawnAheadEntity(session);
+  if (!session.entities.some((entity) => entity.type === "slugger")) {
+    fail("Stage 10 must spawn the slugger after the lane clears");
+  }
+  if (!session.game.sluggerSpawned) {
+    fail("sluggerSpawned must be set after the slugger actually spawns");
+  }
+  session.entities = [];
+  let extra = 0;
+  for (let step = 0; step < 40; step += 1) {
+    spawnAheadEntity(session);
+    extra += session.entities.filter((entity) => entity.type === "slugger").length;
+    session.entities = [];
+  }
+  if (extra > 0) fail(`Slugger must spawn only once, got ${extra} extras`);
+  console.log("slugger crowded-lane spawn ok");
 }
 
 const dom = installDom();

@@ -171,6 +171,11 @@ function drawParallaxScenery(ctx: CanvasRenderingContext2D, state: DrawState): v
   ctx.globalAlpha = 1;
 }
 
+export function formatGasAheadSign(aheadFrac: number, stageMiles: number): string {
+  const milesAhead = Math.max(1, Math.round(aheadFrac * stageMiles));
+  return `GAS ${milesAhead} MI`;
+}
+
 function drawGasStations(ctx: CanvasRenderingContext2D, state: DrawState): void {
   const stage = stageAt(state.game.stageIndex);
   const p = stageProgress(state.game.stageDistance, stage);
@@ -205,11 +210,10 @@ function drawGasStations(ctx: CanvasRenderingContext2D, state: DrawState): void 
     ctx.strokeStyle = "#121212";
     ctx.lineWidth = 2;
     ctx.strokeRect(sx, ROAD_TOP - 96, 88, 36);
-    const milesAhead = Math.max(1, Math.round(ahead * stage.miles));
     ctx.fillStyle = "#121212";
     ctx.font = `900 11px ${FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText(`GAS ${milesAhead} MI`, sx + 44, ROAD_TOP - 72);
+    ctx.fillText(formatGasAheadSign(ahead, stage.miles), sx + 44, ROAD_TOP - 72);
   }
 }
 
