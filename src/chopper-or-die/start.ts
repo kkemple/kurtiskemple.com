@@ -210,6 +210,12 @@ export function startChopper(): void {
     node.addEventListener("pointercancel", up, { passive: false });
   }
 
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && session.game.mode === "playing") {
+      togglePause(session);
+    }
+  });
+
   renderHealthBar(session);
   updateHud(session);
 

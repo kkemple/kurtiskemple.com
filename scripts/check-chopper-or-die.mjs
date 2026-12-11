@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { register } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -302,5 +303,142 @@ if (twitterImage == null || !twitterImage[1].includes(imagePath)) {
 if (!fs.existsSync(path.join(root, "dist/images/og/chopper-or-die.png"))) {
   fail("dist/images/og/chopper-or-die.png is missing.");
 }
+
+const chopperResolveLoader = `
+export async function resolve(specifier, context, nextResolve) {
+  if (
+    (specifier.startsWith(".") || specifier.startsWith("/")) &&
+    !/\\.[cm]?[jt]sx?$/.test(specifier)
+  ) {
+    try {
+      return await nextResolve(specifier + ".ts", context);
+    } catch {
+      return nextResolve(specifier, context);
+    }
+  }
+  return nextResolve(specifier, context);
+}
+`;
+register(`data:text/javascript,${encodeURIComponent(chopperResolveLoader)}`);
+
+function stubElement() {
+  return {
+    textContent: "",
+    classList: {
+      add() {},
+      remove() {},
+      toggle() {},
+    },
+    replaceChildren() {},
+    appendChild() {},
+  };
+}
+
+if (typeof globalThis.document === "undefined") {
+  globalThis.document = {
+    createElement() {
+      return stubElement();
+    },
+  };
+}
+if (typeof globalThis.window === "undefined") {
+  globalThis.window = globalThis;
+}
+if (typeof globalThis.localStorage === "undefined") {
+  globalThis.localStorage = memoryStorage();
+}
+
+let createSession;
+let startGame;
+let update;
+try {
+  ({ createSession, startGame, update } = await import(
+    new URL("../src/chopper-or-die/game.ts", import.meta.url).href
+  ));
+} catch (error) {
+  const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  fail(`Could not load Chopper or Die update loop: ${detail}`);
+}
+
+function stubAudio() {
+  return {
+    unlock() {},
+    updateEngine() {},
+    stopMusic() {},
+    resumeMusic() {},
+    sfxJump() {},
+    sfxTrick() {},
+    sfxWhip() {},
+    sfxPickup() {},
+    sfxCrash() {},
+    sfxLand() {},
+    sfxHorn() {},
+    sfxRev() {},
+    sfxWhoosh() {},
+  };
+}
+
+function stubHud() {
+  return {
+    score: stubElement(),
+    hiScore: stubElement(),
+    speed: stubElement(),
+    combo: stubElement(),
+    zone: stubElement(),
+    health: stubElement(),
+    titleOverlay: stubElement(),
+    pauseOverlay: stubElement(),
+    gameOverOverlay: stubElement(),
+    goScore: stubElement(),
+    goDist: stubElement(),
+    goCombo: stubElement(),
+    newHiBadge: stubElement(),
+  };
+}
+
+function simulatedSecondsToDistance(hz, targetDistance) {
+  const session = createSession(stubAudio(), stubHud());
+  startGame(session);
+  session.game.spawnTimer = 1e9;
+  session.game.trafficTimer = 1e9;
+  session.game.time = 0;
+  const dt = 1 / hz;
+  let simulated = 0;
+  let steps = 0;
+  const limit = Math.ceil(hz * 120);
+  while (session.game.distance < targetDistance && steps < limit) {
+    update(session, dt);
+    simulated += dt;
+    steps += 1;
+  }
+  if (session.game.distance < targetDistance) {
+    fail(
+      `Frame clock at ${hz}Hz did not reach distance ${targetDistance} after ${steps} steps (distance ${session.game.distance})`,
+    );
+  }
+  if (session.game.mode !== "playing") {
+    fail(`Frame clock at ${hz}Hz left mode ${session.game.mode}`);
+  }
+  return simulated;
+}
+
+const zoneDistance = 1350;
+const clockTimes = {
+  60: simulatedSecondsToDistance(60, zoneDistance),
+  120: simulatedSecondsToDistance(120, zoneDistance),
+  144: simulatedSecondsToDistance(144, zoneDistance),
+};
+const clockValues = Object.values(clockTimes);
+const clockMin = Math.min(...clockValues);
+const clockMax = Math.max(...clockValues);
+const clockSpread = (clockMax - clockMin) / clockMin;
+if (!Number.isFinite(clockSpread) || clockSpread > 0.03) {
+  fail(
+    `Frame clock times diverge by ${(clockSpread * 100).toFixed(2)}% (60=${clockTimes[60]}, 120=${clockTimes[120]}, 144=${clockTimes[144]}), expected within 3%`,
+  );
+}
+console.log(
+  `frame clock 60Hz=${clockTimes[60].toFixed(6)}s 120Hz=${clockTimes[120].toFixed(6)}s 144Hz=${clockTimes[144].toFixed(6)}s spread=${(clockSpread * 100).toFixed(3)}%`,
+);
 
 console.log("ok");
