@@ -490,7 +490,11 @@ function showStageFailed(session: Session): void {
 
 export function outOfGasPushLine(stage: StageDef, stationIndex: number | null): string {
   if (stationIndex != null && stationIndex >= 0) {
-    return `PUSHED BACK TO: GAS STATION, ${stage.state}, STAGE ${stage.id}.`;
+    const state = stage.stationStates[stationIndex];
+    if (state === undefined) {
+      throw new Error(`Missing station state for stage ${stage.id} index ${stationIndex}`);
+    }
+    return `PUSHED BACK TO: GAS STATION, ${state}, STAGE ${stage.id}.`;
   }
   return `PUSHED BACK TO: STAGE START, ${stage.fromCity.toUpperCase()}.`;
 }

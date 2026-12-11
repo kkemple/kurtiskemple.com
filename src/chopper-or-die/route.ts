@@ -54,12 +54,12 @@ export interface StageDef {
   id: number;
   fromCity: string;
   toCity: string;
-  state: string;
   miles: number;
   distanceUnits: number;
   landmark: string;
   colors: StageColors;
   stationFractions: readonly number[];
+  stationStates: readonly string[];
   goals: readonly StageGoalDef[];
   pacing: StagePacing;
 }
@@ -80,26 +80,31 @@ function stage(
   id: number,
   fromCity: string,
   toCity: string,
-  state: string,
   miles: number,
   landmark: string,
   colors: StageColors,
   goals: readonly StageGoalDef[],
   pacing: StagePacing,
+  stationStates: readonly string[],
   stationOverride?: readonly number[],
 ): StageDef {
   const stationFractions =
     stationOverride ?? stationFractionsFor(miles);
+  if (stationStates.length !== stationFractions.length) {
+    throw new Error(
+      `Stage ${id} stationStates length ${stationStates.length} != ${stationFractions.length}`,
+    );
+  }
   return {
     id,
     fromCity,
     toCity,
-    state,
     miles,
     distanceUnits: miles * MILES_TO_UNITS,
     landmark,
     colors,
     stationFractions,
+    stationStates,
     goals,
     pacing,
   };
@@ -110,7 +115,6 @@ export const STAGES: readonly StageDef[] = [
     1,
     "San Francisco",
     "San Francisco",
-    "CALIFORNIA",
     30,
     "Golden Gate Bridge",
     {
@@ -157,12 +161,12 @@ export const STAGES: readonly StageDef[] = [
     ],
     { trafficInterval: 4.1, spawnInterval: 1.15 },
     [],
+    [],
   ),
   stage(
     2,
     "San Francisco",
     "Reno",
-    "NEVADA",
     218,
     "Donner Summit",
     {
@@ -208,12 +212,12 @@ export const STAGES: readonly StageDef[] = [
       },
     ],
     { trafficInterval: 4.0, spawnInterval: 1.12 },
+    ["CALIFORNIA"],
   ),
   stage(
     3,
     "Reno",
     "West Wendover",
-    "NEVADA",
     398,
     "Wendover Will",
     {
@@ -259,12 +263,12 @@ export const STAGES: readonly StageDef[] = [
       },
     ],
     { trafficInterval: 3.9, spawnInterval: 1.08 },
+    ["NEVADA", "NEVADA"],
   ),
   stage(
     4,
     "West Wendover",
     "Salt Lake City",
-    "UTAH",
     121,
     "Tree of Utah",
     {
@@ -303,12 +307,12 @@ export const STAGES: readonly StageDef[] = [
     ],
     { trafficInterval: 3.8, spawnInterval: 1.05 },
     [],
+    [],
   ),
   stage(
     5,
     "Salt Lake City",
     "Moab",
-    "UTAH",
     237,
     "Delicate Arch",
     {
@@ -354,12 +358,12 @@ export const STAGES: readonly StageDef[] = [
       },
     ],
     { trafficInterval: 3.6, spawnInterval: 1.0 },
+    ["UTAH"],
   ),
   stage(
     6,
     "Moab",
     "Denver",
-    "COLORADO",
     354,
     "Eisenhower Tunnel",
     {
@@ -405,12 +409,12 @@ export const STAGES: readonly StageDef[] = [
       },
     ],
     { trafficInterval: 3.4, spawnInterval: 0.95 },
+    ["COLORADO"],
   ),
   stage(
     7,
     "Denver",
     "Hays",
-    "KANSAS",
     341,
     "Buffalo Bill statue",
     {
@@ -456,12 +460,12 @@ export const STAGES: readonly StageDef[] = [
       },
     ],
     { trafficInterval: 3.3, spawnInterval: 0.9 },
+    ["KANSAS"],
   ),
   stage(
     8,
     "Hays",
     "Kansas City",
-    "KANSAS",
     267,
     "Cathedral of the Plains",
     {
@@ -507,12 +511,12 @@ export const STAGES: readonly StageDef[] = [
       },
     ],
     { trafficInterval: 3.2, spawnInterval: 0.85 },
+    ["KANSAS"],
   ),
   stage(
     9,
     "Kansas City",
     "St. Louis",
-    "MISSOURI",
     248,
     "Gateway Arch",
     {
@@ -558,12 +562,12 @@ export const STAGES: readonly StageDef[] = [
       },
     ],
     { trafficInterval: 3.0, spawnInterval: 0.8 },
+    ["MISSOURI"],
   ),
   stage(
     10,
     "St. Louis",
     "Louisville",
-    "KENTUCKY",
     260,
     "Big Four Bridge",
     {
@@ -609,12 +613,12 @@ export const STAGES: readonly StageDef[] = [
       },
     ],
     { trafficInterval: 2.9, spawnInterval: 0.78 },
+    ["ILLINOIS"],
   ),
   stage(
     11,
     "Louisville",
     "Lewisburg",
-    "WEST VIRGINIA",
     358,
     "New River Gorge Bridge",
     {
@@ -660,12 +664,12 @@ export const STAGES: readonly StageDef[] = [
       },
     ],
     { trafficInterval: 2.7, spawnInterval: 0.74 },
+    ["KENTUCKY"],
   ),
   stage(
     12,
     "Lewisburg",
     "Virginia Beach",
-    "VIRGINIA",
     314,
     "King Neptune",
     {
@@ -711,6 +715,7 @@ export const STAGES: readonly StageDef[] = [
       },
     ],
     { trafficInterval: 2.6, spawnInterval: 0.7 },
+    ["VIRGINIA"],
   ),
 ];
 

@@ -350,16 +350,28 @@ if (!fs.existsSync(path.join(root, "dist/images/og/chopper-or-die.png"))) {
 
 function stubElement() {
   const children = [];
-  return {
+  const classes = new Set();
+  const listeners = new Map();
+  const el = {
     textContent: "",
     style: {},
     className: "",
     classList: {
-      add() {},
-      remove() {},
-      toggle() {},
-      contains() {
-        return false;
+      add(...names) {
+        for (const name of names) classes.add(name);
+      },
+      remove(...names) {
+        for (const name of names) classes.delete(name);
+      },
+      toggle(name, force) {
+        if (force === true) classes.add(name);
+        else if (force === false) classes.delete(name);
+        else if (classes.has(name)) classes.delete(name);
+        else classes.add(name);
+        return classes.has(name);
+      },
+      contains(name) {
+        return classes.has(name);
       },
     },
     children,
@@ -371,12 +383,23 @@ function stubElement() {
       children.push(node);
       return node;
     },
-    addEventListener() {},
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    dispatchEvent(event) {
+      for (const fn of listeners.get(event.type) ?? []) fn(event);
+      return true;
+    },
+    click() {
+      el.dispatchEvent(new Event("click"));
+    },
     setAttribute() {},
     getAttribute() {
       return null;
     },
   };
+  return el;
 }
 
 function makeFakeAudioContext() {
@@ -848,8 +871,15 @@ for (let index = 0; index < 12; index += 1) {
   if (stage.toCity !== expectedCities[index]) {
     fail(`Stage ${index + 1} ends at ${stage.toCity}, expected ${expectedCities[index]}`);
   }
-  if (!stage.state || stage.state !== stage.state.toUpperCase()) {
-    fail(`Stage ${index + 1} state must be uppercase, got ${stage.state}`);
+  if (stage.stationStates.length !== stage.stationFractions.length) {
+    fail(
+      `Stage ${index + 1} stationStates length ${stage.stationStates.length} != fractions`,
+    );
+  }
+  for (const state of stage.stationStates) {
+    if (!state || state !== state.toUpperCase()) {
+      fail(`Stage ${index + 1} station state must be uppercase, got ${state}`);
+    }
   }
 }
 if (STAGES[1].distanceUnits !== 218000) {
@@ -1167,53 +1197,62 @@ for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
   }
   if (
     session.hud.oogLine.textContent !==
-    "PUSHED BACK TO: GAS STATION, NEVADA, STAGE 2."
+    "PUSHED BACK TO: GAS STATION, CALIFORNIA, STAGE 2."
   ) {
     fail(`Out of gas station label wrong: ${session.hud.oogLine.textContent}`);
   }
-  const expectedStates = [
-    "CALIFORNIA",
-    "NEVADA",
-    "NEVADA",
-    "UTAH",
-    "UTAH",
-    "COLORADO",
-    "KANSAS",
-    "KANSAS",
-    "MISSOURI",
-    "KENTUCKY",
-    "WEST VIRGINIA",
-    "VIRGINIA",
-  ];
+  const expectedStationStates = {
+    2: ["CALIFORNIA"],
+    3: ["NEVADA", "NEVADA"],
+    5: ["UTAH"],
+    6: ["COLORADO"],
+    7: ["KANSAS"],
+    8: ["KANSAS"],
+    9: ["MISSOURI"],
+    10: ["ILLINOIS"],
+    11: ["KENTUCKY"],
+    12: ["VIRGINIA"],
+  };
   for (let index = 0; index < STAGES.length; index += 1) {
     const stage = STAGES[index];
-    if (stage.state !== expectedStates[index]) {
-      fail(`Stage ${stage.id} state must be ${expectedStates[index]}, got ${stage.state}`);
-    }
     const startLine = outOfGasPushLine(stage, null);
     const expectedStart = `PUSHED BACK TO: STAGE START, ${stage.fromCity.toUpperCase()}.`;
     if (startLine !== expectedStart) {
       fail(`Stage ${stage.id} start OOG line wrong: ${startLine}`);
     }
-    if (stage.stationFractions.length > 0) {
-      const stationLine = outOfGasPushLine(stage, 0);
-      const expectedStation = `PUSHED BACK TO: GAS STATION, ${stage.state}, STAGE ${stage.id}.`;
+    const expectedStates = expectedStationStates[stage.id] ?? [];
+    if (stage.stationStates.length !== expectedStates.length) {
+      fail(
+        `Stage ${stage.id} must have ${expectedStates.length} station states, got ${stage.stationStates.length}`,
+      );
+    }
+    for (let station = 0; station < expectedStates.length; station += 1) {
+      const stationLine = outOfGasPushLine(stage, station);
+      const expectedStation = `PUSHED BACK TO: GAS STATION, ${expectedStates[station]}, STAGE ${stage.id}.`;
       if (stationLine !== expectedStation) {
-        fail(`Stage ${stage.id} station OOG line wrong: ${stationLine}`);
+        fail(`Stage ${stage.id} station ${station} OOG line wrong: ${stationLine}`);
       }
-      if (stationLine.includes(`GAS STATION 1, STAGE ${stage.id}`)) {
-        fail(`Stage ${stage.id} must not use the old OOG station format`);
+      if (stage.stationStates[station] !== expectedStates[station]) {
+        fail(
+          `Stage ${stage.id} station ${station} state must be ${expectedStates[station]}, got ${stage.stationStates[station]}`,
+        );
       }
     }
   }
   if (outOfGasPushLine(STAGES[2], 0) !== "PUSHED BACK TO: GAS STATION, NEVADA, STAGE 3.") {
-    fail("Stage 3 station OOG line must match §7.3 example");
+    fail("Stage 3 station 0 OOG line must be GAS STATION, NEVADA, STAGE 3.");
+  }
+  if (outOfGasPushLine(STAGES[2], 1) !== "PUSHED BACK TO: GAS STATION, NEVADA, STAGE 3.") {
+    fail("Stage 3 station 1 OOG line must be GAS STATION, NEVADA, STAGE 3.");
   }
   if (outOfGasPushLine(STAGES[1], null) !== "PUSHED BACK TO: STAGE START, SAN FRANCISCO.") {
     fail("Stage 2 start OOG line must use the start city");
   }
   if (outOfGasPushLine(STAGES[2], null) !== "PUSHED BACK TO: STAGE START, RENO.") {
     fail("Stage 3 start OOG line must be STAGE START, RENO");
+  }
+  if ("state" in STAGES[0]) {
+    fail("Stages must not keep a stage-level state field for OOG stations");
   }
   const healthBefore = session.game.health;
   const goalsBefore = session.goals.map((goal) => ({ ...goal }));
@@ -1433,7 +1472,88 @@ try {
   }
   for (let step = 0; step < 60; step += 1) update(session, 1 / 60);
   if (session.game.distance !== d2) fail("Nothing may advance while paused after blur");
-  console.log("start.ts blur+visibility pause ok");
+
+  startGame(session);
+  session.game.spawnTimer = 1e9;
+  session.game.trafficTimer = 1e9;
+  const clearStage = STAGES[0];
+  for (const goal of clearStage.goals.filter((item) => item.required)) {
+    const row = session.goals.find((item) => item.id === goal.id);
+    row.count = goal.target;
+    row.done = true;
+  }
+  session.game.stageDistance = clearStage.distanceUnits - 1;
+  update(session, 1 / 60);
+  if (session.game.mode !== "stageClear") {
+    fail(`TITLE clear setup must reach stageClear, got ${session.game.mode}`);
+  }
+  document.getElementById("clearTitleBtn").click();
+  if (session.game.mode !== "title") {
+    fail(`Clear TITLE must return to title, got ${session.game.mode}`);
+  }
+  if (!session.hud.stageClearOverlay.classList.contains("hidden")) {
+    fail("Clear TITLE must hide the clear overlay");
+  }
+  if (session.hud.titleOverlay.classList.contains("hidden")) {
+    fail("Clear TITLE must show the title overlay");
+  }
+
+  startGame(session);
+  session.game.spawnTimer = 1e9;
+  session.game.trafficTimer = 1e9;
+  for (const goal of session.goals) {
+    goal.done = false;
+    goal.count = 0;
+  }
+  session.game.stageDistance = STAGES[0].distanceUnits - 1;
+  update(session, 1 / 60);
+  if (session.game.mode !== "stageFailed") {
+    fail(`TITLE failed setup must reach stageFailed, got ${session.game.mode}`);
+  }
+  document.getElementById("failedTitleBtn").click();
+  if (session.game.mode !== "title") {
+    fail(`Failed TITLE must return to title, got ${session.game.mode}`);
+  }
+  if (!session.hud.stageFailedOverlay.classList.contains("hidden")) {
+    fail("Failed TITLE must hide the failed overlay");
+  }
+  if (session.hud.titleOverlay.classList.contains("hidden")) {
+    fail("Failed TITLE must show the title overlay");
+  }
+
+  startGame(session);
+  applyDevJump(session, 2, 0.4);
+  session.game.spawnTimer = 1e9;
+  session.game.trafficTimer = 1e9;
+  session.game.stationsVisited = [];
+  session.game.fuelGal = 2;
+  session.game.stageDistance = STAGES[1].distanceUnits * 0.5;
+  update(session, 1 / 60);
+  if (session.checkpoint == null || session.checkpoint.stationIndex !== 0) {
+    fail("TITLE oog setup needs a station checkpoint");
+  }
+  session.game.fuelGal = 0.00001;
+  session.game.outOfGasPending = false;
+  session.game.sputterTimer = 0;
+  let oogSteps = 0;
+  while (session.game.mode === "playing" && oogSteps < 600) {
+    update(session, 1 / 60);
+    oogSteps += 1;
+  }
+  if (session.game.mode !== "outOfGas") {
+    fail(`TITLE oog setup must reach outOfGas, got ${session.game.mode}`);
+  }
+  document.getElementById("oogTitleBtn").click();
+  if (session.game.mode !== "title") {
+    fail(`Out-of-gas TITLE must return to title, got ${session.game.mode}`);
+  }
+  if (!session.hud.outOfGasOverlay.classList.contains("hidden")) {
+    fail("Out-of-gas TITLE must hide the out-of-gas overlay");
+  }
+  if (session.hud.titleOverlay.classList.contains("hidden")) {
+    fail("Out-of-gas TITLE must show the title overlay");
+  }
+  console.log("start.ts blur+visibility pause + TITLE overlays ok");
 }
 
 function simulateToDistance(hz, targetDistance, seed) {
