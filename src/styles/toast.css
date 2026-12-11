@@ -805,18 +805,44 @@ html.scroll-lock { overflow: hidden; }
 .scene[data-slug='half-the-job'] .t-display { margin: auto; min-height: 0; }
 .scene[data-slug='closing-definition'] .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .scene[data-variant='tall'][data-slug='closing-definition'] .cols-3 { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); }
-.scene[data-scene='feedback-loop'] .diagram-frame { flex: 1; height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.scene[data-scene='feedback-loop'] .board { position: relative; }
+.scene[data-scene='feedback-loop'] .diagram-frame { position: absolute; inset: 0; min-height: 0; height: auto; display: flex; align-items: center; justify-content: center; container-type: size; }
+.scene[data-variant='wide'][data-scene='feedback-loop'] .rm-row { position: absolute; left: 8px; right: 8px; top: 58%; transform: translateY(-50%); z-index: 2; }
+.scene[data-variant='tall'][data-scene='feedback-loop'] .rm-row { position: absolute; left: 74%; top: 39.47%; width: 150px; transform: translate(-50%, -50%); z-index: 2; flex-direction: column; align-items: stretch; }
+.scene[data-variant='tall'][data-scene='feedback-loop'] .rm-row span { display: block; max-width: 150px; white-space: normal; overflow-wrap: normal; hyphens: manual; }
 .loop-fit { position: relative; max-width: 100%; max-height: 100%; }
-.scene[data-variant='wide'][data-scene='feedback-loop'] .loop-fit { width: 100%; max-height: 100%; aspect-ratio: 1080 / 500; }
-.scene[data-variant='tall'][data-scene='feedback-loop'] .loop-fit { height: 100%; max-width: 100%; width: auto; aspect-ratio: 360 / 520; }
+.scene[data-variant='wide'][data-scene='feedback-loop'] .loop-fit { width: min(100cqw, calc(100cqh * 1128 / 558)); height: auto; aspect-ratio: 1128 / 558; }
+.scene[data-variant='tall'][data-scene='feedback-loop'] .loop-fit { width: min(100cqw, calc(100cqh * 370 / 380)); height: auto; aspect-ratio: 370 / 380; }
 .loop-fit .fill-svg { position: absolute; inset: 0; }
-.scene[data-scene='feedback-loop'] .html-node, .scene[data-scene='feedback-loop'] .float-chip { max-width: 28%; font-size: clamp(12px, 2.2cqh, 18px); padding: 10px 12px; }
-.scene[data-variant='tall'][data-scene='feedback-loop'] .html-node { width: 41.666%; max-width: 41.666%; font-size: 12px; padding: 4px 6px; white-space: nowrap; box-sizing: border-box; }
-.scene[data-variant='tall'][data-scene='feedback-loop'] .float-chip { width: auto; max-width: 34%; font-size: 12px; padding: 4px 6px; white-space: normal; overflow-wrap: anywhere; box-sizing: border-box; }
-.word-card { width: 100%; min-height: 42cqh; box-sizing: border-box; justify-content: flex-start; align-items: center; gap: 12px; }
-.scene[data-slug='closing-definition'] .card { box-sizing: border-box; min-width: 0; padding: 12px 14px; }
+.scene[data-scene='feedback-loop'] .html-node,
+.scene[data-scene='feedback-loop'] .float-chip {
+  width: max-content;
+  max-width: none;
+  min-width: 150px;
+  min-height: 56px;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  hyphens: manual;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.scene[data-variant='tall'][data-scene='feedback-loop'] .float-chip {
+  white-space: normal;
+  max-width: 150px;
+}
+.word-card { width: 100%; min-height: 42cqh; box-sizing: border-box; justify-content: center; align-items: center; gap: 12px; }
+.scene[data-slug='closing-definition'] .card { box-sizing: border-box; min-width: 0; }
 .scene[data-slug='closing-definition'] .t-label,
-.scene[data-slug='closing-definition'] .t-body { display: block; max-width: 100%; overflow-wrap: anywhere; }
+.scene[data-slug='closing-definition'] .t-body { display: block; max-width: 100%; overflow-wrap: normal; hyphens: manual; }
+@container canvas (max-width: 720px) {
+  .scene[data-slug='closing-definition'] .cols-3 { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+}
 .scene[data-scene='half-cicd'] .board,
 .scene[data-scene='thesis'] .board,
 .scene[data-scene='pipeline-stages'] .board,
@@ -960,7 +986,7 @@ html.scroll-lock { overflow: hidden; }
   min-height: 0;
 }
 .scene[data-variant='tall'] .dial { width: 32px; height: 32px; }
-.scene[data-variant='tall'] .rm-note { position: static; margin: 0; font-size: 12px; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
+.scene[data-variant='tall'] .rm-note { position: static; align-self: stretch; width: 100%; max-width: 100%; margin: 0; font-size: 12px; line-height: 1.15; text-align: center; white-space: normal; overflow-wrap: normal; hyphens: manual; }
 .scene[data-variant='tall'] .toaster-body { width: 96px; height: 32px; margin: 0; }
 .scene[data-variant='tall'] .flame { top: 2px; bottom: auto; height: 16px; }
 .scene[data-variant='tall'] .smoke { top: 14px; height: 16px; }

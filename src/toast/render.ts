@@ -254,24 +254,27 @@ function renderDelivery(): string {
 
 function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]): string {
   const wide = layout === "wide";
-  const view = wide ? "0 0 1080 500" : "0 0 360 520";
-  const forward = wide ? "M 230 60 H 450 M 630 60 H 850" : "M 130 88 V 172 M 130 228 V 312";
-  const retA = wide ? "M 950 105 V 440 H 630" : "M 130 368 V 450 H 195";
-  const retB = wide ? "M 450 440 H 130 V 105" : "M 345 450 H 345 V 60 H 205";
-  const retC = wide ? "M 540 370 V 115" : "M 270 422 V 200 H 205";
+  const view = wide ? "0 0 1128 558" : "0 0 370 380";
+  const forward = wide ? "M 260 80 H 484 M 644 80 H 868" : "M 100 72 V 118 M 100 182 V 228";
+  const retA = wide ? "M 948 112 V 470 H 644" : "M 180 260 H 275 V 308";
+  const retB = wide ? "M 484 470 H 180 V 112" : "M 275 308 V 40 H 180";
+  const retC = wide ? "M 564 400 V 112" : "M 180 340 H 100 V 292";
   const nodes = wide
     ? [
-        ["node-spec", "SPECIFICATIONS", "12%", "12%"],
-        ["node-pipe", "PIPELINE", "50%", "12%"],
-        ["node-prod", "PRODUCTION", "88%", "12%"],
-        ["node-ver", "VERIFICATION", "50%", "88%"],
+        ["node-spec", "SPECIFICATIONS", "15.96%", "14.34%"],
+        ["node-pipe", "PIPELINE", "50%", "14.34%"],
+        ["node-prod", "PRODUCTION", "84.04%", "14.34%"],
+        ["node-ver", "VERIFICATION", "50%", "84.23%"],
       ]
     : [
-        ["node-spec", "SPECIFICATIONS", "36.1%", "11.5%"],
-        ["node-pipe", "PIPELINE", "36.1%", "38.5%"],
-        ["node-prod", "PRODUCTION", "36.1%", "65.4%"],
-        ["node-ver", "VERIFICATION", "75%", "86.5%"],
+        ["node-spec", "SPECIFICATIONS", "27.03%", "10.53%"],
+        ["node-pipe", "PIPELINE", "27.03%", "39.47%"],
+        ["node-prod", "PRODUCTION", "27.03%", "68.42%"],
+        ["node-ver", "VERIFICATION", "74.32%", "89.47%"],
       ];
+  const beside = wide
+    ? { tighten: ["15.96%", "34%"], trigger: ["50%", "34%"], harden: ["84.04%", "34%"] }
+    : { tighten: ["74%", "10.53%"], trigger: ["74%", "39.47%"], harden: ["74%", "68.42%"] };
   const markers = kind === "regulates"
     ? `<div data-rm-only class="rm-row"><span class="t-label">1 FAILURE</span><span class="t-label">2 EVIDENCE TO SPEC AND PIPELINE</span><span class="t-label">3 RETRY OK</span></div>`
     : "";
@@ -288,16 +291,16 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
         <path id="p-return-a" d="${retA}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
         <path id="p-return-b" d="${retB}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
         <path id="p-return-c" d="${retC}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
-        <circle data-el="token" r="6" fill="#14f1d9" cx="0" cy="0"/>
-        <circle data-el="pulse" r="6" fill="#ff8fa0" cx="0" cy="0" hidden/>
-        <circle data-el="pulse-c" r="6" fill="#ff8fa0" cx="0" cy="0" hidden/>
+        <circle data-el="token" r="${wide ? "8" : "5"}" fill="#14f1d9" cx="0" cy="0"/>
+        <circle data-el="pulse" r="${wide ? "8" : "5"}" fill="#ff8fa0" cx="0" cy="0" hidden/>
+        <circle data-el="pulse-c" r="${wide ? "8" : "5"}" fill="#ff8fa0" cx="0" cy="0" hidden/>
       </svg>
       ${nodes.map(([id, label, x, y]) => `<div data-el="${id}" class="html-node t-label" style="left:${x};top:${y}">${id === "node-prod" ? `<span data-el="prod-label">PRODUCTION</span>` : label}</div>`).join("")}
-      <div data-el="badge-tighten" class="float-chip t-label" style="left:${wide ? "50%" : "84%"};top:${wide ? "40%" : "26%"}" hidden>TIGHTEN SPEC</div>
-      <div data-el="badge-harden" class="float-chip t-label" style="left:${wide ? "50%" : "84%"};top:${wide ? "58%" : "52%"}" hidden>HARDEN OUTPUT</div>
-      <div data-el="chip-trigger" class="float-chip t-label" style="left:${wide ? "50%" : "84%"};top:50%" hidden>TRIGGER CORRECTIONS</div>
-      <div data-el="chip-tighten" class="float-chip t-label" style="left:${wide ? "50%" : "84%"};top:${wide ? "34%" : "26%"}" hidden>TIGHTEN SPECIFICATIONS</div>
-      <div data-el="chip-harden" class="float-chip t-label" style="left:${wide ? "50%" : "84%"};top:${wide ? "66%" : "72%"}" hidden>HARDEN FUTURE OUTPUT</div>
+      <div data-el="badge-tighten" class="float-chip t-label" style="left:${beside.tighten[0]};top:${beside.tighten[1]}" hidden>TIGHTEN SPEC</div>
+      <div data-el="badge-harden" class="float-chip t-label" style="left:${beside.harden[0]};top:${beside.harden[1]}" hidden>HARDEN OUTPUT</div>
+      <div data-el="chip-trigger" class="float-chip t-label" style="left:${beside.trigger[0]};top:${beside.trigger[1]}" hidden>TRIGGER CORRECTIONS</div>
+      <div data-el="chip-tighten" class="float-chip t-label" style="left:${beside.tighten[0]};top:${beside.tighten[1]}" hidden>TIGHTEN SPECIFICATIONS</div>
+      <div data-el="chip-harden" class="float-chip t-label" style="left:${beside.harden[0]};top:${beside.harden[1]}" hidden>HARDEN FUTURE OUTPUT</div>
       </div>
     </div>
     ${markers}

@@ -14,6 +14,21 @@ function fail(message) {
   process.exit(1);
 }
 
+function wrapProblems(css) {
+  const problems = [];
+  const banned = [
+    ["overflow-wrap:\\s*anywhere", "overflow-wrap: anywhere"],
+    ["overflow-wrap:\\s*break-word", "overflow-wrap: break-word"],
+    ["word-break:\\s*break-all", "word-break: break-all"],
+    ["word-wrap:\\s*break-word", "word-wrap: break-word"],
+  ];
+  for (const [pattern, label] of banned) {
+    const found = css.match(new RegExp(pattern));
+    if (found) problems.push(`toast.css ${label}`);
+  }
+  return problems;
+}
+
 function displayCapProblems(css) {
   const problems = [];
   for (const block of css.split("}")) {
@@ -405,10 +420,63 @@ const measureExpression = `(() => {
         if (!steps || getComputedStyle(steps).display === "none" || steps.getBoundingClientRect().height < 1) spec.push("step-row hidden");
         if (!holding || getComputedStyle(holding).display === "none" || holding.getBoundingClientRect().height < 1) spec.push("holding hidden");
       }
-      if (variant === "tall" && (id === 19 || id === 36)) {
+      if ((variant === "tall" || variant === "wide") && (id === 19 || id === 36)) {
         const svg = canvas.querySelector(".diagram-frame svg");
         const viewBox = svg ? svg.getAttribute("viewBox") : "";
-        if (viewBox !== "0 0 360 520") spec.push("viewBox " + viewBox);
+        const tall = variant === "tall";
+        if (viewBox !== (tall ? "0 0 370 380" : "0 0 1128 558")) spec.push("viewBox " + viewBox);
+        const fit = canvas.querySelector(".loop-fit");
+        const fitBox = fit ? fit.getBoundingClientRect() : null;
+        const places = tall
+          ? [
+              ["node-spec", 100 / 370, 40 / 380],
+              ["node-pipe", 100 / 370, 150 / 380],
+              ["node-prod", 100 / 370, 260 / 380],
+              ["node-ver", 275 / 370, 340 / 380],
+            ]
+          : [
+              ["node-spec", 180 / 1128, 80 / 558],
+              ["node-pipe", 564 / 1128, 80 / 558],
+              ["node-prod", 948 / 1128, 80 / 558],
+              ["node-ver", 564 / 1128, 470 / 558],
+            ];
+        if (!fitBox || fitBox.width < 1) spec.push("loop-fit missing");
+        else {
+          for (const [name, expectX, expectY] of places) {
+            const node = canvas.querySelector("[data-el='" + name + "']");
+            const rect = node ? node.getBoundingClientRect() : null;
+            if (!rect) {
+              spec.push(name + " missing");
+              continue;
+            }
+            const centerX = (rect.left + rect.width / 2 - fitBox.left) / fitBox.width;
+            const centerY = (rect.top + rect.height / 2 - fitBox.top) / fitBox.height;
+            if (Math.abs(centerX - expectX) > 0.04 || Math.abs(centerY - expectY) > 0.04) {
+              spec.push(name + " at " + centerX.toFixed(3) + "," + centerY.toFixed(3));
+            }
+          }
+        }
+        const pills = [...canvas.querySelectorAll(".html-node, .float-chip")].filter((element) => visible(element));
+        for (let left = 0; left < pills.length; left += 1) {
+          for (let right = left + 1; right < pills.length; right += 1) {
+            const a = pills[left].getBoundingClientRect();
+            const b = pills[right].getBoundingClientRect();
+            const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (width > 0 && height > 0) {
+              const an = pills[left].getAttribute("data-el") || "pill";
+              const bn = pills[right].getAttribute("data-el") || "pill";
+              const pair = an + " x " + bn;
+              if (!overlaps.includes(pair)) overlaps.push(pair);
+            }
+          }
+        }
+      }
+      const caption = document.querySelector("#vo-text");
+      if (caption) {
+        const voice = caption.getBoundingClientRect();
+        const crosses = voice.width > 1 && voice.height > 1 && voice.left < box.right - 1 && voice.right > box.left + 1 && voice.top < box.bottom - 1 && voice.bottom > box.top + 1;
+        if (crosses) spec.push("vo intersects canvas");
       }
       if (id === 16) {
         const ring = canvas.querySelector(".emphasis");
@@ -459,6 +527,8 @@ const measureExpression = `(() => {
     if (!reduced) {
       seek(6, 0.15);
       if (opacityOf("row-1") > 0.05) cues.push("beat 6 t=0.15 row-1 opacity " + opacityOf("row-1"));
+      seek(6, 0.5);
+      if (opacityOf("row-1") < 0.9) cues.push("beat 6 t=0.50 row-1 opacity " + opacityOf("row-1"));
       seek(7, 0.05);
       if (opacityOf("row-1") < 0.9) cues.push("beat 7 t=0.05 row-1 opacity " + opacityOf("row-1"));
       if (opacityOf("row-2") > 0.05) cues.push("beat 7 t=0.05 row-2 opacity " + opacityOf("row-2"));
@@ -497,8 +567,11 @@ async function evaluate(client, sessionId, expression) {
 }
 
 async function main() {
-  const capProblems = displayCapProblems(fs.readFileSync(path.join(root, "src/styles/toast.css"), "utf8"));
+  const toastCss = fs.readFileSync(path.join(root, "src/styles/toast.css"), "utf8");
+  const capProblems = displayCapProblems(toastCss);
   if (capProblems.length) fail(capProblems.join("\n"));
+  const bannedWraps = wrapProblems(toastCss);
+  if (bannedWraps.length) fail(bannedWraps.join("\n"));
   if (!fs.existsSync(path.join(dist, "toaster", "index.html"))) {
     fail("dist/toaster/index.html is missing. Build the site before the runtime check.");
   }
