@@ -54,6 +54,7 @@ export interface StageDef {
   id: number;
   fromCity: string;
   toCity: string;
+  state: string;
   miles: number;
   distanceUnits: number;
   landmark: string;
@@ -79,6 +80,7 @@ function stage(
   id: number,
   fromCity: string,
   toCity: string,
+  state: string,
   miles: number,
   landmark: string,
   colors: StageColors,
@@ -92,6 +94,7 @@ function stage(
     id,
     fromCity,
     toCity,
+    state,
     miles,
     distanceUnits: miles * MILES_TO_UNITS,
     landmark,
@@ -107,6 +110,7 @@ export const STAGES: readonly StageDef[] = [
     1,
     "San Francisco",
     "San Francisco",
+    "CALIFORNIA",
     30,
     "Golden Gate Bridge",
     {
@@ -158,6 +162,7 @@ export const STAGES: readonly StageDef[] = [
     2,
     "San Francisco",
     "Reno",
+    "NEVADA",
     218,
     "Donner Summit",
     {
@@ -208,6 +213,7 @@ export const STAGES: readonly StageDef[] = [
     3,
     "Reno",
     "West Wendover",
+    "NEVADA",
     398,
     "Wendover Will",
     {
@@ -258,6 +264,7 @@ export const STAGES: readonly StageDef[] = [
     4,
     "West Wendover",
     "Salt Lake City",
+    "UTAH",
     121,
     "Tree of Utah",
     {
@@ -301,6 +308,7 @@ export const STAGES: readonly StageDef[] = [
     5,
     "Salt Lake City",
     "Moab",
+    "UTAH",
     237,
     "Delicate Arch",
     {
@@ -351,6 +359,7 @@ export const STAGES: readonly StageDef[] = [
     6,
     "Moab",
     "Denver",
+    "COLORADO",
     354,
     "Eisenhower Tunnel",
     {
@@ -401,6 +410,7 @@ export const STAGES: readonly StageDef[] = [
     7,
     "Denver",
     "Hays",
+    "KANSAS",
     341,
     "Buffalo Bill statue",
     {
@@ -451,6 +461,7 @@ export const STAGES: readonly StageDef[] = [
     8,
     "Hays",
     "Kansas City",
+    "KANSAS",
     267,
     "Cathedral of the Plains",
     {
@@ -501,6 +512,7 @@ export const STAGES: readonly StageDef[] = [
     9,
     "Kansas City",
     "St. Louis",
+    "MISSOURI",
     248,
     "Gateway Arch",
     {
@@ -551,6 +563,7 @@ export const STAGES: readonly StageDef[] = [
     10,
     "St. Louis",
     "Louisville",
+    "KENTUCKY",
     260,
     "Big Four Bridge",
     {
@@ -601,6 +614,7 @@ export const STAGES: readonly StageDef[] = [
     11,
     "Louisville",
     "Lewisburg",
+    "WEST VIRGINIA",
     358,
     "New River Gorge Bridge",
     {
@@ -651,6 +665,7 @@ export const STAGES: readonly StageDef[] = [
     12,
     "Lewisburg",
     "Virginia Beach",
+    "VIRGINIA",
     314,
     "King Neptune",
     {
@@ -727,8 +742,4 @@ export function formatStageLabel(stageIndex: number): string {
 export function stageClearBonus(ridesTaken: number): number {
   const rides = Math.max(1, ridesTaken);
   return Math.round(STAGE_CLEAR_BONUS_BASE / rides);
-}
-
-export function fuelStopsForLeg(miles: number): number {
-  return Math.max(0, Math.ceil(miles / SAFE_RANGE_MI) - 1);
 }

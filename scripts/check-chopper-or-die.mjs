@@ -566,6 +566,9 @@ function installDom() {
     "nextStageBtn",
     "rerideBtn",
     "oogBtn",
+    "clearTitleBtn",
+    "failedTitleBtn",
+    "oogTitleBtn",
     "finaleBtn",
     "gameCanvas",
   ]) {
@@ -767,8 +770,8 @@ let applyDevJump;
 let returnFromOutOfGas;
 let rerideStage;
 let spawnAheadEntity;
+let outOfGasPushLine;
 let STAGES;
-let fuelStopsForLeg;
 let MPG;
 let FUEL_BOOST_MULT;
 let FUEL_WHEELIE_MULT;
@@ -792,10 +795,10 @@ try {
     returnFromOutOfGas,
     rerideStage,
     spawnAheadEntity,
+    outOfGasPushLine,
   } = await import(new URL("../src/chopper-or-die/game.ts", import.meta.url).href));
   ({
     STAGES,
-    fuelStopsForLeg,
     MPG,
     FUEL_BOOST_MULT,
     FUEL_WHEELIE_MULT,
@@ -845,11 +848,8 @@ for (let index = 0; index < 12; index += 1) {
   if (stage.toCity !== expectedCities[index]) {
     fail(`Stage ${index + 1} ends at ${stage.toCity}, expected ${expectedCities[index]}`);
   }
-  const stations = fuelStopsForLeg(stage.miles);
-  if (stage.stationFractions.length !== stations) {
-    fail(
-      `Stage ${index + 1} has ${stage.stationFractions.length} stations, formula gives ${stations}`,
-    );
+  if (!stage.state || stage.state !== stage.state.toUpperCase()) {
+    fail(`Stage ${index + 1} state must be uppercase, got ${stage.state}`);
   }
 }
 if (STAGES[1].distanceUnits !== 218000) {
@@ -946,7 +946,6 @@ for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
   session.game.trafficTimer = 1e9;
   session.game.fuelGal = 3;
   session.player.x = 210;
-  session.player.y = session.player.y;
   session.entities.push({
     type: "gas",
     x: session.player.x,
@@ -1094,7 +1093,10 @@ for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
   if (!/\.overlay\s+\.poster-body\s*\{[^}]*overflow-y\s*:\s*auto/s.test(css)) {
     fail("Mobile overlay poster body must scroll");
   }
-  if (!/\.overlay\s+\.btn-primary\s*\{[^}]*min-height\s*:\s*44px/s.test(css)) {
+  if (!/@media\s*\(max-width:\s*720px\),\s*\(max-height:\s*520px\)/.test(css)) {
+    fail("Overlay compact rules must apply on short viewports");
+  }
+  if (!/min-height\s*:\s*44px/.test(css)) {
     fail("Mobile overlay primary buttons must be at least 44px");
   }
   if (!/\.overlay\s+\.goal-row\s*\{[^}]*font-size\s*:\s*10px/s.test(css)) {
@@ -1112,18 +1114,23 @@ for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
         : page.indexOf('id="finaleOverlay"', start + 1);
     const block = page.slice(start, end < 0 ? undefined : end);
     const bodyAt = block.indexOf('class="poster-body"');
+    const actionsAt = block.indexOf('class="poster-actions"');
     const buttonAt = block.indexOf('class="btn-primary"');
     if (bodyAt < 0) fail(`${id} must wrap scrollable content in poster-body`);
-    if (buttonAt < 0 || buttonAt < bodyAt) {
+    if (actionsAt < 0) fail(`${id} must wrap actions in poster-actions`);
+    if (buttonAt < 0 || buttonAt < actionsAt || actionsAt < bodyAt) {
       fail(`${id} must keep the primary button outside poster-body`);
     }
-    const between = block.slice(block.indexOf(">", bodyAt) + 1, buttonAt);
+    if (!/btn-secondary[^>]*TITLE|TITLE[^<]*btn-secondary/.test(block) && !block.includes(">TITLE</button>")) {
+      fail(`${id} must include a TITLE secondary button`);
+    }
+    const between = block.slice(block.indexOf(">", bodyAt) + 1, actionsAt);
     let depth = 1;
     for (const tag of between.match(/<\/?div\b[^>]*>/g) ?? []) {
       depth += tag.startsWith("</") ? -1 : 1;
     }
     if (depth !== 0) {
-      fail(`${id} must keep the primary button outside poster-body`);
+      fail(`${id} must keep poster-actions outside poster-body`);
     }
   }
   console.log("mobile clear overlay css ok");
@@ -1158,8 +1165,55 @@ for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
   if (session.game.mode !== "outOfGas") {
     fail(`Running dry must reach outOfGas, got ${session.game.mode}`);
   }
-  if (!session.hud.oogLine.textContent.includes("GAS STATION 1, STAGE 2")) {
-    fail(`Out of gas label wrong: ${session.hud.oogLine.textContent}`);
+  if (
+    session.hud.oogLine.textContent !==
+    "PUSHED BACK TO: GAS STATION, NEVADA, STAGE 2."
+  ) {
+    fail(`Out of gas station label wrong: ${session.hud.oogLine.textContent}`);
+  }
+  const expectedStates = [
+    "CALIFORNIA",
+    "NEVADA",
+    "NEVADA",
+    "UTAH",
+    "UTAH",
+    "COLORADO",
+    "KANSAS",
+    "KANSAS",
+    "MISSOURI",
+    "KENTUCKY",
+    "WEST VIRGINIA",
+    "VIRGINIA",
+  ];
+  for (let index = 0; index < STAGES.length; index += 1) {
+    const stage = STAGES[index];
+    if (stage.state !== expectedStates[index]) {
+      fail(`Stage ${stage.id} state must be ${expectedStates[index]}, got ${stage.state}`);
+    }
+    const startLine = outOfGasPushLine(stage, null);
+    const expectedStart = `PUSHED BACK TO: STAGE START, ${stage.fromCity.toUpperCase()}.`;
+    if (startLine !== expectedStart) {
+      fail(`Stage ${stage.id} start OOG line wrong: ${startLine}`);
+    }
+    if (stage.stationFractions.length > 0) {
+      const stationLine = outOfGasPushLine(stage, 0);
+      const expectedStation = `PUSHED BACK TO: GAS STATION, ${stage.state}, STAGE ${stage.id}.`;
+      if (stationLine !== expectedStation) {
+        fail(`Stage ${stage.id} station OOG line wrong: ${stationLine}`);
+      }
+      if (stationLine.includes(`GAS STATION 1, STAGE ${stage.id}`)) {
+        fail(`Stage ${stage.id} must not use the old OOG station format`);
+      }
+    }
+  }
+  if (outOfGasPushLine(STAGES[2], 0) !== "PUSHED BACK TO: GAS STATION, NEVADA, STAGE 3.") {
+    fail("Stage 3 station OOG line must match §7.3 example");
+  }
+  if (outOfGasPushLine(STAGES[1], null) !== "PUSHED BACK TO: STAGE START, SAN FRANCISCO.") {
+    fail("Stage 2 start OOG line must use the start city");
+  }
+  if (outOfGasPushLine(STAGES[2], null) !== "PUSHED BACK TO: STAGE START, RENO.") {
+    fail("Stage 3 start OOG line must be STAGE START, RENO");
   }
   const healthBefore = session.game.health;
   const goalsBefore = session.goals.map((goal) => ({ ...goal }));

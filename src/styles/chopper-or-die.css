@@ -412,7 +412,8 @@ canvas {
   font-weight: 900;
 }
 
-.btn-primary {
+.btn-primary,
+.btn-secondary {
   font-family: inherit;
   font-size: clamp(14px, 2.2vw, 19px);
   font-weight: 900;
@@ -426,15 +427,37 @@ canvas {
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
+.btn-secondary {
+  background: var(--blue);
+  font-size: clamp(12px, 1.8vw, 16px);
+  padding: 9px 22px;
+}
+
 .btn-primary:hover {
   background: #ff4796;
   transform: translate(-1px, -1px);
   box-shadow: 6px 6px 0 var(--ink);
 }
 
-.btn-primary:active {
+.btn-secondary:hover {
+  background: #1a9cff;
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.btn-primary:active,
+.btn-secondary:active {
   transform: translate(4px, 4px);
   box-shadow: 1px 1px 0 var(--ink);
+}
+
+.poster-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  flex: 0 0 auto;
 }
 
 .stats-row {
@@ -617,6 +640,9 @@ canvas {
     height: 48px;
     font-size: 10px;
   }
+}
+
+@media (max-width: 720px), (max-height: 520px) {
   .overlay {
     position: fixed;
     inset: 0;
@@ -655,6 +681,9 @@ canvas {
     overflow-y: auto;
     gap: 6px;
     -webkit-overflow-scrolling: touch;
+  }
+  .overlay .poster-actions {
+    gap: 6px;
   }
   .overlay .title-logo.compact {
     font-size: 16px;
@@ -711,7 +740,8 @@ canvas {
     padding: 2px 6px;
     margin-bottom: 2px;
   }
-  .overlay .btn-primary {
+  .overlay .btn-primary,
+  .overlay .btn-secondary {
     position: relative;
     z-index: 2;
     min-height: 44px;

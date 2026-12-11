@@ -6,6 +6,7 @@ import {
   createSession,
   renderHealthBar,
   returnFromOutOfGas,
+  returnToTitle,
   rerideStage,
   startGame,
   togglePause,
@@ -146,6 +147,9 @@ export function startChopper(): ReturnType<typeof createSession> {
   const nextStageButton = requireButton("nextStageBtn");
   const rerideButton = requireButton("rerideBtn");
   const oogButton = requireButton("oogBtn");
+  const clearTitleButton = requireButton("clearTitleBtn");
+  const failedTitleButton = requireButton("failedTitleBtn");
+  const oogTitleButton = requireButton("oogTitleBtn");
   const finaleButton = requireButton("finaleBtn");
   const pads = document.querySelectorAll(".pad-btn[data-key]");
   if (pads.length !== 6) {
@@ -190,6 +194,15 @@ export function startChopper(): ReturnType<typeof createSession> {
   });
   oogButton.addEventListener("click", () => {
     returnFromOutOfGas(session);
+  });
+  clearTitleButton.addEventListener("click", () => {
+    returnToTitle(session);
+  });
+  failedTitleButton.addEventListener("click", () => {
+    returnToTitle(session);
+  });
+  oogTitleButton.addEventListener("click", () => {
+    returnToTitle(session);
   });
   muteButton.addEventListener("click", toggleMute);
   pauseButton.addEventListener("click", () => {

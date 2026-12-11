@@ -488,18 +488,25 @@ function showStageFailed(session: Session): void {
   updateHud(session);
 }
 
+export function outOfGasPushLine(stage: StageDef, stationIndex: number | null): string {
+  if (stationIndex != null && stationIndex >= 0) {
+    return `PUSHED BACK TO: GAS STATION, ${stage.state}, STAGE ${stage.id}.`;
+  }
+  return `PUSHED BACK TO: STAGE START, ${stage.fromCity.toUpperCase()}.`;
+}
+
 function showOutOfGas(session: Session): void {
   session.game.mode = "outOfGas";
   session.audio.updateEngine(0, false, false);
   session.audio.stopMusic();
   const checkpoint = session.checkpoint;
   const stage = currentStage(session);
-  const where =
+  const stationIndex =
     checkpoint != null && checkpoint.stationIndex >= 0
-      ? `GAS STATION ${checkpoint.stationIndex + 1}, STAGE ${stage.id}`
-      : `STAGE START, STAGE ${stage.id}`;
+      ? checkpoint.stationIndex
+      : null;
   const nextScore = applyOutOfGasScorePenalty(session.game.score);
-  session.hud.oogLine.textContent = `PUSHED BACK TO: ${where}.`;
+  session.hud.oogLine.textContent = outOfGasPushLine(stage, stationIndex);
   session.hud.oogScore.textContent = `SCORE -10%: ${nextScore.toLocaleString()}.`;
   hideRideOverlays(session);
   session.hud.outOfGasOverlay.classList.remove("hidden");
@@ -565,6 +572,15 @@ export function returnFromOutOfGas(session: Session): void {
   renderHealthBar(session);
   updateHud(session);
   session.audio.resumeMusic();
+}
+
+export function returnToTitle(session: Session): void {
+  session.game.mode = "title";
+  session.audio.updateEngine(0, false, false);
+  session.audio.stopMusic();
+  hideRideOverlays(session);
+  session.hud.titleOverlay.classList.remove("hidden");
+  updateHud(session);
 }
 
 function addPopup(
