@@ -2,7 +2,6 @@ import { SoundEngine } from "./audio";
 import {
   at,
   BASE_SPEED,
-  chance,
   formatCombo,
   formatDistance,
   formatFinalScore,
@@ -10,6 +9,7 @@ import {
   formatSpeed,
   frames,
   healthPipClass,
+  spawnCount,
   INITIAL_COMBO,
   INITIAL_DISTANCE,
   INITIAL_HEALTH,
@@ -70,6 +70,7 @@ function createGameState(): GameState {
   return {
     mode: "title",
     score: INITIAL_SCORE,
+    scoreCarry: 0,
     distance: INITIAL_DISTANCE,
     speed: INITIAL_SPEED,
     baseSpeed: BASE_SPEED,
@@ -157,6 +158,7 @@ export function startGame(session: Session): void {
   session.audio.unlock();
   session.game.mode = "playing";
   session.game.score = INITIAL_SCORE;
+  session.game.scoreCarry = 0;
   session.game.distance = INITIAL_DISTANCE;
   session.game.speed = session.game.baseSpeed;
   session.game.health = INITIAL_HEALTH;
@@ -482,7 +484,9 @@ export function update(session: Session, dt: number): void {
   if (game.mode === "title") {
     game.scrollX += 4.5 * f;
     player.wheelSpin += 0.22 * f;
-    if (chance(0.3, f)) spawnExhaust(session, player.x - 48, player.y - 8);
+    for (let n = spawnCount(0.3, f); n > 0; n -= 1) {
+      spawnExhaust(session, player.x - 48, player.y - 8);
+    }
     updateParticles(session, dt);
     return;
   }
@@ -537,7 +541,10 @@ export function update(session: Session, dt: number): void {
 
   game.scrollX += game.speed * f;
   game.distance += game.speed * 0.35 * f;
-  game.score += Math.floor(game.speed * 0.25 * game.combo * f);
+  game.scoreCarry += Math.floor(game.speed * 0.25 * game.combo) * f;
+  const scoreGain = Math.floor(game.scoreCarry);
+  game.score += scoreGain;
+  game.scoreCarry -= scoreGain;
   player.wheelSpin += game.speed * 0.055 * f;
 
   const speedSpan = game.maxSpeed - game.minSpeed;
@@ -579,7 +586,7 @@ export function update(session: Session, dt: number): void {
           spawnSparks(session, player.x - 42, player.y + 4, 6, "#ffd400");
         }
         player.wheelieAngle += (-0.38 - player.wheelieAngle) * 0.22 * f;
-        if (chance(0.35, f)) {
+        for (let n = spawnCount(0.35, f); n > 0; n -= 1) {
           spawnSparks(session, player.x - 44, player.y + 6, 2, "#ff8800");
         }
       } else {
@@ -635,7 +642,11 @@ export function update(session: Session, dt: number): void {
     }
   }
 
-  if (chance(player.boostTimer > 0 ? 0.85 : 0.35, f)) {
+  for (
+    let n = spawnCount(player.boostTimer > 0 ? 0.85 : 0.35, f);
+    n > 0;
+    n -= 1
+  ) {
     spawnExhaust(session, player.x - 48, player.y - player.z - 8);
   }
 
@@ -688,7 +699,7 @@ export function update(session: Session, dt: number): void {
         entity.whooshed = true;
         session.audio.sfxWhoosh();
       }
-      if (chance(0.3, f)) {
+      for (let n = spawnCount(0.3, f); n > 0; n -= 1) {
         const exhaust: Particle = {
           x: entity.x - (entity.type === "pass_car" ? 54 : 32),
           y: entity.y - 6,

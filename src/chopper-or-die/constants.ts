@@ -34,11 +34,11 @@ export function frames(dt: number): number {
   return dt * REF_FPS;
 }
 
-export function chance(probability: number, frameCount: number): boolean {
-  if (frameCount <= 0) return false;
-  if (probability >= 1) return true;
-  if (probability <= 0) return false;
-  return Math.random() < 1 - (1 - probability) ** frameCount;
+export function spawnCount(probability: number, frameCount: number): number {
+  if (frameCount <= 0 || probability <= 0) return 0;
+  const expected = probability * frameCount;
+  const whole = Math.floor(expected);
+  return whole + (Math.random() < expected - whole ? 1 : 0);
 }
 
 export const INITIAL_SPEED = BASE_SPEED;
