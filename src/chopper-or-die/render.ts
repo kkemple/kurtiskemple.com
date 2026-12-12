@@ -27,7 +27,16 @@ import {
   YELLOW,
 } from "./palette";
 import { stageAt, stageProgress, type StageDef } from "./route";
-import type { Entity, GameState, Particle, PlayerState, Popup, Warning } from "./types";
+import { sign } from "./scenery-props";
+import type {
+  Entity,
+  GameState,
+  Particle,
+  PlayerState,
+  Popup,
+  StateSign,
+  Warning,
+} from "./types";
 
 const FONT = '"Courier New", monospace';
 const OUTLINE_W = 2;
@@ -39,6 +48,17 @@ export interface DrawState {
   warnings: readonly Warning[];
   particles: readonly Particle[];
   popups: readonly Popup[];
+  stateSigns: readonly StateSign[];
+}
+
+const stateSignArt = new Map<string, HTMLCanvasElement>();
+
+function stateSignCanvas(state: string): HTMLCanvasElement {
+  const cached = stateSignArt.get(state);
+  if (cached !== undefined) return cached;
+  const art = sign(["WELCOME TO", state], PAPER);
+  stateSignArt.set(state, art);
+  return art;
 }
 
 export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
@@ -65,10 +85,12 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
       0,
       state.game.dissolveTime,
       state.game.scrollX,
+      state.game.dissolveShort,
     );
     const roadW = dissolveLayerWeight(
       state.game.dissolveTime,
       DISSOLVE_LAYER_START_S.road,
+      state.game.dissolveShort,
     );
     const roadColor = lerpHex(stage.colors.road, nextStage.colors.road, roadW);
     drawRoad(ctx, state, roadColor);
@@ -80,6 +102,7 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
     drawRoad(ctx, state, stage.colors.road);
   }
   drawGasStations(ctx, state);
+  drawStateSigns(ctx, state);
 
   const sprites: { y: number; paint: () => void }[] = [];
   for (const entity of state.entities) {
@@ -113,6 +136,7 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
       nextStage.id,
       state.game.scrollX,
       state.game.dissolveTime,
+      state.game.dissolveShort,
     );
   } else if (stage.id === 1 || stage.id === 2 || stage.id === 4) {
     drawForegroundStrip(ctx, stage.id, state.game.scrollX, p);
@@ -146,7 +170,7 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
 
   const labelStage =
     dissolve && nextStage !== null
-      ? state.game.dissolveTime >= dissolveDurationS() / 2
+      ? state.game.dissolveTime >= dissolveDurationS(state.game.dissolveShort) / 2
         ? nextStage
         : stage
       : stage;
@@ -163,6 +187,19 @@ function lerpHex(from: string, to: string, t: number): string {
       .toString(16)
       .padStart(2, "0");
   return `#${mix(ch(from, 0), ch(to, 0))}${mix(ch(from, 1), ch(to, 1))}${mix(ch(from, 2), ch(to, 2))}`;
+}
+
+function drawStateSigns(ctx: CanvasRenderingContext2D, state: DrawState): void {
+  const signs = state.stateSigns;
+  if (signs === undefined || signs.length === 0) return;
+  const y = 228;
+  ctx.imageSmoothingEnabled = false;
+  for (const roadside of signs) {
+    const art = stateSignCanvas(roadside.state);
+    const w = art.width * 2;
+    const h = art.height * 2;
+    ctx.drawImage(art, Math.round(roadside.x), y, w, h);
+  }
 }
 
 function drawLandmarkLabel(ctx: CanvasRenderingContext2D, stage: StageDef): void {

@@ -53,6 +53,11 @@ export const PLAYER_START_X = 210;
 export const PLAYER_START_Y = ROAD_TOP + LANE_H * 2.2;
 
 export const HI_SCORE_KEY = "chopper_or_die_hi";
+export const SAVE_KEY = "chopper_or_die_save";
+export const SAVE_PREV_KEY = "chopper_or_die_save_prev";
+export const SAVE_CORRUPT_KEY = "chopper_or_die_save_corrupt";
+export const SAVE_SCHEMA_VERSION = 1;
+export const TOTAL_ROUTE_MILES = 3116;
 
 export const TRICKS: readonly Trick[] = [
   { name: "APE-HANGER GRAB", call: "RADICAL!", pts: 300, pose: "grab" },

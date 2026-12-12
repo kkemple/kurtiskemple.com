@@ -45,7 +45,7 @@ import {
   fillTank,
   fuelDrainGallons,
 } from "./fuel";
-import { dissolveDurationS } from "./palette";
+import { dissolveDurationS, PARALLAX } from "./palette";
 import {
   bonusGoalDone,
   createGoalProgress,
@@ -71,13 +71,33 @@ import {
   SPUTTER_SPEED,
   STAGE_COUNT,
   STATION_AHEAD_FRAC,
+  STAGE_STATE_CROSSINGS,
   stageAt,
   stageClearBonus,
   stageProgress,
   TANK_GALLONS,
   type StageDef,
+  type StageStateCrossing,
 } from "./route";
-import { readHiScore, saveHiScore } from "./storage";
+import {
+  checkpointFromSave,
+  confirmNewTrip as confirmNewTripPersist,
+  continueStageIndex,
+  goalsFromSave,
+  loadInitialSave,
+  markStageCleared,
+  persistHost,
+  restartStageGoals,
+  undoNewTrip as undoNewTripPersist,
+  type PersistHost,
+} from "./persist";
+import {
+  readHiScore,
+  saveHiScore,
+  writeSave,
+  type ChopperSave,
+  type SaveReadStatus,
+} from "./storage";
 import type {
   CheckpointMemory,
   Entity,
@@ -89,8 +109,22 @@ import type {
   PlayerState,
   Popup,
   RoadType,
+  StateSign,
   Warning,
 } from "./types";
+
+const REST_STAGE_INDICES = new Set([5, 9]);
+
+const REST_STOPS: Record<number, { banner: string; city: string }> = {
+  5: {
+    banner: "WORK WEEK: DENVER. THE RIDING PAUSES HERE.",
+    city: "DENVER",
+  },
+  9: {
+    banner: "WORK WEEK: LOUISVILLE. THE RIDING PAUSES HERE.",
+    city: "LOUISVILLE",
+  },
+};
 
 export interface Session {
   game: GameState;
@@ -108,6 +142,14 @@ export interface Session {
   spacePressed: boolean;
   whipPressed: boolean;
   dirPressedInAir: boolean;
+  stateSigns: StateSign[];
+  save: ChopperSave;
+  saveStatus: SaveReadStatus;
+  tripId: string;
+  storageBlocked: boolean;
+  wipeouts: number;
+  outOfGasCount: number;
+  stageStartHealth: number;
 }
 
 function createGameState(): GameState {
@@ -143,6 +185,11 @@ function createGameState(): GameState {
     trafficTimer: INITIAL_TRAFFIC_TIMER,
     dissolveTime: 0,
     dissolveFromIndex: 0,
+    dissolveShort: false,
+    firedStateCrossings: [],
+    finaleTime: 0,
+    finaleBannerShown: false,
+    wipeoutReturnLabel: "",
   };
 }
 
@@ -167,8 +214,41 @@ function createPlayerState(): PlayerState {
   };
 }
 
+function asPersistHost(session: Session): PersistHost {
+  return {
+    stageIndex: session.game.stageIndex,
+    stageDistance: session.game.stageDistance,
+    score: session.game.score,
+    health: session.game.health,
+    fuelGal: session.game.fuelGal,
+    bestCombo: session.game.bestCombo,
+    wipeouts: session.wipeouts,
+    outOfGas: session.outOfGasCount,
+    ridesTaken: session.game.ridesTaken,
+    goals: session.goals,
+    checkpoint: session.checkpoint,
+    save: session.save,
+    tripId: session.tripId,
+    storageBlocked: session.storageBlocked,
+    hiScore: session.hiScore,
+  };
+}
+
+function writeCheckpoint(session: Session): void {
+  const host = asPersistHost(session);
+  persistHost(host);
+  session.save = host.save;
+  if (session.game.score > session.hiScore) {
+    session.hiScore = session.game.score;
+    saveHiScore(session.hiScore);
+  } else {
+    saveHiScore(session.hiScore);
+  }
+}
+
 export function createSession(audio: SoundEngine, hud: HudNodes): Session {
   const game = createGameState();
+  const initial = loadInitialSave();
   return {
     game,
     player: createPlayerState(),
@@ -192,6 +272,14 @@ export function createSession(audio: SoundEngine, hud: HudNodes): Session {
     spacePressed: false,
     whipPressed: false,
     dirPressedInAir: false,
+    stateSigns: [],
+    save: initial.save,
+    saveStatus: initial.status,
+    tripId: initial.save.tripId,
+    storageBlocked: initial.storageBlocked,
+    wipeouts: initial.save.run.wipeouts,
+    outOfGasCount: initial.save.run.outOfGas,
+    stageStartHealth: INITIAL_HEALTH,
   };
 }
 
@@ -207,7 +295,18 @@ function hideRideOverlays(session: Session): void {
   session.hud.stageFailedOverlay.classList.add("hidden");
   session.hud.outOfGasOverlay.classList.add("hidden");
   session.hud.finaleOverlay.classList.add("hidden");
+  session.hud.victoryOverlay.classList.add("hidden");
+  session.hud.wipeoutOverlay.classList.add("hidden");
+  session.hud.restOverlay.classList.add("hidden");
+  session.hud.newTripOverlay.classList.add("hidden");
+  session.hud.mapOverlay.classList.add("hidden");
+  session.hud.tabChangedOverlay.classList.add("hidden");
   session.hud.newHiBadge.classList.add("hidden");
+  session.hud.victoryNewHi.classList.add("hidden");
+}
+
+function announce(session: Session, text: string): void {
+  session.hud.liveRegion.textContent = text;
 }
 
 export function renderHealthBar(session: Session): void {
@@ -332,9 +431,12 @@ function resetPlayerForRide(session: Session): void {
   session.warnings = [];
   session.particles = [];
   session.popups = [];
+  session.stateSigns = [];
 }
 
 function saveStageStartCheckpoint(session: Session): void {
+  session.stageStartHealth = session.game.health;
+  session.game.stageScore = session.game.score;
   session.checkpoint = {
     stageIndex: session.game.stageIndex,
     stationIndex: -1,
@@ -368,7 +470,13 @@ function beginStage(
   session.game.spawnTimer = RUN_SPAWN_TIMER;
   session.game.trafficTimer = RUN_TRAFFIC_TIMER;
   session.game.dissolveTime = 0;
+  session.game.dissolveShort = false;
+  session.game.firedStateCrossings = [];
+  session.game.finaleTime = 0;
+  session.game.finaleBannerShown = false;
+  session.game.wipeoutReturnLabel = "";
   session.game.stageScore = session.game.score;
+  session.audio.setStageIndex(stageIndex);
   if (!keepScore) {
     session.game.score = INITIAL_SCORE;
     session.game.scoreCarry = 0;
@@ -380,6 +488,7 @@ function beginStage(
   session.goals = createGoalProgress(stage, keepGoals);
   resetPlayerForRide(session);
   saveStageStartCheckpoint(session);
+  writeCheckpoint(session);
   hideRideOverlays(session);
   renderHealthBar(session);
   updateHud(session);
@@ -391,11 +500,122 @@ function beginStage(
     "#ffd400",
     16,
   );
+  announce(
+    session,
+    `Stage ${stageIndex + 1}: ${stage.fromCity} to ${stage.toCity}.`,
+  );
 }
 
 export function startGame(session: Session): void {
   session.audio.unlock();
   beginStage(session, INITIAL_STAGE_INDEX, null, false);
+}
+
+export function continueGame(session: Session): void {
+  session.audio.unlock();
+  const save = session.save;
+  const stageIndex = continueStageIndex(save);
+  const stage = stageAt(stageIndex);
+  const entry = save.goals[String(stageIndex + 1)];
+  const goals = goalsFromSave(stage, entry);
+  const keepScore = save.run.score > 0 || save.cleared.length > 0;
+  if (keepScore) {
+    session.game.score = save.run.score;
+    session.game.health = save.run.health;
+    session.game.bestCombo = save.run.bestCombo;
+    session.game.fuelGal = save.run.fuelGal;
+  }
+  session.wipeouts = save.run.wipeouts;
+  session.outOfGasCount = save.run.outOfGas;
+  beginStage(session, stageIndex, goals, keepScore);
+  const memory = checkpointFromSave(save);
+  if (memory != null && memory.stationIndex >= 0) {
+    session.checkpoint = memory;
+    session.game.stageDistance = memory.stageDistance;
+    session.game.stationsVisited = [];
+    for (let index = 0; index <= memory.stationIndex; index += 1) {
+      session.game.stationsVisited.push(index);
+    }
+    session.goals = memory.goalProgress.map((goal) => ({ ...goal }));
+  }
+  session.game.ridesTaken = entry?.rides ?? 1;
+  renderHealthBar(session);
+  updateHud(session);
+  writeCheckpoint(session);
+}
+
+export function restartCurrentStage(session: Session): void {
+  const stage = currentStage(session);
+  const kept = restartStageGoals(stage, session.goals);
+  const startScore = session.game.stageScore;
+  const startHealth = session.stageStartHealth;
+  session.game.ridesTaken += 1;
+  beginStage(session, session.game.stageIndex, kept, true);
+  session.game.score = startScore;
+  session.game.health = startHealth;
+  session.game.fuelGal = fillTank();
+  session.game.stageScore = startScore;
+  session.stageStartHealth = startHealth;
+  saveStageStartCheckpoint(session);
+  writeCheckpoint(session);
+  renderHealthBar(session);
+  updateHud(session);
+  session.audio.resumeMusic();
+}
+
+export function persistSession(session: Session): void {
+  writeCheckpoint(session);
+}
+
+export function refreshSaveFromStorage(session: Session): SaveReadStatus {
+  const initial = loadInitialSave();
+  session.save = initial.save;
+  session.saveStatus = initial.status;
+  session.tripId = initial.save.tripId;
+  session.storageBlocked = initial.storageBlocked;
+  session.wipeouts = initial.save.run.wipeouts;
+  session.outOfGasCount = initial.save.run.outOfGas;
+  return initial.status;
+}
+
+export function confirmNewTrip(session: Session): { ok: boolean; message?: string } {
+  const host = asPersistHost(session);
+  const result = confirmNewTripPersist(host);
+  if (result.ok) {
+    session.save = host.save;
+    session.tripId = host.tripId;
+    session.saveStatus = "ok";
+  }
+  return result;
+}
+
+export function undoNewTrip(session: Session): boolean {
+  const host = asPersistHost(session);
+  const ok = undoNewTripPersist(host);
+  if (ok) {
+    refreshSaveFromStorage(session);
+  }
+  return ok;
+}
+
+export function rideStageFromMap(session: Session, stageNumber: number): void {
+  if (!Number.isInteger(stageNumber) || stageNumber < 1 || stageNumber > STAGE_COUNT) {
+    return;
+  }
+  session.audio.unlock();
+  const stageIndex = stageNumber - 1;
+  const stage = stageAt(stageIndex);
+  const entry = session.save.goals[String(stageNumber)];
+  const goals = goalsFromSave(stage, entry);
+  const keepScore = session.save.run.score > 0 || session.save.cleared.length > 0;
+  beginStage(session, stageIndex, goals, keepScore);
+  if (keepScore) {
+    session.game.score = session.save.run.score;
+    session.game.health = Math.max(session.save.run.health, 3);
+    session.game.bestCombo = session.save.run.bestCombo;
+  }
+  session.game.ridesTaken = (entry?.rides ?? 0) + 1;
+  writeCheckpoint(session);
 }
 
 export function applyDevJump(session: Session, stageNumber: number, p: number): void {
@@ -415,6 +635,12 @@ export function applyDevJump(session: Session, stageNumber: number, p: number): 
       session.game.stationsVisited.push(index);
     }
   }
+  const crossings = STAGE_STATE_CROSSINGS[stage.id] ?? [];
+  session.game.firedStateCrossings = [];
+  for (let index = 0; index < crossings.length; index += 1) {
+    const crossing = at(crossings, index);
+    if (crossing.progress <= p) session.game.firedStateCrossings.push(index);
+  }
   updateHud(session);
 }
 
@@ -425,6 +651,14 @@ export function autoPauseIfPlaying(session: Session): void {
 }
 
 export function togglePause(session: Session): void {
+  if (
+    session.game.mode === "finale" ||
+    session.game.mode === "victory" ||
+    session.game.mode === "dissolve" ||
+    session.game.mode === "rest"
+  ) {
+    return;
+  }
   if (session.game.mode === "playing") {
     session.game.mode = "paused";
     session.audio.updateEngine(0, false, false);
@@ -440,20 +674,70 @@ export function togglePause(session: Session): void {
   }
 }
 
-function endGame(session: Session): void {
+function wipeoutReturnLine(session: Session): string {
+  const checkpoint = session.checkpoint;
+  const stage = currentStage(session);
+  if (checkpoint != null && checkpoint.stationIndex >= 0) {
+    const state = stage.stationStates[checkpoint.stationIndex];
+    if (state !== undefined) {
+      return `BACK TO CHECKPOINT: GAS STATION, ${state}, STAGE ${stage.id}`;
+    }
+  }
+  return `BACK TO CHECKPOINT: STAGE START, ${stage.fromCity.toUpperCase()}, STAGE ${stage.id}`;
+}
+
+function showWipeout(session: Session): void {
   session.game.mode = "gameover";
   session.audio.updateEngine(0, false, false);
   session.audio.stopMusic();
   if (session.game.score > session.hiScore) {
     session.hiScore = session.game.score;
     saveHiScore(session.hiScore);
-    session.hud.newHiBadge.classList.remove("hidden");
   }
+  session.game.wipeoutReturnLabel = wipeoutReturnLine(session);
+  session.hud.wipeoutLine.textContent = session.game.wipeoutReturnLabel;
   session.hud.goScore.textContent = formatFinalScore(session.game.score);
   session.hud.goDist.textContent = formatDistance(session.game.distance);
   session.hud.goCombo.textContent = formatCombo(session.game.bestCombo);
+  hideRideOverlays(session);
+  session.hud.wipeoutOverlay.classList.remove("hidden");
   updateHud(session);
-  session.hud.gameOverOverlay.classList.remove("hidden");
+  writeCheckpoint(session);
+}
+
+export function returnFromWipeout(session: Session): void {
+  if (session.game.mode !== "gameover") return;
+  const checkpoint = session.checkpoint;
+  session.game.mode = "playing";
+  if (checkpoint != null) {
+    session.game.stageIndex = checkpoint.stageIndex;
+    session.game.stageDistance = checkpoint.stageDistance;
+    session.game.score = checkpoint.score;
+    session.game.health = Math.max(checkpoint.health, 3);
+    session.goals = checkpoint.goalProgress.map((goal) => ({ ...goal }));
+    if (checkpoint.stationIndex >= 0) {
+      session.game.stationsVisited = [];
+      for (let index = 0; index <= checkpoint.stationIndex; index += 1) {
+        session.game.stationsVisited.push(index);
+      }
+    } else {
+      session.game.stationsVisited = [];
+    }
+  } else {
+    session.game.stageDistance = 0;
+    session.game.stationsVisited = [];
+    session.game.health = Math.max(session.game.health, 3);
+  }
+  session.game.fuelGal = fillTank();
+  session.game.lowFuelWarned = false;
+  session.game.sputterTimer = 0;
+  session.game.outOfGasPending = false;
+  resetPlayerForRide(session);
+  hideRideOverlays(session);
+  renderHealthBar(session);
+  updateHud(session);
+  writeCheckpoint(session);
+  session.audio.resumeMusic();
 }
 
 function showStageClear(session: Session): void {
@@ -462,10 +746,15 @@ function showStageClear(session: Session): void {
   session.audio.updateEngine(0, false, false);
   session.audio.stopMusic();
   const bonus = stageClearBonus(session.game.ridesTaken);
-  if (bonusGoalDone(session.goals, stage)) {
+  const hadBonus = bonusGoalDone(session.goals, stage);
+  if (hadBonus) {
     session.game.score += BONUS_GOAL_SCORE;
   }
   session.game.score += bonus;
+  const host = asPersistHost(session);
+  markStageCleared(host, session.game.stageIndex, hadBonus);
+  session.save = host.save;
+  writeCheckpoint(session);
   session.hud.clearTitle.textContent = "STAGE CLEAR!";
   session.hud.clearSubtitle.textContent = `WELCOME TO ${stage.toCity.toUpperCase()}.`;
   renderGoalList(session, session.hud.clearGoals, false);
@@ -509,6 +798,7 @@ function showOutOfGas(session: Session): void {
   session.game.mode = "outOfGas";
   session.audio.updateEngine(0, false, false);
   session.audio.stopMusic();
+  session.outOfGasCount += 1;
   const checkpoint = session.checkpoint;
   const stage = currentStage(session);
   const stationIndex =
@@ -521,32 +811,118 @@ function showOutOfGas(session: Session): void {
   hideRideOverlays(session);
   session.hud.outOfGasOverlay.classList.remove("hidden");
   updateHud(session);
+  writeCheckpoint(session);
 }
 
-function showFinale(session: Session): void {
+function recordWin(session: Session): void {
+  const bestScore = Math.max(session.save.completed.bestScore, session.game.score);
+  const cleared = session.save.cleared.includes(STAGE_COUNT)
+    ? session.save.cleared.slice()
+    : [...session.save.cleared, STAGE_COUNT];
+  session.save = {
+    ...session.save,
+    checkpoint: null,
+    furthestStage: STAGE_COUNT,
+    cleared,
+    completed: {
+      count: session.save.completed.count + 1,
+      bestScore,
+    },
+    run: {
+      ...session.save.run,
+      score: session.game.score,
+      health: session.game.health,
+      fuelGal: session.game.fuelGal,
+      bestCombo: session.game.bestCombo,
+      wipeouts: session.wipeouts,
+      outOfGas: session.outOfGasCount,
+    },
+  };
+  if (session.game.score > session.hiScore) {
+    session.hiScore = session.game.score;
+    saveHiScore(session.hiScore);
+  } else {
+    saveHiScore(session.hiScore);
+  }
+  if (!session.storageBlocked) {
+    writeSave(session.save);
+  }
+}
+
+function startFinaleRide(session: Session): void {
   session.game.mode = "finale";
-  session.audio.updateEngine(0, false, false);
-  session.audio.stopMusic();
+  session.game.finaleTime = 0;
+  session.game.finaleBannerShown = false;
+  session.entities = [];
+  session.warnings = [];
   hideRideOverlays(session);
-  session.hud.finaleOverlay.classList.remove("hidden");
+  session.audio.resumeMusic();
+  addPopup(session, VIEW_W / 2, 140, "WELCOME TO VIRGINIA BEACH.", "#ffd400", 18);
+  announce(session, "Welcome to Virginia Beach.");
+  recordWin(session);
   updateHud(session);
 }
 
-function enterDissolve(session: Session): void {
+function showVictory(session: Session): void {
+  session.game.mode = "victory";
+  session.audio.updateEngine(0, false, false);
+  session.audio.stopMusic();
+  const newHi = session.game.score >= session.hiScore && session.game.score > 0;
+  session.hud.victoryScore.textContent = formatFinalScore(session.game.score);
+  session.hud.victoryHi.textContent = formatFinalScore(session.hiScore);
+  session.hud.victoryMiles.textContent = "3,116 MI";
+  session.hud.victoryStages.textContent = "STAGES 12 OF 12";
+  session.hud.victoryBonus.textContent = String(session.save.bonusDone.length);
+  session.hud.victoryWipeouts.textContent = String(session.wipeouts);
+  session.hud.victoryOog.textContent = String(session.outOfGasCount);
+  session.hud.victoryCombo.textContent = formatCombo(session.game.bestCombo);
+  session.hud.victoryNewHi.classList.toggle("hidden", !newHi);
+  hideRideOverlays(session);
+  session.hud.victoryOverlay.classList.remove("hidden");
+  updateHud(session);
+}
+
+function enterDissolve(session: Session, short: boolean): void {
   session.game.mode = "dissolve";
   session.game.dissolveTime = 0;
   session.game.dissolveFromIndex = session.game.stageIndex;
+  session.game.dissolveShort = short;
   session.hud.stageClearOverlay.classList.add("hidden");
+  session.hud.restOverlay.classList.add("hidden");
   session.audio.resumeMusic();
+}
+
+function enterRest(session: Session): void {
+  const stop = REST_STOPS[session.game.stageIndex];
+  if (stop === undefined) {
+    throw new Error(`Missing rest stop for stage index ${session.game.stageIndex}`);
+  }
+  session.game.mode = "rest";
+  session.audio.updateEngine(0, false, false);
+  session.audio.stopMusic();
+  session.hud.restBanner.textContent = stop.banner;
+  session.hud.restCity.textContent = stop.city;
+  session.hud.stageClearOverlay.classList.add("hidden");
+  session.hud.restOverlay.classList.remove("hidden");
+  writeCheckpoint(session);
+}
+
+export function advanceFromRest(session: Session): void {
+  if (session.game.mode !== "rest") return;
+  enterDissolve(session, true);
 }
 
 export function advanceFromStageClear(session: Session): void {
   if (session.game.mode !== "stageClear") return;
   if (session.game.stageIndex >= STAGE_COUNT - 1) {
-    showFinale(session);
+    startFinaleRide(session);
     return;
   }
-  enterDissolve(session);
+  if (REST_STAGE_INDICES.has(session.game.stageIndex)) {
+    enterRest(session);
+    return;
+  }
+  enterDissolve(session, false);
 }
 
 export function rerideStage(session: Session): void {
@@ -730,8 +1106,9 @@ function damagePlayer(session: Session, reason = "WIPEOUT!"): void {
     session.game.speed * 0.52,
   );
   if (session.game.health <= 0) {
+    session.wipeouts += 1;
     window.setTimeout(() => {
-      if (session.game.mode === "playing") endGame(session);
+      if (session.game.mode === "playing") showWipeout(session);
     }, 620);
   }
 }
@@ -902,6 +1279,40 @@ function updatePopups(session: Session, dt: number): void {
   }
 }
 
+function fireStateCrossing(session: Session, crossing: StageStateCrossing): void {
+  const label = crossing.state;
+  addPopup(session, VIEW_W / 2, 132, label, "#fdfaf0", 18);
+  session.audio.sfxStateCrossing();
+  session.stateSigns.push({ x: VIEW_W + 72, state: label });
+  announce(session, `Entering ${label}.`);
+}
+
+function checkStateCrossings(
+  session: Session,
+  stage: StageDef,
+  prevProgress: number,
+  progress: number,
+): void {
+  const crossings = STAGE_STATE_CROSSINGS[stage.id] ?? [];
+  for (let index = 0; index < crossings.length; index += 1) {
+    if (session.game.firedStateCrossings.includes(index)) continue;
+    const crossing = at(crossings, index);
+    if (prevProgress < crossing.progress && progress >= crossing.progress) {
+      session.game.firedStateCrossings.push(index);
+      fireStateCrossing(session, crossing);
+    }
+  }
+}
+
+function updateStateSigns(session: Session, f: number): void {
+  const speed = session.game.speed * PARALLAX.props;
+  for (let index = session.stateSigns.length - 1; index >= 0; index -= 1) {
+    const sign = at(session.stateSigns, index);
+    sign.x -= speed * f;
+    if (sign.x < -220) session.stateSigns.splice(index, 1);
+  }
+}
+
 function checkStations(session: Session): void {
   const stage = currentStage(session);
   const p = stageProgress(session.game.stageDistance, stage);
@@ -920,6 +1331,7 @@ function checkStations(session: Session): void {
         health: session.game.health,
         goalProgress: session.goals.map((goal) => ({ ...goal })),
       };
+      writeCheckpoint(session);
       addPopup(
         session,
         session.player.x,
@@ -966,13 +1378,49 @@ export function update(session: Session, dt: number): void {
     player.wheelSpin += 0.22 * f;
     updateParticles(session, dt);
     updatePopups(session, dt);
-    if (game.dissolveTime >= dissolveDurationS()) {
+    if (game.dissolveTime >= dissolveDurationS(game.dissolveShort)) {
       const nextIndex = game.dissolveFromIndex + 1;
       beginStage(session, nextIndex, null, true);
       session.game.ridesTaken = 1;
     }
     return;
   }
+
+  if (game.mode === "finale") {
+    game.time += dt;
+    game.finaleTime += dt;
+    game.scrollX += 5.2 * f;
+    player.wheelSpin += 0.28 * f;
+    if (game.finaleTime >= 2.2 && !player.wheelie) {
+      player.wheelie = true;
+      player.wheelieAngle = 0.55;
+    }
+    if (game.finaleTime >= 1.2 && !game.finaleBannerShown) {
+      game.finaleBannerShown = true;
+      addPopup(session, VIEW_W * 0.72, 180, "KING NEPTUNE", "#00c4b4", 14);
+    }
+    if (keys.space && player.z > 8) {
+      session.game.score += 40;
+    }
+    updateParticles(session, dt);
+    updatePopups(session, dt);
+    session.audio.updateEngine(game.speed, player.wheelie, false);
+    if (game.finaleTime >= 7.5) {
+      player.wheelie = false;
+      player.wheelieAngle = 0;
+      showVictory(session);
+    }
+    return;
+  }
+
+  if (game.mode === "victory" || game.mode === "gameover") {
+    game.time += dt;
+    updateParticles(session, dt);
+    updatePopups(session, dt);
+    return;
+  }
+
+  if (game.mode === "rest") return;
 
   if (game.mode !== "playing") return;
 
@@ -999,8 +1447,8 @@ export function update(session: Session, dt: number): void {
   }
 
   const stage = currentStage(session);
-  const progress = stageProgress(game.stageDistance, stage);
-  const R = routeProgress(game.stageIndex, progress);
+  const progressBefore = stageProgress(game.stageDistance, stage);
+  const R = routeProgress(game.stageIndex, progressBefore);
   const boostAdd = player.boostTimer > 0 ? 4.2 : 0;
   const targetSpeed = keys.right
     ? game.maxSpeed + boostAdd
@@ -1028,6 +1476,8 @@ export function update(session: Session, dt: number): void {
   game.scrollX += game.speed * f;
   game.distance += distGain;
   game.stageDistance += distGain;
+  const progress = stageProgress(game.stageDistance, stage);
+  checkStateCrossings(session, stage, progressBefore, progress);
   game.scoreCarry += Math.floor(game.speed * 0.25 * game.combo) * f;
   const scoreGain = Math.floor(game.scoreCarry);
   game.score += scoreGain;
@@ -1055,6 +1505,7 @@ export function update(session: Session, dt: number): void {
   }
 
   checkStations(session);
+  updateStateSigns(session, f);
 
   const speedSpan = game.maxSpeed - game.minSpeed;
   if (speedSpan <= 0) {

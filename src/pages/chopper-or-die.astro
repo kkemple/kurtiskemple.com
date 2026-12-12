@@ -130,7 +130,7 @@ const jsonLd = {
             <div class="poster-inner">
               <h1 class="title-logo">CHOPPER OR DIE</h1>
               <div class="subtitle-tag">PACIFIC TO ATLANTIC • 12 STAGES</div>
-              <div class="controls-panel">
+              <div class="controls-panel" id="controlsPanel">
                 <div><span class="kbd">↑↓ / W S</span> Switch 4 Lanes</div>
                 <div><span class="kbd">←→ / A D</span> Speed & Position</div>
                 <div><span class="kbd">SPACE</span> Wheelie / Air Tricks</div>
@@ -138,7 +138,53 @@ const jsonLd = {
                 <div><span class="kbd">P</span> Pause Game</div>
                 <div><span class="kbd">M</span> Mute / Unmute Audio</div>
               </div>
-              <button type="button" class="btn-primary" id="playBtn">PLAY NOW!</button>
+              <div class="subtitle-tag hidden" id="continueSubtitle"></div>
+              <div class="title-note hidden" id="titleNote"></div>
+              <div class="poster-actions title-actions" id="titleActions">
+                <button type="button" class="btn-primary" id="playBtn">START TRIP</button>
+                <button type="button" class="btn-secondary hidden" id="newTripBtn">NEW TRIP</button>
+                <button type="button" class="btn-secondary" id="titleMapBtn">ROUTE MAP</button>
+              </div>
+              <div class="undo-toast hidden" id="titleUndoToast">
+                <span>TRIP RESET.</span>
+                <button type="button" class="btn-mini" id="titleUndoBtn">UNDO</button>
+              </div>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="newTripOverlay" role="dialog" aria-modal="true" aria-labelledby="newTripTitle">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact" id="newTripTitle">HOLD TO START A NEW TRIP</h2>
+              <div class="subtitle-tag">THIS ERASES YOUR TRIP PROGRESS. YOUR HI-SCORE IS KEPT.</div>
+              <div class="title-note">YOU CAN UNDO UNTIL YOU CLEAR A STAGE.</div>
+              <button type="button" class="btn-primary hold-btn" id="holdNewTripBtn">
+                <span class="hold-fill" id="holdNewTripFill"></span>
+                <span class="hold-label" id="holdNewTripLabel">HOLD</span>
+              </button>
+              <button type="button" class="btn-secondary" id="cancelNewTripBtn">CANCEL</button>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="mapOverlay" role="dialog" aria-modal="true" aria-label="Route map">
+          <div class="poster map-poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact">ROUTE MAP</h2>
+              <div class="subtitle-tag" id="mapMilesHeader">MILES RIDDEN 0 / 3,116</div>
+              <div class="subtitle-tag" id="mapClearedHeader">CLEARED 0 / 12</div>
+              <canvas id="mapCanvas" width="640" height="280" aria-label="United States route map"></canvas>
+              <div class="map-card" id="mapCard">
+                <div class="subtitle-tag" id="mapCardTitle">SELECT A STAGE</div>
+                <ul class="goal-list" id="mapCardGoals"></ul>
+                <button type="button" class="btn-primary hidden" id="mapRideBtn">RIDE</button>
+              </div>
+              <button type="button" class="btn-secondary" id="mapCloseBtn">CLOSE</button>
             </div>
             <div class="checker"></div>
           </div>
@@ -151,7 +197,29 @@ const jsonLd = {
               <h2 class="title-logo compact">PAUSED</h2>
               <div class="subtitle-tag">PRESS P OR CLICK BELOW TO RESUME</div>
               <ul class="goal-list pause-goals" id="pauseGoals"></ul>
-              <button type="button" class="btn-primary" id="resumeBtn">RESUME RIDE</button>
+              <div class="poster-actions">
+                <button type="button" class="btn-primary" id="resumeBtn">RESUME</button>
+                <button type="button" class="btn-secondary" id="restartStageBtn">RESTART STAGE</button>
+                <button type="button" class="btn-secondary" id="pauseMapBtn">ROUTE MAP</button>
+                <button type="button" class="btn-secondary" id="pauseMuteBtn">MUTE</button>
+                <button type="button" class="btn-secondary" id="pauseTitleBtn">TITLE</button>
+              </div>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="undo-toast ride-undo hidden" id="rideUndoToast">
+          <span>TRIP RESET.</span>
+          <button type="button" class="btn-mini" id="rideUndoBtn">UNDO</button>
+        </div>
+
+        <div class="overlay hidden" id="tabChangedOverlay" role="dialog" aria-modal="true">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact">TRIP CHANGED IN ANOTHER TAB</h2>
+              <button type="button" class="btn-primary" id="tabChangedBtn">RETURN TO TITLE</button>
             </div>
             <div class="checker"></div>
           </div>
@@ -192,6 +260,18 @@ const jsonLd = {
                 <button type="button" class="btn-primary" id="nextStageBtn">NEXT STAGE</button>
                 <button type="button" class="btn-secondary" id="clearTitleBtn">TITLE</button>
               </div>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="restOverlay">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <div class="subtitle-tag" id="restBanner">WORK WEEK: DENVER. THE RIDING PAUSES HERE.</div>
+              <h2 class="title-logo compact" id="restCity">DENVER</h2>
+              <button type="button" class="btn-primary" id="restBtn">OVERNIGHT</button>
             </div>
             <div class="checker"></div>
           </div>
@@ -246,15 +326,65 @@ const jsonLd = {
           </div>
         </div>
 
-        <div class="overlay hidden" id="gameOverOverlay">
+        <div class="overlay hidden" id="victoryOverlay">
+          <div class="poster postcard">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact">GREETINGS FROM VIRGINIA BEACH</h2>
+              <div class="hi-badge hidden" id="victoryNewHi">★ NEW HIGH SCORE! ★</div>
+              <div class="stats-row clear-stats">
+                <div class="stat-item">
+                  <span class="stat-lbl">MILES</span>
+                  <span class="stat-num" id="victoryMiles">3,116 MI</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">SCORE</span>
+                  <span class="stat-num" id="victoryScore">{formatFinalScore(INITIAL_SCORE)}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">HI-SCORE</span>
+                  <span class="stat-num" id="victoryHi">{formatFinalScore(INITIAL_HI_SCORE)}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">CLEARED</span>
+                  <span class="stat-num" id="victoryStages">STAGES 12 OF 12</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">BONUS</span>
+                  <span class="stat-num" id="victoryBonus">0</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">WIPEOUTS</span>
+                  <span class="stat-num" id="victoryWipeouts">0</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">OUT OF GAS</span>
+                  <span class="stat-num" id="victoryOog">0</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">BEST COMBO</span>
+                  <span class="stat-num" id="victoryCombo">{formatCombo(INITIAL_COMBO)}</span>
+                </div>
+              </div>
+              <div class="poster-actions">
+                <button type="button" class="btn-primary" id="victoryAgainBtn">RIDE IT AGAIN</button>
+                <button type="button" class="btn-secondary" id="victoryMapBtn">ROUTE MAP</button>
+                <button type="button" class="btn-secondary" id="victoryTitleBtn">TITLE</button>
+              </div>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="wipeoutOverlay">
           <div class="poster">
             <div class="checker"></div>
             <div class="poster-inner">
               <h2 class="title-logo compact">WIPEOUT!</h2>
-              <div class="hi-badge hidden" id="newHiBadge">★ NEW HIGH SCORE! ★</div>
+              <div class="subtitle-tag" id="wipeoutLine">BACK TO CHECKPOINT: STAGE START.</div>
               <div class="stats-row">
                 <div class="stat-item">
-                  <span class="stat-lbl">FINAL SCORE</span>
+                  <span class="stat-lbl">SCORE</span>
                   <span class="stat-num" id="goScore">{formatFinalScore(INITIAL_SCORE)}</span>
                 </div>
                 <div class="stat-item">
@@ -266,12 +396,35 @@ const jsonLd = {
                   <span class="stat-num" id="goCombo">{formatCombo(INITIAL_COMBO)}</span>
                 </div>
               </div>
+              <div class="poster-actions">
+                <button type="button" class="btn-primary" id="wipeoutBtn">BACK TO CHECKPOINT</button>
+                <button type="button" class="btn-secondary" id="wipeoutTitleBtn">TITLE</button>
+              </div>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="gameOverOverlay">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact">WIPEOUT!</h2>
+              <div class="hi-badge hidden" id="newHiBadge">★ NEW HIGH SCORE! ★</div>
+              <div class="stats-row">
+                <div class="stat-item">
+                  <span class="stat-lbl">FINAL SCORE</span>
+                  <span class="stat-num">0</span>
+                </div>
+              </div>
               <button type="button" class="btn-primary" id="restartBtn">RIDE AGAIN!</button>
             </div>
             <div class="checker"></div>
           </div>
         </div>
       </div>
+
+      <div class="sr-only" id="chopperLive" aria-live="polite" aria-atomic="true"></div>
 
       <div class="toolbar">
         <div class="tool-btns">

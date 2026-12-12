@@ -1,3 +1,5 @@
+import { STAGE_SEMITONE_OFFSETS } from "./route";
+
 declare global {
   interface Window {
     webkitAudioContext?: typeof AudioContext;
@@ -28,6 +30,7 @@ function audioContextConstructor(): typeof AudioContext | null {
 
 export class SoundEngine {
   muted = false;
+  private stageIndex = 0;
   private ctx: AudioContext | null = null;
   private engineOsc1: OscillatorNode | null = null;
   private engineOsc2: OscillatorNode | null = null;
@@ -39,6 +42,10 @@ export class SoundEngine {
 
   bindPlaying(isPlaying: () => boolean): void {
     this.isPlaying = isPlaying;
+  }
+
+  setStageIndex(index: number): void {
+    this.stageIndex = index;
   }
 
   unlock(): void {
@@ -179,6 +186,11 @@ export class SoundEngine {
     this.tone(260, 85, 0.22, "triangle", 0.045);
   }
 
+  sfxStateCrossing(): void {
+    this.tone(523, 659, 0.09, "square", 0.065);
+    window.setTimeout(() => this.tone(659, 784, 0.11, "square", 0.065), 72);
+  }
+
   private playing(): boolean {
     const isPlaying = this.isPlaying;
     if (isPlaying == null) {
@@ -253,8 +265,9 @@ export class SoundEngine {
     if (this.muted || ctx == null || !this.playing()) return;
     const index = this.step % BASS.length;
     const now = ctx.currentTime;
-    const bassFreq = atFreq(BASS, index);
-    const leadFreq = atFreq(LEAD, index);
+    const pitch = 2 ** (semitoneOffset(this.stageIndex) / 12);
+    const bassFreq = atFreq(BASS, index) * pitch;
+    const leadFreq = atFreq(LEAD, index) * pitch;
 
     const bass = ctx.createOscillator();
     const bassGain = ctx.createGain();
@@ -285,6 +298,14 @@ export class SoundEngine {
 
     this.step += 1;
   }
+}
+
+function semitoneOffset(stageIndex: number): number {
+  const offset = STAGE_SEMITONE_OFFSETS[stageIndex];
+  if (offset === undefined) {
+    throw new Error(`Missing semitone offset for stage index ${stageIndex}`);
+  }
+  return offset;
 }
 
 function atFreq(notes: readonly number[], index: number): number {

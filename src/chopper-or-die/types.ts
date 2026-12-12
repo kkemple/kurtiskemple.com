@@ -89,6 +89,11 @@ export interface Popup {
   vy: number;
 }
 
+export interface StateSign {
+  x: number;
+  state: string;
+}
+
 export interface CheckpointMemory {
   stageIndex: number;
   stationIndex: number;
@@ -130,6 +135,11 @@ export interface GameState {
   trafficTimer: number;
   dissolveTime: number;
   dissolveFromIndex: number;
+  dissolveShort: boolean;
+  firedStateCrossings: number[];
+  finaleTime: number;
+  finaleBannerShown: boolean;
+  wipeoutReturnLabel: string;
 }
 
 export interface PlayerState {
@@ -183,6 +193,10 @@ export interface HudNodes {
   stageFailedOverlay: HTMLElement;
   outOfGasOverlay: HTMLElement;
   finaleOverlay: HTMLElement;
+  restOverlay: HTMLElement;
+  restBanner: HTMLElement;
+  restCity: HTMLElement;
+  liveRegion: HTMLElement;
   clearTitle: HTMLElement;
   clearSubtitle: HTMLElement;
   clearGoals: HTMLElement;
@@ -200,4 +214,44 @@ export interface HudNodes {
   goDist: HTMLElement;
   goCombo: HTMLElement;
   newHiBadge: HTMLElement;
+  continueSubtitle: HTMLElement;
+  titleNote: HTMLElement;
+  newTripBtn: HTMLButtonElement;
+  titleMapBtn: HTMLButtonElement;
+  titleUndoToast: HTMLElement;
+  titleUndoBtn: HTMLButtonElement;
+  newTripOverlay: HTMLElement;
+  holdNewTripBtn: HTMLButtonElement;
+  holdNewTripFill: HTMLElement;
+  holdNewTripLabel: HTMLElement;
+  cancelNewTripBtn: HTMLButtonElement;
+  mapOverlay: HTMLElement;
+  mapCanvas: HTMLCanvasElement;
+  mapMilesHeader: HTMLElement;
+  mapClearedHeader: HTMLElement;
+  mapCardTitle: HTMLElement;
+  mapCardGoals: HTMLElement;
+  mapRideBtn: HTMLButtonElement;
+  mapCloseBtn: HTMLButtonElement;
+  restartStageBtn: HTMLButtonElement;
+  pauseMapBtn: HTMLButtonElement;
+  pauseMuteBtn: HTMLButtonElement;
+  pauseTitleBtn: HTMLButtonElement;
+  rideUndoToast: HTMLElement;
+  rideUndoBtn: HTMLButtonElement;
+  tabChangedOverlay: HTMLElement;
+  tabChangedBtn: HTMLButtonElement;
+  controlsPanel: HTMLElement;
+  victoryOverlay: HTMLElement;
+  victoryScore: HTMLElement;
+  victoryHi: HTMLElement;
+  victoryMiles: HTMLElement;
+  victoryStages: HTMLElement;
+  victoryBonus: HTMLElement;
+  victoryWipeouts: HTMLElement;
+  victoryOog: HTMLElement;
+  victoryCombo: HTMLElement;
+  victoryNewHi: HTMLElement;
+  wipeoutOverlay: HTMLElement;
+  wipeoutLine: HTMLElement;
 }
