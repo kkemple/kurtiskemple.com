@@ -7,6 +7,7 @@ import {
   PARALLAX,
   S1,
   S2,
+  DISSOLVE_DURATION_S,
   STATE_CROSSING_S2,
 } from "./palette";
 import {
@@ -607,6 +608,7 @@ export const FRAME_PROPS = {
     p40: [["pine", 12], ["bb", 90], ["pine", 190], ["pine", 330], ["pine", 440]] as const,
     p50: [["pine", 8], ["bb", 22], ["gas", 380], ["pine", 440]] as const,
     p70: [["pine", 2], ["pine", 168], ["chain", 200], ["bb", 276], ["donner", 366]] as const,
+    p85: [["pine", 8], ["chain", 92], ["bb", 312], ["pine", 450], ["donner", 366]] as const,
     p94: [["pine", 150], ["bb", 174], ["nv", 262], ["pine", 452]] as const,
   },
 };
@@ -615,7 +617,8 @@ function propsForStage2(p: number): readonly PropSlot[] {
   if (p < 0.25) return FRAME_PROPS.s2.p10;
   if (p < 0.55) return FRAME_PROPS.s2.p40;
   if (p < 0.65) return FRAME_PROPS.s2.p50;
-  if (p < STATE_CROSSING_S2) return FRAME_PROPS.s2.p70;
+  if (p < 0.85) return FRAME_PROPS.s2.p70;
+  if (p < STATE_CROSSING_S2) return FRAME_PROPS.s2.p85;
   return FRAME_PROPS.s2.p94;
 }
 
@@ -653,6 +656,227 @@ function makeViewCanvas(): [HTMLCanvasElement, CanvasRenderingContext2D] {
   if (!g) throw new Error("2d context unavailable");
   g.imageSmoothingEnabled = false;
   return [canvas, g];
+}
+
+function stackArt(layers: readonly PixelCanvas[]): PixelCanvas {
+  const [c, g] = mk();
+  for (const layer of layers) g.drawImage(layer, 0, 0);
+  return c;
+}
+
+function skyLayer(stageId: number, p: number, scroll: number): PixelCanvas {
+  if (stageId === 1) {
+    const fog = fog1(scroll);
+    return stackArt([sky1(), sun1(), clouds1(scroll), fog.back]);
+  }
+  if (stageId === 2) {
+    return stackArt([sky2(p), sun2(p), clouds2(scroll, p)]);
+  }
+  return mk()[0];
+}
+
+function midLayer(stageId: number, p: number, scroll: number): PixelCanvas {
+  if (stageId === 1) return mid1(scroll);
+  if (stageId === 2) return mid2(scroll, p);
+  return mk()[0];
+}
+
+function heroLayer(stageId: number, p: number): PixelCanvas {
+  if (stageId === 1) return hero1(p);
+  if (stageId === 2) return hero2(p);
+  return mk()[0];
+}
+
+function propsLayer(stageId: number, p: number, scroll: number): PixelCanvas {
+  if (stageId === 1) {
+    const fog = fog1(scroll);
+    return stackArt([fog.front, props1(propsForStage(1, p, scroll))]);
+  }
+  if (stageId === 2) {
+    return props2(propsForStage(2, p, scroll), p >= 0.6);
+  }
+  return mk()[0];
+}
+
+function fgLayer(stageId: number, scroll: number): PixelCanvas {
+  if (stageId === 1) return fg1();
+  if (stageId === 2) return fg2(scroll);
+  return mk()[0];
+}
+
+export const DISSOLVE_LAYER_START_S = {
+  sky: 0,
+  hero: 1,
+  mid: 2,
+  props: 3,
+  road: 4,
+} as const;
+
+export function dissolveLayerWeight(dissolveTime: number, layerStartS: number): number {
+  if (dissolveTime <= layerStartS) return 0;
+  if (dissolveTime >= layerStartS + 4) return 1;
+  return (dissolveTime - layerStartS) / 4;
+}
+
+function mixDissolveLayer(
+  fromStageId: number,
+  toStageId: number,
+  fromProgress: number,
+  toProgress: number,
+  scroll: number,
+  w: number,
+  layer: "sky" | "mid" | "hero" | "props",
+): PixelCanvas {
+  const fromL =
+    layer === "sky"
+      ? skyLayer(fromStageId, fromProgress, scroll)
+      : layer === "mid"
+        ? midLayer(fromStageId, fromProgress, scroll)
+        : layer === "hero"
+          ? heroLayer(fromStageId, fromProgress)
+          : propsLayer(fromStageId, fromProgress, scroll);
+  const toL =
+    layer === "sky"
+      ? skyLayer(toStageId, toProgress, scroll)
+      : layer === "mid"
+        ? midLayer(toStageId, toProgress, scroll)
+        : layer === "hero"
+          ? heroLayer(toStageId, toProgress)
+          : propsLayer(toStageId, toProgress, scroll);
+  return mixDither(fromL, toL, w);
+}
+
+export function rasterStageBackground(
+  stageId: number,
+  progress: number,
+  scrollX: number,
+): PixelCanvas {
+  const [canvas, g] = makeViewCanvas();
+  composeStageBackground(g, stageId, progress, quantize(scrollX));
+  return canvas;
+}
+
+export { DISSOLVE_DURATION_S };
+
+export function drawStageDissolve(
+  ctx: CanvasRenderingContext2D,
+  fromStageId: number,
+  toStageId: number,
+  fromProgress: number,
+  toProgress: number,
+  dissolveTime: number,
+  scrollX: number,
+): void {
+  const scroll = quantize(scrollX);
+  const pixelStage = (id: number) => id === 1 || id === 2;
+  if (!pixelStage(fromStageId) || !pixelStage(toStageId)) {
+    const w = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.sky);
+    const fromCanvas = pixelStage(fromStageId)
+      ? rasterStageBackground(fromStageId, fromProgress, scrollX)
+      : mk(VW, VH)[0];
+    const toCanvas = pixelStage(toStageId)
+      ? rasterStageBackground(toStageId, toProgress, scrollX)
+      : mk(VW, VH)[0];
+    const mixed = mixDither(fromCanvas, toCanvas, w);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(mixed, 0, 0);
+    return;
+  }
+  const wSky = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.sky);
+  const wHero = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.hero);
+  const wMid = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.mid);
+  const wProps = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.props);
+  const [canvas, g] = makeViewCanvas();
+  g.drawImage(
+    mixDissolveLayer(
+      fromStageId,
+      toStageId,
+      fromProgress,
+      toProgress,
+      scroll,
+      wSky,
+      "sky",
+    ),
+    0,
+    0,
+    VW,
+    VH,
+  );
+  g.drawImage(
+    mixDissolveLayer(
+      fromStageId,
+      toStageId,
+      fromProgress,
+      toProgress,
+      scroll,
+      wMid,
+      "mid",
+    ),
+    0,
+    0,
+    VW,
+    VH,
+  );
+  g.drawImage(
+    mixDissolveLayer(
+      fromStageId,
+      toStageId,
+      fromProgress,
+      toProgress,
+      scroll,
+      wHero,
+      "hero",
+    ),
+    0,
+    0,
+    VW,
+    VH,
+  );
+  g.drawImage(
+    mixDissolveLayer(
+      fromStageId,
+      toStageId,
+      fromProgress,
+      toProgress,
+      scroll,
+      wProps,
+      "props",
+    ),
+    0,
+    0,
+    VW,
+    VH,
+  );
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(canvas, 0, 0);
+}
+
+export function drawDissolveForegroundStrip(
+  ctx: CanvasRenderingContext2D,
+  fromStageId: number,
+  toStageId: number,
+  scrollX: number,
+  dissolveTime: number,
+): void {
+  const scroll = quantize(scrollX);
+  const pixelStage = (id: number) => id === 1 || id === 2;
+  if (!pixelStage(fromStageId) && !pixelStage(toStageId)) return;
+  const w = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.road);
+  if (!pixelStage(fromStageId) || !pixelStage(toStageId)) {
+    const fromFg = pixelStage(fromStageId) ? fgLayer(fromStageId, scroll) : mk()[0];
+    const toFg = pixelStage(toStageId) ? fgLayer(toStageId, scroll) : mk()[0];
+    const mixed = mixDither(fromFg, toFg, w);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(mixed, 0, 0, VW, VH);
+    return;
+  }
+  const mixed = mixDither(
+    fgLayer(fromStageId, scroll),
+    fgLayer(toStageId, scroll),
+    w,
+  );
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(mixed, 0, 0, VW, VH);
 }
 
 function composeStageBackground(

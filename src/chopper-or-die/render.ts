@@ -7,7 +7,15 @@ import {
   VIEW_H,
   VIEW_W,
 } from "./constants";
-import { drawForegroundStrip, drawStageBackground } from "./background";
+import {
+  dissolveLayerWeight,
+  DISSOLVE_LAYER_START_S,
+  drawDissolveForegroundStrip,
+  drawStageBackground,
+  drawStageDissolve,
+  drawForegroundStrip,
+} from "./background";
+import { DISSOLVE_DURATION_S } from "./palette";
 import {
   blinkOn,
   INK,
@@ -41,14 +49,35 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
     );
   }
 
-  const stage = stageAt(state.game.stageIndex);
+  const dissolve = state.game.mode === "dissolve";
+  const stage = dissolve
+    ? stageAt(state.game.dissolveFromIndex)
+    : stageAt(state.game.stageIndex);
+  const nextStage = dissolve ? stageAt(state.game.dissolveFromIndex + 1) : null;
   const p = stageProgress(state.game.stageDistance, stage);
-  if (stage.id === 1 || stage.id === 2) {
+  if (dissolve && nextStage !== null) {
+    drawStageDissolve(
+      ctx,
+      stage.id,
+      nextStage.id,
+      1,
+      0,
+      state.game.dissolveTime,
+      state.game.scrollX,
+    );
+    const roadW = dissolveLayerWeight(
+      state.game.dissolveTime,
+      DISSOLVE_LAYER_START_S.road,
+    );
+    const roadColor = lerpHex(stage.colors.road, nextStage.colors.road, roadW);
+    drawRoad(ctx, state, roadColor);
+  } else if (stage.id === 1 || stage.id === 2) {
     drawStageBackground(ctx, stage.id, p, state.game.scrollX);
+    drawRoad(ctx, state, stage.colors.road);
   } else {
     drawPlaceholderBackground(ctx, state, stage);
+    drawRoad(ctx, state, stage.colors.road);
   }
-  drawRoad(ctx, state, stage.colors.road);
   drawGasStations(ctx, state);
 
   const sprites: { y: number; paint: () => void }[] = [];
@@ -63,13 +92,28 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
   sprites.push({
     y: state.player.y,
     paint: () => {
-      drawPlayerChopper(ctx, state);
+      if (dissolve) {
+        ctx.save();
+        ctx.globalAlpha = 0.72;
+        drawPlayerChopper(ctx, state);
+        ctx.restore();
+      } else {
+        drawPlayerChopper(ctx, state);
+      }
     },
   });
   sprites.sort((left, right) => left.y - right.y);
   for (const sprite of sprites) sprite.paint();
 
-  if (stage.id === 1 || stage.id === 2) {
+  if (dissolve && nextStage !== null) {
+    drawDissolveForegroundStrip(
+      ctx,
+      stage.id,
+      nextStage.id,
+      state.game.scrollX,
+      state.game.dissolveTime,
+    );
+  } else if (stage.id === 1 || stage.id === 2) {
     drawForegroundStrip(ctx, stage.id, state.game.scrollX, p);
   }
 
@@ -99,9 +143,22 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
   }
   ctx.globalAlpha = 1;
 
-  drawLandmarkLabel(ctx, stage);
+  drawLandmarkLabel(ctx, dissolve && nextStage !== null ? nextStage : stage);
   ctx.restore();
 }
+
+function lerpHex(from: string, to: string, t: number): string {
+  const a = Math.max(0, Math.min(1, t));
+  const ch = (hex: string, i: number) =>
+    parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const mix = (f: number, t0: number) =>
+    Math.round(f + (t0 - f) * a)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${mix(ch(from, 0), ch(to, 0))}${mix(ch(from, 1), ch(to, 1))}${mix(ch(from, 2), ch(to, 2))}`;
+}
+
+export { DISSOLVE_DURATION_S };
 
 function drawLandmarkLabel(ctx: CanvasRenderingContext2D, stage: StageDef): void {
   const label = stage.landmark.toUpperCase();
