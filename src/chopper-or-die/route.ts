@@ -1,5 +1,5 @@
 export const STAGE_COUNT = 12;
-export const STAGE_STATE_CROSSINGS: Record<number, number> = { 2: 0.94 };
+export const STAGE_STATE_CROSSINGS: Record<number, number> = { 2: 0.94, 4: 0.04 };
 export const MILES_TO_UNITS = 1000;
 export const TANK_GALLONS = 5;
 export const MPG = 47;

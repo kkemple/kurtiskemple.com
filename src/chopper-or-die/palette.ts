@@ -102,6 +102,7 @@ export const DISSOLVE_DURATION_S = 8;
 export const GG_FULLY_VISIBLE_FRAC = 0.364;
 export const GG_FULLY_VISIBLE_MI = 10.9;
 export const STATE_CROSSING_S2 = 0.94;
+export const STATE_CROSSING_S4 = 0.04;
 export const TEAL_ON_WHITE_RATIO = 2.2;
 export const SNOW_ON_GRANITE_RATIO = 2.3;
 

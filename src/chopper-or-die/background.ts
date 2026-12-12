@@ -58,6 +58,18 @@ import {
   bayer,
 } from "./pixel";
 import { VIEW_H as VH, VIEW_W as VW } from "./constants";
+import {
+  composeFg4,
+  composeStage4,
+  FRAME_PROPS_S4,
+  hero4,
+  mid4,
+  props4,
+  propsSlots4,
+  skyStack4,
+  wrappingLayer4,
+  wrappingLayers4,
+} from "./stage-4";
 
 const HORIZON = ART_HORIZON;
 
@@ -829,6 +841,7 @@ export const FRAME_PROPS = {
     p85: [["pine", 8], ["chain", 340], ["bb", 52], ["pine", 450], ["donner", 458]] as const,
     p94: [["pine", 150], ["bb", 174], ["nv", 262], ["pine", 452]] as const,
   },
+  s4: FRAME_PROPS_S4,
 };
 
 function propsForStage2(p: number): readonly PropSlot[] {
@@ -850,6 +863,7 @@ function propsForStage(
   if (stageId === 1) {
     return FRAME_PROPS.s1.map(([kind, x]) => [kind, wrap(x - off, ART_W)] as const);
   }
+  if (stageId === 4) return propsSlots4(p, scroll);
   const base = propsForStage2(p);
   return base.map((slot) => [slot[0], wrap(slot[1] - off, ART_W)] as const);
 }
@@ -992,12 +1006,14 @@ function skyLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   if (stageId === 2) {
     return stackArt([sky2(p), sun2(p), clouds2(scroll, p)]);
   }
+  if (stageId === 4) return skyStack4(p, scroll);
   return mk()[0];
 }
 
 function midLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   if (stageId === 1) return mid1(scroll);
   if (stageId === 2) return mid2(scroll, p);
+  if (stageId === 4) return mid4(scroll, p);
   return mk()[0];
 }
 
@@ -1050,6 +1066,7 @@ function scrollCycleMismatchFrac(
 function wrappingLayersForStage(stageId: number): readonly WrapLayerName[] {
   if (stageId === 1) return ["sky", "clouds", "fog", "mid", "fg", "props"];
   if (stageId === 2) return ["sky", "clouds", "mid", "fg", "props"];
+  if (stageId === 4) return [...wrappingLayers4()];
   return [];
 }
 
@@ -1084,6 +1101,17 @@ function wrappingLayerCanvas(
         progress >= 0.6,
         opts,
       );
+    }
+  }
+  if (stageId === 4) {
+    if (
+      layer === "sky" ||
+      layer === "clouds" ||
+      layer === "mid" ||
+      layer === "fg" ||
+      layer === "props"
+    ) {
+      return wrappingLayer4(layer, progress, scroll, seal, offOverride);
     }
   }
   return mk()[0];
@@ -1358,6 +1386,7 @@ export function measureWrapSeamMismatch(
 function heroLayer(stageId: number, p: number): PixelCanvas {
   if (stageId === 1) return hero1(p);
   if (stageId === 2) return hero2(p);
+  if (stageId === 4) return hero4(p);
   return mk()[0];
 }
 
@@ -1372,12 +1401,14 @@ function propsLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   if (stageId === 2) {
     return props2(placedPropSlots(2, p, scroll), p >= 0.6);
   }
+  if (stageId === 4) return props4(propsSlots4(p, scroll));
   return mk()[0];
 }
 
 function fgLayer(stageId: number, scroll: number): PixelCanvas {
   if (stageId === 1) return fg1();
   if (stageId === 2) return fg2(scroll);
+  if (stageId === 4) return wrappingLayer4("fg", 0, scroll);
   return mk()[0];
 }
 
@@ -1446,7 +1477,7 @@ export function drawStageDissolve(
   scrollX: number,
 ): void {
   const scroll = quantize(scrollX);
-  const pixelStage = (id: number) => id === 1 || id === 2;
+  const pixelStage = (id: number) => id === 1 || id === 2 || id === 4;
   if (!pixelStage(fromStageId) || !pixelStage(toStageId)) {
     const w = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.sky);
     const fromCanvas = pixelStage(fromStageId)
@@ -1537,7 +1568,7 @@ export function drawDissolveForegroundStrip(
   dissolveTime: number,
 ): void {
   const scroll = quantize(scrollX);
-  const pixelStage = (id: number) => id === 1 || id === 2;
+  const pixelStage = (id: number) => id === 1 || id === 2 || id === 4;
   if (!pixelStage(fromStageId) && !pixelStage(toStageId)) return;
   const w = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.road);
   if (!pixelStage(fromStageId) || !pixelStage(toStageId)) {
@@ -1588,6 +1619,10 @@ function composeStageBackground(
       props2(placedPropSlots(2, progress, scroll), progress >= 0.6),
     ];
     for (const layer of layers) g.drawImage(layer, 0, 0, VW, VH);
+    return;
+  }
+  if (stageId === 4) {
+    composeStage4(g, progress, scroll);
   }
 }
 
@@ -1602,7 +1637,15 @@ function composeForegroundStrip(
   }
   if (stageId === 2) {
     g.drawImage(fg2(scroll), 0, 0, VW, VH);
+    return;
   }
+  if (stageId === 4) {
+    composeFg4(g, scroll);
+  }
+}
+
+function isPixelStage(stageId: number): boolean {
+  return stageId === 1 || stageId === 2 || stageId === 4;
 }
 
 export function drawStageBackground(
@@ -1611,7 +1654,7 @@ export function drawStageBackground(
   progress: number,
   scrollX: number,
 ): void {
-  if (stageId !== 1 && stageId !== 2) return;
+  if (!isPixelStage(stageId)) return;
   const scroll = quantize(scrollX);
   const key = frameCacheKey(stageId, progress, scrollX);
   ctx.imageSmoothingEnabled = false;
@@ -1631,7 +1674,7 @@ export function drawForegroundStrip(
   scrollX: number,
   progress = 0,
 ): void {
-  if (stageId !== 1 && stageId !== 2) return;
+  if (!isPixelStage(stageId)) return;
   const scroll = quantize(scrollX);
   const key = frameCacheKey(stageId, progress, scrollX);
   ctx.imageSmoothingEnabled = false;

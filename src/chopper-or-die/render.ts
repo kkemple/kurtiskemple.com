@@ -72,7 +72,7 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
     );
     const roadColor = lerpHex(stage.colors.road, nextStage.colors.road, roadW);
     drawRoad(ctx, state, roadColor);
-  } else if (stage.id === 1 || stage.id === 2) {
+  } else if (stage.id === 1 || stage.id === 2 || stage.id === 4) {
     drawStageBackground(ctx, stage.id, p, state.game.scrollX);
     drawRoad(ctx, state, stage.colors.road);
   } else {
@@ -114,7 +114,7 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
       state.game.scrollX,
       state.game.dissolveTime,
     );
-  } else if (stage.id === 1 || stage.id === 2) {
+  } else if (stage.id === 1 || stage.id === 2 || stage.id === 4) {
     drawForegroundStrip(ctx, stage.id, state.game.scrollX, p);
   }
 
