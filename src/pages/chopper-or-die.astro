@@ -326,15 +326,65 @@ const jsonLd = {
           </div>
         </div>
 
-        <div class="overlay hidden" id="gameOverOverlay">
+        <div class="overlay hidden" id="victoryOverlay">
+          <div class="poster postcard">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact">GREETINGS FROM VIRGINIA BEACH</h2>
+              <div class="hi-badge hidden" id="victoryNewHi">★ NEW HIGH SCORE! ★</div>
+              <div class="stats-row clear-stats">
+                <div class="stat-item">
+                  <span class="stat-lbl">MILES</span>
+                  <span class="stat-num" id="victoryMiles">3,116 MI</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">SCORE</span>
+                  <span class="stat-num" id="victoryScore">{formatFinalScore(INITIAL_SCORE)}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">HI-SCORE</span>
+                  <span class="stat-num" id="victoryHi">{formatFinalScore(INITIAL_HI_SCORE)}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">CLEARED</span>
+                  <span class="stat-num" id="victoryStages">STAGES 12 OF 12</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">BONUS</span>
+                  <span class="stat-num" id="victoryBonus">0</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">WIPEOUTS</span>
+                  <span class="stat-num" id="victoryWipeouts">0</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">OUT OF GAS</span>
+                  <span class="stat-num" id="victoryOog">0</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-lbl">BEST COMBO</span>
+                  <span class="stat-num" id="victoryCombo">{formatCombo(INITIAL_COMBO)}</span>
+                </div>
+              </div>
+              <div class="poster-actions">
+                <button type="button" class="btn-primary" id="victoryAgainBtn">RIDE IT AGAIN</button>
+                <button type="button" class="btn-secondary" id="victoryMapBtn">ROUTE MAP</button>
+                <button type="button" class="btn-secondary" id="victoryTitleBtn">TITLE</button>
+              </div>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="wipeoutOverlay">
           <div class="poster">
             <div class="checker"></div>
             <div class="poster-inner">
               <h2 class="title-logo compact">WIPEOUT!</h2>
-              <div class="hi-badge hidden" id="newHiBadge">★ NEW HIGH SCORE! ★</div>
+              <div class="subtitle-tag" id="wipeoutLine">BACK TO CHECKPOINT: STAGE START.</div>
               <div class="stats-row">
                 <div class="stat-item">
-                  <span class="stat-lbl">FINAL SCORE</span>
+                  <span class="stat-lbl">SCORE</span>
                   <span class="stat-num" id="goScore">{formatFinalScore(INITIAL_SCORE)}</span>
                 </div>
                 <div class="stat-item">
@@ -344,6 +394,27 @@ const jsonLd = {
                 <div class="stat-item">
                   <span class="stat-lbl">BEST COMBO</span>
                   <span class="stat-num" id="goCombo">{formatCombo(INITIAL_COMBO)}</span>
+                </div>
+              </div>
+              <div class="poster-actions">
+                <button type="button" class="btn-primary" id="wipeoutBtn">BACK TO CHECKPOINT</button>
+                <button type="button" class="btn-secondary" id="wipeoutTitleBtn">TITLE</button>
+              </div>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="gameOverOverlay">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact">WIPEOUT!</h2>
+              <div class="hi-badge hidden" id="newHiBadge">★ NEW HIGH SCORE! ★</div>
+              <div class="stats-row">
+                <div class="stat-item">
+                  <span class="stat-lbl">FINAL SCORE</span>
+                  <span class="stat-num">0</span>
                 </div>
               </div>
               <button type="button" class="btn-primary" id="restartBtn">RIDE AGAIN!</button>

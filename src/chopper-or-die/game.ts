@@ -91,7 +91,13 @@ import {
   undoNewTrip as undoNewTripPersist,
   type PersistHost,
 } from "./persist";
-import { readHiScore, saveHiScore, type ChopperSave, type SaveReadStatus } from "./storage";
+import {
+  readHiScore,
+  saveHiScore,
+  writeSave,
+  type ChopperSave,
+  type SaveReadStatus,
+} from "./storage";
 import type {
   CheckpointMemory,
   Entity,
@@ -180,6 +186,9 @@ function createGameState(): GameState {
     dissolveFromIndex: 0,
     dissolveShort: false,
     firedStateCrossings: [],
+    finaleTime: 0,
+    finaleBannerShown: false,
+    wipeoutReturnLabel: "",
   };
 }
 
@@ -284,11 +293,14 @@ function hideRideOverlays(session: Session): void {
   session.hud.stageFailedOverlay.classList.add("hidden");
   session.hud.outOfGasOverlay.classList.add("hidden");
   session.hud.finaleOverlay.classList.add("hidden");
+  session.hud.victoryOverlay.classList.add("hidden");
+  session.hud.wipeoutOverlay.classList.add("hidden");
   session.hud.restOverlay.classList.add("hidden");
   session.hud.newTripOverlay.classList.add("hidden");
   session.hud.mapOverlay.classList.add("hidden");
   session.hud.tabChangedOverlay.classList.add("hidden");
   session.hud.newHiBadge.classList.add("hidden");
+  session.hud.victoryNewHi.classList.add("hidden");
 }
 
 function announce(session: Session, text: string): void {
@@ -456,6 +468,9 @@ function beginStage(
   session.game.dissolveTime = 0;
   session.game.dissolveShort = false;
   session.game.firedStateCrossings = [];
+  session.game.finaleTime = 0;
+  session.game.finaleBannerShown = false;
+  session.game.wipeoutReturnLabel = "";
   session.game.stageScore = session.game.score;
   session.audio.setStageIndex(stageIndex);
   if (!keepScore) {
@@ -639,6 +654,14 @@ export function autoPauseIfPlaying(session: Session): void {
 }
 
 export function togglePause(session: Session): void {
+  if (
+    session.game.mode === "finale" ||
+    session.game.mode === "victory" ||
+    session.game.mode === "dissolve" ||
+    session.game.mode === "rest"
+  ) {
+    return;
+  }
   if (session.game.mode === "playing") {
     session.game.mode = "paused";
     session.audio.updateEngine(0, false, false);
@@ -654,20 +677,70 @@ export function togglePause(session: Session): void {
   }
 }
 
-function endGame(session: Session): void {
+function wipeoutReturnLine(session: Session): string {
+  const checkpoint = session.checkpoint;
+  const stage = currentStage(session);
+  if (checkpoint != null && checkpoint.stationIndex >= 0) {
+    const state = stage.stationStates[checkpoint.stationIndex];
+    if (state !== undefined) {
+      return `BACK TO CHECKPOINT: GAS STATION, ${state}, STAGE ${stage.id}`;
+    }
+  }
+  return `BACK TO CHECKPOINT: STAGE START, ${stage.fromCity.toUpperCase()}, STAGE ${stage.id}`;
+}
+
+function showWipeout(session: Session): void {
   session.game.mode = "gameover";
   session.audio.updateEngine(0, false, false);
   session.audio.stopMusic();
   if (session.game.score > session.hiScore) {
     session.hiScore = session.game.score;
     saveHiScore(session.hiScore);
-    session.hud.newHiBadge.classList.remove("hidden");
   }
+  session.game.wipeoutReturnLabel = wipeoutReturnLine(session);
+  session.hud.wipeoutLine.textContent = session.game.wipeoutReturnLabel;
   session.hud.goScore.textContent = formatFinalScore(session.game.score);
   session.hud.goDist.textContent = formatDistance(session.game.distance);
   session.hud.goCombo.textContent = formatCombo(session.game.bestCombo);
+  hideRideOverlays(session);
+  session.hud.wipeoutOverlay.classList.remove("hidden");
   updateHud(session);
-  session.hud.gameOverOverlay.classList.remove("hidden");
+  writeCheckpoint(session);
+}
+
+export function returnFromWipeout(session: Session): void {
+  if (session.game.mode !== "gameover") return;
+  const checkpoint = session.checkpoint;
+  session.game.mode = "playing";
+  if (checkpoint != null) {
+    session.game.stageIndex = checkpoint.stageIndex;
+    session.game.stageDistance = checkpoint.stageDistance;
+    session.game.score = checkpoint.score;
+    session.game.health = Math.max(checkpoint.health, 3);
+    session.goals = checkpoint.goalProgress.map((goal) => ({ ...goal }));
+    if (checkpoint.stationIndex >= 0) {
+      session.game.stationsVisited = [];
+      for (let index = 0; index <= checkpoint.stationIndex; index += 1) {
+        session.game.stationsVisited.push(index);
+      }
+    } else {
+      session.game.stationsVisited = [];
+    }
+  } else {
+    session.game.stageDistance = 0;
+    session.game.stationsVisited = [];
+    session.game.health = Math.max(session.game.health, 3);
+  }
+  session.game.fuelGal = fillTank();
+  session.game.lowFuelWarned = false;
+  session.game.sputterTimer = 0;
+  session.game.outOfGasPending = false;
+  resetPlayerForRide(session);
+  hideRideOverlays(session);
+  renderHealthBar(session);
+  updateHud(session);
+  writeCheckpoint(session);
+  session.audio.resumeMusic();
 }
 
 function showStageClear(session: Session): void {
@@ -744,12 +817,71 @@ function showOutOfGas(session: Session): void {
   writeCheckpoint(session);
 }
 
-function showFinale(session: Session): void {
+function recordWin(session: Session): void {
+  const bestScore = Math.max(session.save.completed.bestScore, session.game.score);
+  const cleared = session.save.cleared.includes(STAGE_COUNT)
+    ? session.save.cleared.slice()
+    : [...session.save.cleared, STAGE_COUNT];
+  session.save = {
+    ...session.save,
+    checkpoint: null,
+    furthestStage: STAGE_COUNT,
+    cleared,
+    completed: {
+      count: session.save.completed.count + 1,
+      bestScore,
+    },
+    run: {
+      ...session.save.run,
+      score: session.game.score,
+      health: session.game.health,
+      fuelGal: session.game.fuelGal,
+      bestCombo: session.game.bestCombo,
+      wipeouts: session.wipeouts,
+      outOfGas: session.outOfGasCount,
+    },
+  };
+  if (session.game.score > session.hiScore) {
+    session.hiScore = session.game.score;
+    saveHiScore(session.hiScore);
+  } else {
+    saveHiScore(session.hiScore);
+  }
+  if (!session.storageBlocked) {
+    writeSave(session.save);
+  }
+}
+
+function startFinaleRide(session: Session): void {
   session.game.mode = "finale";
+  session.game.finaleTime = 0;
+  session.game.finaleBannerShown = false;
+  session.entities = [];
+  session.warnings = [];
+  hideRideOverlays(session);
+  session.audio.resumeMusic();
+  addPopup(session, VIEW_W / 2, 140, "WELCOME TO VIRGINIA BEACH.", "#ffd400", 18);
+  announce(session, "Welcome to Virginia Beach.");
+  recordWin(session);
+  updateHud(session);
+}
+
+function showVictory(session: Session): void {
+  session.game.mode = "victory";
   session.audio.updateEngine(0, false, false);
   session.audio.stopMusic();
+  const newHi = session.game.score >= session.hiScore && session.game.score > 0;
+  session.hud.victoryScore.textContent = formatFinalScore(session.game.score);
+  session.hud.victoryHi.textContent = formatFinalScore(session.hiScore);
+  session.hud.victoryMiles.textContent = "3,116 MI";
+  session.hud.victoryStages.textContent = "STAGES 12 OF 12";
+  session.hud.victoryBonus.textContent = String(session.save.bonusDone.length);
+  session.hud.victoryWipeouts.textContent = String(session.wipeouts);
+  session.hud.victoryOog.textContent = String(session.outOfGasCount);
+  session.hud.victoryCombo.textContent = formatCombo(session.game.bestCombo);
+  session.hud.victoryNewHi.classList.toggle("hidden", !newHi);
   hideRideOverlays(session);
-  session.hud.finaleOverlay.classList.remove("hidden");
+  session.hud.victoryOverlay.classList.remove("hidden");
   updateHud(session);
 }
 
@@ -786,7 +918,7 @@ export function advanceFromRest(session: Session): void {
 export function advanceFromStageClear(session: Session): void {
   if (session.game.mode !== "stageClear") return;
   if (session.game.stageIndex >= STAGE_COUNT - 1) {
-    showFinale(session);
+    startFinaleRide(session);
     return;
   }
   if (REST_STAGE_INDICES.has(session.game.stageIndex)) {
@@ -979,7 +1111,7 @@ function damagePlayer(session: Session, reason = "WIPEOUT!"): void {
   if (session.game.health <= 0) {
     session.wipeouts += 1;
     window.setTimeout(() => {
-      if (session.game.mode === "playing") endGame(session);
+      if (session.game.mode === "playing") showWipeout(session);
     }, 620);
   }
 }
@@ -1254,6 +1386,40 @@ export function update(session: Session, dt: number): void {
       beginStage(session, nextIndex, null, true);
       session.game.ridesTaken = 1;
     }
+    return;
+  }
+
+  if (game.mode === "finale") {
+    game.time += dt;
+    game.finaleTime += dt;
+    game.scrollX += 5.2 * f;
+    player.wheelSpin += 0.28 * f;
+    if (game.finaleTime >= 2.2 && !player.wheelie) {
+      player.wheelie = true;
+      player.wheelieAngle = 0.55;
+    }
+    if (game.finaleTime >= 1.2 && !game.finaleBannerShown) {
+      game.finaleBannerShown = true;
+      addPopup(session, VIEW_W * 0.72, 180, "KING NEPTUNE", "#00c4b4", 14);
+    }
+    if (keys.space && player.z > 8) {
+      session.game.score += 40;
+    }
+    updateParticles(session, dt);
+    updatePopups(session, dt);
+    session.audio.updateEngine(game.speed, player.wheelie, false);
+    if (game.finaleTime >= 7.5) {
+      player.wheelie = false;
+      player.wheelieAngle = 0;
+      showVictory(session);
+    }
+    return;
+  }
+
+  if (game.mode === "victory" || game.mode === "gameover") {
+    game.time += dt;
+    updateParticles(session, dt);
+    updatePopups(session, dt);
     return;
   }
 

@@ -13,6 +13,7 @@ import {
   renderHealthBar,
   restartCurrentStage,
   returnFromOutOfGas,
+  returnFromWipeout,
   returnToTitle,
   rerideStage,
   rideStageFromMap,
@@ -161,6 +162,18 @@ function readHud(): HudNodes {
     tabChangedOverlay: requireElement("tabChangedOverlay"),
     tabChangedBtn: requireButton("tabChangedBtn"),
     controlsPanel: requireElement("controlsPanel"),
+    victoryOverlay: requireElement("victoryOverlay"),
+    victoryScore: requireElement("victoryScore"),
+    victoryHi: requireElement("victoryHi"),
+    victoryMiles: requireElement("victoryMiles"),
+    victoryStages: requireElement("victoryStages"),
+    victoryBonus: requireElement("victoryBonus"),
+    victoryWipeouts: requireElement("victoryWipeouts"),
+    victoryOog: requireElement("victoryOog"),
+    victoryCombo: requireElement("victoryCombo"),
+    victoryNewHi: requireElement("victoryNewHi"),
+    wipeoutOverlay: requireElement("wipeoutOverlay"),
+    wipeoutLine: requireElement("wipeoutLine"),
   };
 }
 
@@ -291,6 +304,11 @@ export function startChopper(): ReturnType<typeof createSession> {
   const failedTitleButton = requireButton("failedTitleBtn");
   const oogTitleButton = requireButton("oogTitleBtn");
   const finaleButton = requireButton("finaleBtn");
+  const victoryAgainBtn = requireButton("victoryAgainBtn");
+  const victoryMapBtn = requireButton("victoryMapBtn");
+  const victoryTitleBtn = requireButton("victoryTitleBtn");
+  const wipeoutBtn = requireButton("wipeoutBtn");
+  const wipeoutTitleBtn = requireButton("wipeoutTitleBtn");
   const restButton = requireButton("restBtn");
   const pads = document.querySelectorAll(".pad-btn[data-key]");
   if (pads.length !== 6) {
@@ -515,6 +533,19 @@ export function startChopper(): ReturnType<typeof createSession> {
   finaleButton.addEventListener("click", () => {
     startGame(session);
   });
+  victoryAgainBtn.addEventListener("click", () => {
+    startGame(session);
+  });
+  victoryMapBtn.addEventListener("click", () => {
+    mapSelected = STAGE_COUNT;
+    openMap(session, mapSelected);
+  });
+  victoryTitleBtn.addEventListener("click", goTitle);
+  wipeoutBtn.addEventListener("click", () => {
+    returnFromWipeout(session);
+    refreshRideUndo(session);
+  });
+  wipeoutTitleBtn.addEventListener("click", goTitle);
   nextStageButton.addEventListener("click", () => {
     advanceFromStageClear(session);
   });
@@ -623,8 +654,13 @@ export function startChopper(): ReturnType<typeof createSession> {
     }
     if (code === "KeyM") toggleMute();
     if (code === "Enter") {
-      if (session.game.mode === "title" || session.game.mode === "gameover" || session.game.mode === "finale") {
+      if (session.game.mode === "title") {
         beginPrimary();
+      } else if (session.game.mode === "victory") {
+        startGame(session);
+      } else if (session.game.mode === "gameover") {
+        returnFromWipeout(session);
+        refreshRideUndo(session);
       } else if (session.game.mode === "stageClear") {
         advanceFromStageClear(session);
       } else if (session.game.mode === "rest") {

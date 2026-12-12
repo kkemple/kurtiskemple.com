@@ -137,6 +137,9 @@ export interface GameState {
   dissolveFromIndex: number;
   dissolveShort: boolean;
   firedStateCrossings: number[];
+  finaleTime: number;
+  finaleBannerShown: boolean;
+  wipeoutReturnLabel: string;
 }
 
 export interface PlayerState {
@@ -239,4 +242,16 @@ export interface HudNodes {
   tabChangedOverlay: HTMLElement;
   tabChangedBtn: HTMLButtonElement;
   controlsPanel: HTMLElement;
+  victoryOverlay: HTMLElement;
+  victoryScore: HTMLElement;
+  victoryHi: HTMLElement;
+  victoryMiles: HTMLElement;
+  victoryStages: HTMLElement;
+  victoryBonus: HTMLElement;
+  victoryWipeouts: HTMLElement;
+  victoryOog: HTMLElement;
+  victoryCombo: HTMLElement;
+  victoryNewHi: HTMLElement;
+  wipeoutOverlay: HTMLElement;
+  wipeoutLine: HTMLElement;
 }
