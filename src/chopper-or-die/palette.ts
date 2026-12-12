@@ -111,6 +111,45 @@ export const S7 = {
   cloudShadow: "#d4d0c4",
 } as const;
 
+export const S12 = {
+  preDawn: "#1d2b53",
+  preDawnMid: "#243868",
+  dawnBlue: "#3a5f9a",
+  dawnLav: "#6a7eb8",
+  coral: "#ff6f59",
+  coralLight: "#ff8f7a",
+  coralDeep: "#d94f3f",
+  ocean: "#1f9ab0",
+  oceanDeep: "#167a8c",
+  oceanFar: "#4db3c4",
+  foam: "#f7f3e8",
+  ridgeFar: "#4a5d7a",
+  ridgeMid: "#334a66",
+  ridgeNear: "#243850",
+  mist: "#c9d6df",
+  pine: "#2f5c3a",
+  pineDark: "#1f4a2e",
+  pineFar: "#4a7a58",
+  dune: "#c4a574",
+  duneShadow: "#8a7350",
+  sand: "#d9c9a8",
+  grass: "#6a8a4a",
+  boardwalk: "#6b5344",
+  boardLight: "#ffcf5a",
+  neptune: "#7a8a6a",
+  neptuneLight: "#a8b898",
+  neptuneShadow: "#4a5a3a",
+  bronze: "#8a6a3a",
+  tunnel: "#3a4555",
+  tunnelLit: "#5a6575",
+  tunnelAmber: "#ffb347",
+  pier: "#5a4a3a",
+  road: "#8a8680",
+  shoulder: "#9a948a",
+  sun: "#ffcf5a",
+  sunCore: "#fff3b0",
+} as const;
+
 export const ART_W = 480;
 export const ART_H = 270;
 export const ART_HORIZON = 124;
@@ -173,6 +212,7 @@ export const CF_FULLY_VISIBLE_FRAC = ((960 - 300) / (960 + 300)) * 0.8;
 export const STATE_CROSSING_S6 = 0.2;
 export const STATE_CROSSING_S7 = 0.47;
 export const STATE_CROSSING_S11 = 0.58;
+export const STATE_CROSSING_S12_FRAC = 0.08;
 export const TEAL_ON_WHITE_RATIO = 2.2;
 export const SNOW_ON_GRANITE_RATIO = 2.3;
 export const BB_W_CANVAS = 144;
@@ -196,7 +236,8 @@ export function isPixelStage(stageId: number): boolean {
     stageId === 8 ||
     stageId === 9 ||
     stageId === 10 ||
-    stageId === 11
+    stageId === 11 ||
+    stageId === 12
   );
 }
 
@@ -234,6 +275,7 @@ export const ROAD_OBJECT_CONTRAST = {
   stage6Outline: contrastRatio(LIGHT_OUTLINE, "#5a6068"),
   stage7Outline: contrastRatio(INK, S7.road),
   stage11Outline: contrastRatio(LIGHT_OUTLINE, S11_ROAD),
+  stage12Outline: contrastRatio(INK, S12.road),
   padS2: contrastRatio(LIGHT_OUTLINE, S2.road),
   padS3: contrastRatio(INK, S3.road),
   padS5: contrastRatio(LIGHT_OUTLINE, "#8a5540"),
@@ -256,7 +298,9 @@ export function outlineMeetsRoadRule(stageId: number): boolean {
               ? ROAD_OBJECT_CONTRAST.stage7Outline
               : stageId === 11
                 ? ROAD_OBJECT_CONTRAST.stage11Outline
-                : ROAD_OBJECT_CONTRAST.stage1Outline;
+                : stageId === 12
+                  ? ROAD_OBJECT_CONTRAST.stage12Outline
+                  : ROAD_OBJECT_CONTRAST.stage1Outline;
   return ratio >= ROAD_OUTLINE_MIN_RATIO;
 }
 
