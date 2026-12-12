@@ -19,6 +19,7 @@ import {
   blinkOn,
   dissolveDurationS,
   INK,
+  isPixelStage,
   LANDMARK_LABEL_FONT_PX,
   PAPER,
   PINK,
@@ -94,7 +95,7 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
     );
     const roadColor = lerpHex(stage.colors.road, nextStage.colors.road, roadW);
     drawRoad(ctx, state, roadColor);
-  } else if (stage.id === 1 || stage.id === 2 || stage.id === 4) {
+  } else if (isPixelStage(stage.id)) {
     drawStageBackground(ctx, stage.id, p, state.game.scrollX);
     drawRoad(ctx, state, stage.colors.road);
   } else {
@@ -138,7 +139,7 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
       state.game.dissolveTime,
       state.game.dissolveShort,
     );
-  } else if (stage.id === 1 || stage.id === 2 || stage.id === 4) {
+  } else if (isPixelStage(stage.id)) {
     drawForegroundStrip(ctx, stage.id, state.game.scrollX, p);
   }
 

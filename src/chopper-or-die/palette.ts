@@ -47,6 +47,37 @@ export const S2 = {
   road: "#3d4248",
 } as const;
 
+export const S3 = {
+  skyTop: "#c8e4f6",
+  skyHigh: "#e8f2f8",
+  skyMid: "#f2e6c8",
+  skyLow: "#f0c98a",
+  duskTop: "#3a2a55",
+  duskMid: "#8a4a5a",
+  duskLow: "#e07840",
+  duskHorizon: "#ff9a4a",
+  ridgeFar: "#9a8a9e",
+  ridge: "#6b5b7b",
+  ridgeDark: "#4a3f58",
+  mesaFar: "#c4a878",
+  mesa: "#d9b27a",
+  mesaShadow: "#a88858",
+  sageFar: "#a3b078",
+  sage: "#8a9a5b",
+  sageDark: "#5f6c3e",
+  sand: "#e6d2a8",
+  neon: "#ff3b30",
+  neonGlow: "#ff6b45",
+  road: "#b8a882",
+  roadDark: "#8f8568",
+} as const;
+
+export const WW_CANVAS_W = 150;
+export const WW_P_IN = 0.65;
+export const WW_P_OUT = 1.0;
+export const WW_FULLY_VISIBLE_FRAC =
+  ((960 - WW_CANVAS_W) / (960 + WW_CANVAS_W)) * (WW_P_OUT - WW_P_IN);
+
 export const ART_W = 480;
 export const ART_H = 270;
 export const ART_HORIZON = 124;
@@ -113,6 +144,10 @@ export function roadOutlineColor(stageId: number): string {
   return stageId === 2 ? LIGHT_OUTLINE : INK;
 }
 
+export function isPixelStage(stageId: number): boolean {
+  return stageId === 1 || stageId === 2 || stageId === 3 || stageId === 4;
+}
+
 function channel(hex: string, index: number): number {
   return parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16);
 }
@@ -140,14 +175,18 @@ export function contrastRatio(fg: string, bg: string): number {
 export const ROAD_OBJECT_CONTRAST = {
   stage1Outline: contrastRatio(INK, S1.road),
   stage2Outline: contrastRatio(LIGHT_OUTLINE, S2.road),
+  stage3Outline: contrastRatio(INK, S3.road),
   padS2: contrastRatio(LIGHT_OUTLINE, S2.road),
+  padS3: contrastRatio(INK, S3.road),
 } as const;
 
 export function outlineMeetsRoadRule(stageId: number): boolean {
   const ratio =
     stageId === 2
       ? ROAD_OBJECT_CONTRAST.stage2Outline
-      : ROAD_OBJECT_CONTRAST.stage1Outline;
+      : stageId === 3
+        ? ROAD_OBJECT_CONTRAST.stage3Outline
+        : ROAD_OBJECT_CONTRAST.stage1Outline;
   return ratio >= ROAD_OUTLINE_MIN_RATIO;
 }
 
