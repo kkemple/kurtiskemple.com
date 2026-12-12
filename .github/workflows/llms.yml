@@ -16,6 +16,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Typecheck
+        run: npx astro sync && npx tsc --noEmit
       - run: npm run build
       - name: Check llms.txt against published posts and the bio
         run: node scripts/check-llms.mjs
@@ -30,3 +32,7 @@ jobs:
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: node scripts/check-chopper-overlays.mjs
+      - name: Check Chopper Phase 2 backgrounds
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: node scripts/check-chopper-phase2.mjs

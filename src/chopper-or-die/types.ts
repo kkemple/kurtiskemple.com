@@ -128,6 +128,8 @@ export interface GameState {
   shakeMag: number;
   spawnTimer: number;
   trafficTimer: number;
+  dissolveTime: number;
+  dissolveFromIndex: number;
 }
 
 export interface PlayerState {

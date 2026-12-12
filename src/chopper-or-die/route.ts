@@ -1,4 +1,5 @@
 export const STAGE_COUNT = 12;
+export const STAGE_STATE_CROSSINGS: Record<number, number> = { 2: 0.94 };
 export const MILES_TO_UNITS = 1000;
 export const TANK_GALLONS = 5;
 export const MPG = 47;
@@ -119,7 +120,7 @@ export const STAGES: readonly StageDef[] = [
     "Golden Gate Bridge",
     {
       skyTop: "#f6b48a",
-      skyMid: "#cfd8e3",
+      skyMid: "#dfe3e6",
       skyBot: "#1b3a5c",
       road: "#6a6e74",
       accent: "#c0392b",
@@ -170,9 +171,9 @@ export const STAGES: readonly StageDef[] = [
     218,
     "Donner Summit",
     {
-      skyTop: "#7eb6d9",
-      skyMid: "#9aa5b1",
-      skyBot: "#1f5c3a",
+      skyTop: "#5aa3d8",
+      skyMid: "#9cc6e4",
+      skyBot: "#d6e6f0",
       road: "#3d4248",
       accent: "#ffcf5a",
       mid: "#1f5c3a",
