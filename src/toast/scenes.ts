@@ -360,6 +360,96 @@ function mixHex(from: string, to: string, amount: number): string {
   return `#${channel(0)}${channel(1)}${channel(2)}`;
 }
 
+function loopClearance(root: HTMLElement): number {
+  const pill = q(root, "node-pipe");
+  if (!pill) return 0;
+  const pad = Number.parseFloat(getComputedStyle(pill).paddingTop);
+  return Number.isFinite(pad) ? pad : 0;
+}
+
+function gapToRect(cx: number, cy: number, radius: number, rect: DOMRect): number {
+  const dx = cx < rect.left ? rect.left - cx : cx > rect.right ? cx - rect.right : 0;
+  const dy = cy < rect.top ? rect.top - cy : cy > rect.bottom ? cy - rect.bottom : 0;
+  if (dx === 0 && dy === 0) {
+    const inset = Math.min(cx - rect.left, rect.right - cx, cy - rect.top, rect.bottom - cy);
+    return -(inset + radius);
+  }
+  return Math.hypot(dx, dy) - radius;
+}
+
+function circleBox(dot: SVGElement): { cx: number; cy: number; radius: number } | null {
+  if (!(dot instanceof SVGGraphicsElement)) return null;
+  const ctm = dot.getScreenCTM();
+  const radiusUser = Number(dot.getAttribute("r"));
+  const cx = Number(dot.getAttribute("cx"));
+  const cy = Number(dot.getAttribute("cy"));
+  if (!ctm || !Number.isFinite(radiusUser) || !Number.isFinite(cx) || !Number.isFinite(cy)) return null;
+  const center = new DOMPoint(cx, cy).matrixTransform(ctm);
+  const scale = Math.hypot(ctm.a, ctm.b) || 1;
+  return { cx: center.x, cy: center.y, radius: radiusUser * scale };
+}
+
+function arrowheadRect(path: SVGPathElement): DOMRect | null {
+  const length = path.getTotalLength();
+  const ctm = path.getScreenCTM();
+  const marker = path.ownerSVGElement?.querySelector("marker");
+  if (!ctm || !marker || length < 1) return null;
+  const markerWidth = Number(marker.getAttribute("markerWidth"));
+  const markerHeight = Number(marker.getAttribute("markerHeight"));
+  const end = path.getPointAtLength(length);
+  const before = path.getPointAtLength(Math.max(0, length - 1));
+  const span = Math.hypot(end.x - before.x, end.y - before.y) || 1;
+  const unitX = (end.x - before.x) / span;
+  const unitY = (end.y - before.y) / span;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const [along, across] of [
+    [0, 0],
+    [-markerWidth, markerHeight / 2],
+    [-markerWidth, -markerHeight / 2],
+  ]) {
+    const point = new DOMPoint(end.x + unitX * along - unitY * across, end.y + unitY * along + unitX * across).matrixTransform(ctm);
+    minX = Math.min(minX, point.x);
+    minY = Math.min(minY, point.y);
+    maxX = Math.max(maxX, point.x);
+    maxY = Math.max(maxY, point.y);
+  }
+  return new DOMRect(minX, minY, maxX - minX, maxY - minY);
+}
+
+function pulseClears(root: HTMLElement, dot: SVGElement, clearance: number): boolean {
+  const circle = circleBox(dot);
+  if (!circle) return false;
+  for (const pill of root.querySelectorAll(".html-node")) {
+    if (!(pill instanceof HTMLElement) || pill.hidden) continue;
+    if (gapToRect(circle.cx, circle.cy, circle.radius, pill.getBoundingClientRect()) < clearance) return false;
+  }
+  const svgRoot = dot.ownerSVGElement;
+  if (!svgRoot) return false;
+  for (const path of svgRoot.querySelectorAll("path[data-route]")) {
+    if (!(path instanceof SVGPathElement)) continue;
+    const head = arrowheadRect(path);
+    if (!head || gapToRect(circle.cx, circle.cy, circle.radius, head) < clearance) return false;
+  }
+  return true;
+}
+
+function placeParked(root: HTMLElement, path: SVGPathElement, dot: SVGElement): void {
+  const length = path.getTotalLength();
+  const ctm = path.getScreenCTM();
+  if (length < 1 || !ctm) return;
+  const scale = Math.hypot(ctm.a, ctm.b) || 1;
+  const step = Math.max(1, 4 / scale);
+  const clearance = loopClearance(root);
+  for (let dist = length; dist >= 0; dist -= step) {
+    placeOnPath(path, dot, dist / length);
+    if (pulseClears(root, dot, clearance)) return;
+  }
+  placeOnPath(path, dot, 0);
+}
+
 function ring(root: HTMLElement, name: string, color: string | null): void {
   const node = q(root, name);
   if (!node) return;
@@ -407,7 +497,7 @@ const updateRegulates: SceneUpdater = (root, t, opts) => {
     placeOnPath(returnC, pulseC, u);
   } else if (shown >= 0.55 && pulse && returnB) {
     setHidden(pulse, false);
-    placeOnPath(returnB, pulse, 1);
+    placeParked(root, returnB, pulse);
     setHidden(pulseC, true);
   }
   const ringOn = shown >= 0.55 && shown < 0.85;
@@ -433,7 +523,8 @@ const updateEvidence: SceneUpdater = (root, t, opts) => {
   const returnC = pathOf(root, "p-return-c");
   if (pulse && returnC) {
     setHidden(pulse, false);
-    placeOnPath(returnC, pulse, Math.min(shown / 0.75, 1));
+    if (shown >= 0.75) placeParked(root, returnC, pulse);
+    else placeOnPath(returnC, pulse, shown / 0.75);
   }
   if (pulse && returnA && shown < 0.01) placeOnPath(returnA, pulse, 0);
   setHidden(q(root, "chip-trigger"), shown < 0.3);

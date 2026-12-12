@@ -1,12 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { toasterThresholds } from "../src/toast/thresholds.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 function fail(message) {
   console.error(message);
   process.exit(1);
+}
+
+for (const [name, row] of Object.entries(toasterThresholds)) {
+  if (!Number.isFinite(row.px) || row.px <= 0) fail(`threshold ${name}`);
 }
 
 function formatTime(sec) {

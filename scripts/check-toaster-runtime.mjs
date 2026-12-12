@@ -5,6 +5,7 @@ import net from "node:net";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { toasterThresholds } from "../src/toast/thresholds.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = path.join(root, "dist");
@@ -294,9 +295,21 @@ for (const row of sourceArrows) {
   if (!row.route.startsWith("M ")) fail(`${row.id} route ${row.route}`);
 }
 
+const limits = {
+  nodeDrift: toasterThresholds.nodeDrift.px,
+  parallel: toasterThresholds.parallel.px,
+  chipGap: toasterThresholds.chipGap.px,
+  clearance: toasterThresholds.clearance.px,
+  centering: toasterThresholds.centering.px,
+};
+for (const [name, value] of Object.entries(limits)) {
+  if (!Number.isFinite(value) || value <= 0) fail(`threshold ${name}`);
+}
+
 const measureExpression = `(() => {
   const sourceArrows = ${JSON.stringify(sourceArrows)};
   const expectedArrowTarget = ${JSON.stringify(expectedArrowTarget)};
+  const limits = ${JSON.stringify(limits)};
   const diagrams = new Set(["block-diagram", "toaster-thermo", "feedback-loop", "pipeline-stages", "three-node-loop", "scale-chart", "delivery-breaks", "both-sides", "detect", "spec-card", "verify-half", "flood", "bolt-on", "half-cicd", "thesis"]);
   const canvas = document.querySelector("#beat-canvas");
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -464,12 +477,12 @@ const measureExpression = `(() => {
         const hasText = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim().length > 0);
         if (!hasText) continue;
         const label = element.getAttribute("data-el") || (typeof element.className === "string" ? element.className : element.tagName);
-        if (element.scrollWidth > element.clientWidth + 8 || element.scrollHeight > element.clientHeight + 8) spills.push(label + " scroll");
+        if (element.scrollWidth > element.clientWidth + limits.clearance || element.scrollHeight > element.clientHeight + limits.clearance) spills.push(label + " scroll");
         const range = document.createRange();
         range.selectNodeContents(element);
         const text = range.getBoundingClientRect();
         const bounds = element.getBoundingClientRect();
-        if (text.width > 0 && (text.left < bounds.left - 8 || text.right > bounds.right + 8 || text.top < bounds.top - 8 || text.bottom > bounds.bottom + 8)) {
+        if (text.width > 0 && (text.left < bounds.left - limits.clearance || text.right > bounds.right + limits.clearance || text.top < bounds.top - limits.clearance || text.bottom > bounds.bottom + limits.clearance)) {
           spills.push(label + " bbox");
         }
       }
@@ -521,7 +534,7 @@ const measureExpression = `(() => {
             const centerY = (rect.top + rect.height / 2 - fitBox.top) / fitBox.height;
             const driftX = Math.abs(centerX - expectX) * fitBox.width;
             const driftY = Math.abs(centerY - expectY) * fitBox.height;
-            if (driftX > 6 || driftY > 6) {
+            if (driftX > limits.nodeDrift || driftY > limits.nodeDrift) {
               spec.push(name + " at " + centerX.toFixed(3) + "," + centerY.toFixed(3));
             }
           }
@@ -745,7 +758,7 @@ const measureExpression = `(() => {
                   : spanOverlap(first.a.y, first.b.y, second.a.y, second.b.y);
                 const apart = first.horizontal ? Math.abs(first.a.y - second.a.y) : Math.abs(first.a.x - second.a.x);
                 const label = drawn[left].id + " near " + drawn[right].id;
-                if (overlap > 0 && apart < 10 && !noted.has(label)) {
+                if (overlap > 0 && apart < limits.parallel && !noted.has(label)) {
                   noted.add(label);
                   spec.push(label + " " + apart.toFixed(1));
                 }
@@ -790,7 +803,7 @@ const measureExpression = `(() => {
               nearest = Math.min(nearest, Math.hypot(gapX, gapY));
             }
             const clearance = nearest - halfStroke;
-            if (clearance < 8 && !crossed.has(idName + " " + name)) {
+            if (clearance < limits.clearance && !crossed.has(idName + " " + name)) {
               crossed.add(idName + " " + name);
               spec.push(idName + " clearance " + clearance.toFixed(1) + " " + name);
             }
@@ -832,7 +845,7 @@ const measureExpression = `(() => {
             if (name === owner) ownerGap = edgeGap(chipBox, box);
           }
           if (nearest !== owner) spec.push(chipName + " nearest " + nearest);
-          if (ownerGap > 40) spec.push(chipName + " gap " + Math.round(ownerGap));
+          if (ownerGap > limits.chipGap) spec.push(chipName + " gap " + Math.round(ownerGap));
         }
         for (const node of canvas.querySelectorAll(".html-node")) {
           const rect = node.getBoundingClientRect();
@@ -844,7 +857,7 @@ const measureExpression = `(() => {
           holder.textContent = "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
           const grown = node.getBoundingClientRect().width;
           holder.textContent = saved;
-          if (grown < rect.width + 8) spec.push((node.getAttribute("data-el") || "pill") + " fixed width");
+          if (grown < rect.width + limits.clearance) spec.push((node.getAttribute("data-el") || "pill") + " fixed width");
         }
         const pills = [...canvas.querySelectorAll(".html-node, .float-chip")].filter((element) => visible(element));
         for (let left = 0; left < pills.length; left += 1) {
@@ -861,15 +874,70 @@ const measureExpression = `(() => {
             }
           }
         }
+        const gapTo = (cx, cy, radius, rect) => {
+          const dx = cx < rect.left ? rect.left - cx : cx > rect.right ? cx - rect.right : 0;
+          const dy = cy < rect.top ? rect.top - cy : cy > rect.bottom ? cy - rect.bottom : 0;
+          if (dx === 0 && dy === 0) {
+            const inset = Math.min(cx - rect.left, rect.right - cx, cy - rect.top, rect.bottom - cy);
+            return -(inset + radius);
+          }
+          return Math.hypot(dx, dy) - radius;
+        };
+        const headRect = (path) => {
+          const length = path.getTotalLength();
+          const ctm = path.getScreenCTM();
+          const marker = path.ownerSVGElement ? path.ownerSVGElement.querySelector("marker") : null;
+          if (!ctm || !marker || length < 1) return null;
+          const markerWidth = Number(marker.getAttribute("markerWidth"));
+          const markerHeight = Number(marker.getAttribute("markerHeight"));
+          const end = path.getPointAtLength(length);
+          const before = path.getPointAtLength(Math.max(0, length - 1));
+          const span = Math.hypot(end.x - before.x, end.y - before.y) || 1;
+          const unitX = (end.x - before.x) / span;
+          const unitY = (end.y - before.y) / span;
+          let minX = Infinity;
+          let minY = Infinity;
+          let maxX = -Infinity;
+          let maxY = -Infinity;
+          for (const [along, across] of [[0, 0], [-markerWidth, markerHeight / 2], [-markerWidth, -markerHeight / 2]]) {
+            const point = screenOf(path, end.x + unitX * along - unitY * across, end.y + unitY * along + unitX * across);
+            minX = Math.min(minX, point.x);
+            minY = Math.min(minY, point.y);
+            maxX = Math.max(maxX, point.x);
+            maxY = Math.max(maxY, point.y);
+          }
+          return { left: minX, right: maxX, top: minY, bottom: maxY };
+        };
+        for (const name of ["pulse", "pulse-c"]) {
+          const dot = canvas.querySelector("[data-el='" + name + "']");
+          if (!dot || !visible(dot) || !dot.getScreenCTM()) continue;
+          const center = new DOMPoint(Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy"))).matrixTransform(dot.getScreenCTM());
+          const cx = center.x;
+          const cy = center.y;
+          const radius = Number(dot.getAttribute("r")) * (Math.hypot(dot.getScreenCTM().a, dot.getScreenCTM().b) || 1);
+          for (const pill of canvas.querySelectorAll(".html-node")) {
+            if (!visible(pill)) continue;
+            const gap = gapTo(cx, cy, radius, pill.getBoundingClientRect());
+            if (gap < limits.clearance) spec.push(name + " pill " + (pill.getAttribute("data-el") || "node") + " " + gap.toFixed(1));
+          }
+          for (const path of canvas.querySelectorAll("path[data-route]")) {
+            const head = headRect(path);
+            if (!head) continue;
+            const gap = gapTo(cx, cy, radius, head);
+            if (gap < limits.clearance) spec.push(name + " head " + path.id + " " + gap.toFixed(1));
+          }
+        }
       }
-      const wordCards = [...canvas.querySelectorAll(".word-card")].filter((element) => visible(element));
+      const wordCards = [...canvas.querySelectorAll(".word-card, .bracket-card")].filter((element) => visible(element));
       if ((id === 29 || id === 43) && wordCards.length === 0) spec.push("word-card missing");
       for (const card of wordCards) {
         const style = getComputedStyle(card);
-        if (style.flexDirection !== "column" || style.justifyContent !== "center") {
+        const bounds = card.getBoundingClientRect();
+        const canvasShift = Math.abs(bounds.top + bounds.height / 2 - (box.top + box.height / 2));
+        if (canvasShift > limits.centering) spec.push("word-card canvas " + canvasShift.toFixed(1));
+        if (card.classList.contains("word-card") && (style.flexDirection !== "column" || style.justifyContent !== "center")) {
           spec.push("word-card " + style.flexDirection + " " + style.justifyContent);
         }
-        const bounds = card.getBoundingClientRect();
         let top = Infinity;
         let bottom = -Infinity;
         for (const child of card.children) {
@@ -881,7 +949,7 @@ const measureExpression = `(() => {
         }
         if (top < Infinity) {
           const shift = Math.abs((top + bottom) / 2 - (bounds.top + bounds.bottom) / 2);
-          if (shift > 8) spec.push("word-card shift " + Math.round(shift));
+          if (shift > limits.centering) spec.push("word-card shift " + Math.round(shift));
         }
       }
       const caption = document.querySelector("#vo-text");
