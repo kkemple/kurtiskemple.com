@@ -255,11 +255,21 @@ function renderDelivery(): string {
 function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]): string {
   const wide = layout === "wide";
   const view = wide ? "0 0 1128 558" : "0 0 370 380";
-  const forwardA = wide ? "M 272 80 H 476.6" : "M 100 74 V 116.75";
-  const forwardB = wide ? "M 656 80 H 860.6" : "M 100 184 V 226.75";
-  const retA = wide ? "M 1000 118 V 470 H 651.4" : "M 192 284 H 300 V 306.75";
-  const retB = wide ? "M 470 470 H 180 V 113.5" : "M 340 330 H 368 V 18 H 186.95";
-  const retC = wide ? "M 564 434 V 113.5" : "M 250 360 V 376 H 4 V 150 H 13.05";
+  const arrows: Array<[string, string, string, string]> = wide
+    ? [
+        ["p-forward-a", "M 272 80", "node-pipe", "left"],
+        ["p-forward-b", "M 656 80", "node-prod", "left"],
+        ["p-return-a", "M 1000 118 V 470", "node-ver", "right"],
+        ["p-return-b", "M 470 470 H 180", "node-spec", "bottom"],
+        ["p-return-c", "M 564 434", "node-pipe", "bottom"],
+      ]
+    : [
+        ["p-forward-a", "M 100 74", "node-pipe", "top"],
+        ["p-forward-b", "M 100 184", "node-prod", "top"],
+        ["p-return-a", "M 192 284 H 300", "node-ver", "top"],
+        ["p-return-b", "M 340 330 H 368 V 18", "node-spec", "right"],
+        ["p-return-c", "M 250 360 V 376 H 4 V 150", "node-pipe", "left"],
+      ];
   const nodes = wide
     ? [
         ["node-spec", "SPECIFICATIONS", "15.96%", "14.34%"],
@@ -288,11 +298,7 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
             <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#14f1d9"/>
           </marker>
         </defs>
-        <path id="p-forward-a" d="${forwardA}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
-        <path id="p-forward-b" d="${forwardB}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
-        <path id="p-return-a" d="${retA}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
-        <path id="p-return-b" d="${retB}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
-        <path id="p-return-c" d="${retC}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
+        ${arrows.map(([id, route, target, edge]) => `<path id="${id}" d="${route}" data-route="${route}" data-target="${target}" data-edge="${edge}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>`).join("")}
         <circle data-el="token" r="${wide ? "8" : "5"}" fill="#14f1d9" cx="0" cy="0"/>
         <circle data-el="pulse" r="${wide ? "8" : "5"}" fill="#ff8fa0" cx="0" cy="0" hidden/>
         <circle data-el="pulse-c" r="${wide ? "8" : "5"}" fill="#ff8fa0" cx="0" cy="0" hidden/>

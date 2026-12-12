@@ -278,41 +278,56 @@ function setArcStroke(root: HTMLElement, color: string): void {
   }
 }
 
-function snapArrow(root: HTMLElement, pathId: string, targetId: string): void {
-  const path = pathOf(root, pathId);
-  const target = q(root, targetId);
-  if (!path || !target) return;
+function routeEnd(route: string): { x: number; y: number } | null {
+  const tokens = route.match(/[MHV]|[-+]?\d*\.?\d+/g);
+  if (!tokens) return null;
+  let x = 0;
+  let y = 0;
+  let seen = false;
+  let index = 0;
+  while (index < tokens.length) {
+    const cmd = tokens[index];
+    index += 1;
+    if (cmd === "M") {
+      x = Number(tokens[index]);
+      y = Number(tokens[index + 1]);
+      index += 2;
+      seen = true;
+    } else if (cmd === "H") {
+      x = Number(tokens[index]);
+      index += 1;
+      seen = true;
+    } else if (cmd === "V") {
+      y = Number(tokens[index]);
+      index += 1;
+      seen = true;
+    }
+  }
+  return seen ? { x, y } : null;
+}
+
+function snapArrow(root: HTMLElement, path: SVGPathElement): void {
+  const route = path.getAttribute("data-route");
+  const targetId = path.getAttribute("data-target");
+  const edge = path.getAttribute("data-edge");
+  const target = targetId ? q(root, targetId) : null;
+  const end = route ? routeEnd(route) : null;
   const ctm = path.getScreenCTM();
-  if (!ctm) return;
-  const length = path.getTotalLength();
-  if (length < 1) return;
-  const end = path.getPointAtLength(length);
-  const before = path.getPointAtLength(Math.max(0, length - 1));
-  const dirX = end.x - before.x;
-  const dirY = end.y - before.y;
+  if (!route || !edge || !target || !end || !ctm) return;
   const box = target.getBoundingClientRect();
-  const inv = ctm.inverse();
-  const horizontal = Math.abs(dirX) >= Math.abs(dirY);
   const screen = new DOMPoint(end.x, end.y).matrixTransform(ctm);
-  const sx = horizontal ? (dirX >= 0 ? box.left : box.right) : screen.x;
-  const sy = horizontal ? screen.y : dirY >= 0 ? box.top : box.bottom;
-  const user = new DOMPoint(sx, sy).matrixTransform(inv);
-  const d = path.getAttribute("d") ?? "";
-  const next = horizontal
-    ? d.replace(/H\s*[-+\d.]+$/, `H ${user.x.toFixed(2)}`)
-    : d.replace(/V\s*[-+\d.]+$/, `V ${user.y.toFixed(2)}`);
-  if (next !== d) path.setAttribute("d", next);
+  const horizontal = edge === "left" || edge === "right";
+  const sx = edge === "left" ? box.left : edge === "right" ? box.right : screen.x;
+  const sy = edge === "top" ? box.top : edge === "bottom" ? box.bottom : screen.y;
+  const user = new DOMPoint(sx, sy).matrixTransform(ctm.inverse());
+  const next = horizontal ? `${route} H ${user.x.toFixed(2)}` : `${route} V ${user.y.toFixed(2)}`;
+  if (path.getAttribute("d") !== next) path.setAttribute("d", next);
 }
 
 function snapLoop(root: HTMLElement): void {
-  const pairs: Array<[string, string]> = [
-    ["p-forward-a", "node-pipe"],
-    ["p-forward-b", "node-prod"],
-    ["p-return-a", "node-ver"],
-    ["p-return-b", "node-spec"],
-    ["p-return-c", "node-pipe"],
-  ];
-  for (const [pathId, targetId] of pairs) snapArrow(root, pathId, targetId);
+  for (const node of root.querySelectorAll("path[data-route]")) {
+    if (node instanceof SVGPathElement) snapArrow(root, node);
+  }
 }
 
 function placeForward(root: HTMLElement, dot: SVGElement, progress: number): void {

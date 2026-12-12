@@ -273,7 +273,30 @@ function waitForLoad(client, sessionId) {
   });
 }
 
+function readLoopArrows(text) {
+  const rows = [];
+  const pattern = /\["(p-(?:forward|return)-[abc])", "([^"]*)", "(node-(?:spec|pipe|prod|ver))", "(left|right|top|bottom)"\]/g;
+  for (const match of text.matchAll(pattern)) rows.push({ id: match[1], route: match[2], target: match[3], edge: match[4] });
+  return rows;
+}
+
+const sourceArrows = readLoopArrows(fs.readFileSync(path.join(root, "src/toast/render.ts"), "utf8"));
+const expectedArrowTarget = {
+  "p-forward-a": "node-pipe",
+  "p-forward-b": "node-prod",
+  "p-return-a": "node-ver",
+  "p-return-b": "node-spec",
+  "p-return-c": "node-pipe",
+};
+if (sourceArrows.length !== 10) fail(`loop definitions ${sourceArrows.length}`);
+for (const row of sourceArrows) {
+  if (row.target !== expectedArrowTarget[row.id]) fail(`${row.id} target ${row.target}`);
+  if (!row.route.startsWith("M ")) fail(`${row.id} route ${row.route}`);
+}
+
 const measureExpression = `(() => {
+  const sourceArrows = ${JSON.stringify(sourceArrows)};
+  const expectedArrowTarget = ${JSON.stringify(expectedArrowTarget)};
   const diagrams = new Set(["block-diagram", "toaster-thermo", "feedback-loop", "pipeline-stages", "three-node-loop", "scale-chart", "delivery-breaks", "both-sides", "detect", "spec-card", "verify-half", "flood", "bolt-on", "half-cicd", "thesis"]);
   const canvas = document.querySelector("#beat-canvas");
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -521,17 +544,100 @@ const measureExpression = `(() => {
           return { inside: false, distance: Math.hypot(dx, dy) };
         };
         const shot = await rasterLoop(canvas.querySelector(".diagram-frame svg"));
+        const arrowLabel = { "node-pipe": "PIPELINE", "node-prod": "PRODUCTION", "node-ver": "VERIFICATION", "node-spec": "SPECIFICATIONS" };
+        const routeEnd = (route) => {
+          const tokens = [];
+          let buf = "";
+          for (const ch of route) {
+            if (ch === " " || ch === "M" || ch === "H" || ch === "V") {
+              if (buf) tokens.push(buf);
+              buf = "";
+              if (ch !== " ") tokens.push(ch);
+            } else buf += ch;
+          }
+          if (buf) tokens.push(buf);
+          let x = 0;
+          let y = 0;
+          let seen = false;
+          let index = 0;
+          while (index < tokens.length) {
+            const cmd = tokens[index];
+            index += 1;
+            if (cmd === "M") {
+              x = Number(tokens[index]);
+              y = Number(tokens[index + 1]);
+              index += 2;
+              seen = true;
+            } else if (cmd === "H") {
+              x = Number(tokens[index]);
+              index += 1;
+              seen = true;
+            } else if (cmd === "V") {
+              y = Number(tokens[index]);
+              index += 1;
+              seen = true;
+            }
+          }
+          return seen ? { x, y } : null;
+        };
+        const segmentCrosses = (a, b, rect) => {
+          const horizontal = Math.abs(a.y - b.y) <= Math.abs(a.x - b.x);
+          if (horizontal) {
+            if (a.y <= rect.top + 0.5 || a.y >= rect.bottom - 0.5) return false;
+            const overlap = Math.min(Math.max(a.x, b.x), rect.right) - Math.max(Math.min(a.x, b.x), rect.left);
+            return overlap > 1;
+          }
+          if (a.x <= rect.left + 0.5 || a.x >= rect.right - 0.5) return false;
+          const overlap = Math.min(Math.max(a.y, b.y), rect.bottom) - Math.max(Math.min(a.y, b.y), rect.top);
+          return overlap > 1;
+        };
         const drawn = [];
         for (const [pathId, target] of arrows) {
           const path = canvas.querySelector("#" + pathId);
           const node = canvas.querySelector("[data-el='" + target + "']");
           const length = path && typeof path.getTotalLength === "function" ? path.getTotalLength() : 0;
-          const ctm = path && length > 0 ? path.getScreenCTM() : null;
+          const ctm = path && path.getScreenCTM ? path.getScreenCTM() : null;
           const box = node ? node.getBoundingClientRect() : null;
           if (!path || !box || !ctm) {
             spec.push(pathId + " missing");
             continue;
           }
+          const routeAttr = path.getAttribute("data-route") || "";
+          const targetAttr = path.getAttribute("data-target") || "";
+          const edgeAttr = path.getAttribute("data-edge") || "";
+          const row = sourceArrows.find((item) => item.id === pathId && item.route === routeAttr && item.edge === edgeAttr);
+          if (!row) spec.push(pathId + " definition");
+          if (arrowLabel[targetAttr] !== arrowLabel[target] || (row && row.target !== expectedArrowTarget[pathId])) spec.push(pathId + " target " + (arrowLabel[targetAttr] || targetAttr));
+          const waypoint = routeEnd(row ? row.route : routeAttr);
+          const at = waypoint ? screenOf(path, waypoint.x, waypoint.y) : null;
+          const edge = row ? row.edge : edgeAttr;
+          if (!at) spec.push(pathId + " off-axis");
+          else if (edge === "left" || edge === "right") {
+            if (at.y < box.top - 1 || at.y > box.bottom + 1 || (edge === "left" && at.x > box.left + 1) || (edge === "right" && at.x < box.right - 1)) spec.push(pathId + " off-axis");
+          } else if (edge === "top" || edge === "bottom") {
+            if (at.x < box.left - 1 || at.x > box.right + 1 || (edge === "top" && at.y > box.top + 1) || (edge === "bottom" && at.y < box.bottom - 1)) spec.push(pathId + " off-axis");
+          } else spec.push(pathId + " off-axis");
+          const live = (path.getAttribute("d") || "").trim();
+          const route = row ? row.route : "";
+          const extra = route && live.startsWith(route) ? live.slice(route.length).trim() : "";
+          const bits = extra.split(" ").filter((part) => part.length > 0);
+          const command = edge === "left" || edge === "right" ? "H" : edge === "top" || edge === "bottom" ? "V" : "";
+          const finalValue = bits.length === 2 ? Number(bits[1]) : NaN;
+          if (!row || !waypoint || bits.length !== 2 || bits[0] !== command || !Number.isFinite(finalValue)) spec.push(pathId + " final segment");
+          else {
+            const x2 = command === "H" ? finalValue : waypoint.x;
+            const y2 = command === "V" ? finalValue : waypoint.y;
+            const start = screenOf(path, waypoint.x, waypoint.y);
+            const tip = screenOf(path, x2, y2);
+            if (Math.abs(start.x - tip.x) > 1.5 && Math.abs(start.y - tip.y) > 1.5) spec.push(pathId + " diagonal");
+            for (const element of canvas.querySelectorAll(".html-node, .float-chip")) {
+              if (!visible(element)) continue;
+              const name = element.getAttribute("data-el") || "";
+              if (name === target) continue;
+              if (segmentCrosses(start, tip, element.getBoundingClientRect())) spec.push(pathId + " crosses " + name);
+            }
+          }
+          if (length < 1) continue;
           const end = path.getPointAtLength(length);
           const before = path.getPointAtLength(Math.max(0, length - 1));
           const point = screenOf(path, end.x, end.y);
@@ -851,15 +957,22 @@ const measureExpression = `(() => {
       else {
         const lenA = forwardA.getTotalLength();
         const lenB = forwardB.getTotalLength();
-        const endA = pathEnd("p-forward-a");
-        const endB = pathEnd("p-forward-b");
-        seek(19, 0.25 * (lenA / (lenA + lenB)) * 0.99);
-        const early = tokenPoint();
-        if (apart(early, endA) > 12) cues.push("beat 19 token missed forward-a " + apart(early, endA).toFixed(1));
-        seek(19, 0.248);
-        const late = tokenPoint();
-        if (apart(late, endB) > 12) cues.push("beat 19 token missed forward-b " + apart(late, endB).toFixed(1));
-        if (apart(early, endA) > apart(late, endA) && apart(late, endB) > apart(early, endB)) cues.push("beat 19 token order");
+        const span = lenA + lenB;
+        const fraction = span > 0 ? lenA / span : NaN;
+        if (!Number.isFinite(fraction)) {
+          cues.push("beat 19 token missed forward-a");
+          cues.push("beat 19 token missed forward-b");
+        } else {
+          const endA = pathEnd("p-forward-a");
+          const endB = pathEnd("p-forward-b");
+          seek(19, 0.25 * fraction * 0.99);
+          const early = tokenPoint();
+          if (apart(early, endA) > 12) cues.push("beat 19 token missed forward-a " + apart(early, endA).toFixed(1));
+          seek(19, 0.248);
+          const late = tokenPoint();
+          if (apart(late, endB) > 12) cues.push("beat 19 token missed forward-b " + apart(late, endB).toFixed(1));
+          if (apart(early, endA) > apart(late, endA) && apart(late, endB) > apart(early, endB)) cues.push("beat 19 token order");
+        }
       }
       seek(6, 0.15);
       if (opacityOf("row-1") > 0.05) cues.push("beat 6 t=0.15 row-1 opacity " + opacityOf("row-1"));
