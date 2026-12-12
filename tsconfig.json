@@ -5,7 +5,6 @@
     "**/*"
   ],
   "exclude": [
-    "dist",
-    "scripts/chopper-phase2-harness.ts"
+    "dist"
   ]
 }
