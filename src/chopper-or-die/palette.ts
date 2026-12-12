@@ -137,13 +137,14 @@ export const STATE_CROSSING_S2 = 0.94;
 export const STATE_CROSSING_S4 = 0.04;
 export const STATE_CROSSING_S8 = 0.93;
 export const CF_FULLY_VISIBLE_FRAC = ((960 - 300) / (960 + 300)) * 0.8;
+export const STATE_CROSSING_S6 = 0.2;
 export const TEAL_ON_WHITE_RATIO = 2.2;
 export const SNOW_ON_GRANITE_RATIO = 2.3;
 
 export const ROAD_OUTLINE_MIN_RATIO = 3;
 
 export function roadOutlineColor(stageId: number): string {
-  return stageId === 2 || stageId === 5 ? LIGHT_OUTLINE : INK;
+  return stageId === 2 || stageId === 5 || stageId === 6 ? LIGHT_OUTLINE : INK;
 }
 
 export function isPixelStage(stageId: number): boolean {
@@ -153,6 +154,7 @@ export function isPixelStage(stageId: number): boolean {
     stageId === 3 ||
     stageId === 4 ||
     stageId === 5 ||
+    stageId === 6 ||
     stageId === 8
   );
 }
@@ -186,9 +188,11 @@ export const ROAD_OBJECT_CONTRAST = {
   stage2Outline: contrastRatio(LIGHT_OUTLINE, S2.road),
   stage3Outline: contrastRatio(INK, S3.road),
   stage5Outline: contrastRatio(LIGHT_OUTLINE, "#8a5540"),
+  stage6Outline: contrastRatio(LIGHT_OUTLINE, "#5a6068"),
   padS2: contrastRatio(LIGHT_OUTLINE, S2.road),
   padS3: contrastRatio(INK, S3.road),
   padS5: contrastRatio(LIGHT_OUTLINE, "#8a5540"),
+  padS6: contrastRatio(LIGHT_OUTLINE, "#5a6068"),
 } as const;
 
 export function outlineMeetsRoadRule(stageId: number): boolean {
@@ -199,7 +203,9 @@ export function outlineMeetsRoadRule(stageId: number): boolean {
         ? ROAD_OBJECT_CONTRAST.stage3Outline
         : stageId === 5
           ? ROAD_OBJECT_CONTRAST.stage5Outline
-          : ROAD_OBJECT_CONTRAST.stage1Outline;
+          : stageId === 6
+            ? ROAD_OBJECT_CONTRAST.stage6Outline
+            : ROAD_OBJECT_CONTRAST.stage1Outline;
   return ratio >= ROAD_OUTLINE_MIN_RATIO;
 }
 
