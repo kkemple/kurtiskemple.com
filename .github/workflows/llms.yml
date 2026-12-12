@@ -16,6 +16,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
       - run: npm run build
       - name: Check llms.txt against published posts and the bio
         run: node scripts/check-llms.mjs

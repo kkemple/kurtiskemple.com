@@ -467,6 +467,24 @@ function makeFakeAudioContext() {
   return FakeAudioContext;
 }
 
+function ensureImageDataShim() {
+  if (typeof globalThis.ImageData === "function") return;
+  function FakeImageData(dataOrW, heightOrH, maybeH) {
+    const width = typeof dataOrW === "number" ? dataOrW : heightOrH;
+    const height = typeof dataOrW === "number" ? heightOrH : maybeH;
+    const data =
+      typeof dataOrW === "number"
+        ? new Uint8ClampedArray(width * height * 4)
+        : dataOrW;
+    Object.defineProperties(this, {
+      width: { value: width, enumerable: true },
+      height: { value: height, enumerable: true },
+      data: { value: data, enumerable: true },
+    });
+  }
+  globalThis.ImageData = FakeImageData;
+}
+
 function installDom() {
   class FakeHTMLElement {}
   class FakeHTMLButtonElement extends FakeHTMLElement {}
@@ -477,21 +495,7 @@ function installDom() {
   globalThis.HTMLButtonElement = FakeHTMLButtonElement;
   globalThis.HTMLCanvasElement = FakeHTMLCanvasElement;
   globalThis.CanvasRenderingContext2D = FakeCanvasRenderingContext2D;
-  if (typeof globalThis.ImageData !== "function") {
-    globalThis.ImageData = class ImageData {
-      constructor(dataOrW, heightOrH, maybeH) {
-        if (typeof dataOrW === "number") {
-          this.width = dataOrW;
-          this.height = heightOrH;
-          this.data = new Uint8ClampedArray(dataOrW * heightOrH * 4);
-        } else {
-          this.data = dataOrW;
-          this.width = heightOrH;
-          this.height = maybeH;
-        }
-      }
-    };
-  }
+  ensureImageDataShim();
   globalThis.Event = class Event {
     constructor(type) {
       this.type = type;
@@ -883,21 +887,7 @@ function withSeededRandom(seed, fn) {
   }
 }
 
-if (typeof globalThis.ImageData !== "function") {
-  globalThis.ImageData = class ImageData {
-    constructor(dataOrW, heightOrH, maybeH) {
-      if (typeof dataOrW === "number") {
-        this.width = dataOrW;
-        this.height = heightOrH;
-        this.data = new Uint8ClampedArray(dataOrW * heightOrH * 4);
-      } else {
-        this.data = dataOrW;
-        this.width = heightOrH;
-        this.height = maybeH;
-      }
-    }
-  };
-}
+ensureImageDataShim();
 if (typeof globalThis.document === "undefined") {
   globalThis.document = {
     createElement(tag) {
