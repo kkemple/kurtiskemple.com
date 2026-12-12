@@ -1,5 +1,6 @@
 import { SoundEngine } from "./audio";
 import {
+  advanceFromRest,
   advanceFromStageClear,
   applyDevJump,
   autoPauseIfPlaying,
@@ -89,6 +90,10 @@ function readHud(): HudNodes {
     stageFailedOverlay: requireElement("stageFailedOverlay"),
     outOfGasOverlay: requireElement("outOfGasOverlay"),
     finaleOverlay: requireElement("finaleOverlay"),
+    restOverlay: requireElement("restOverlay"),
+    restBanner: requireElement("restBanner"),
+    restCity: requireElement("restCity"),
+    liveRegion: requireElement("chopperLive"),
     clearTitle: requireElement("clearTitle"),
     clearSubtitle: requireElement("clearSubtitle"),
     clearGoals: requireElement("clearGoals"),
@@ -151,6 +156,7 @@ export function startChopper(): ReturnType<typeof createSession> {
   const failedTitleButton = requireButton("failedTitleBtn");
   const oogTitleButton = requireButton("oogTitleBtn");
   const finaleButton = requireButton("finaleBtn");
+  const restButton = requireButton("restBtn");
   const pads = document.querySelectorAll(".pad-btn[data-key]");
   if (pads.length !== 6) {
     throw new Error(`Expected 6 touch controls, found ${pads.length}`);
@@ -184,6 +190,9 @@ export function startChopper(): ReturnType<typeof createSession> {
   });
   nextStageButton.addEventListener("click", () => {
     advanceFromStageClear(session);
+  });
+  restButton.addEventListener("click", () => {
+    advanceFromRest(session);
   });
   rerideButton.addEventListener("click", () => {
     rerideStage(session);
@@ -249,6 +258,8 @@ export function startChopper(): ReturnType<typeof createSession> {
         startGame(session);
       } else if (session.game.mode === "stageClear") {
         advanceFromStageClear(session);
+      } else if (session.game.mode === "rest") {
+        advanceFromRest(session);
       } else if (session.game.mode === "stageFailed") {
         rerideStage(session);
       } else if (session.game.mode === "outOfGas") {

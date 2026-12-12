@@ -45,7 +45,7 @@ import {
   fillTank,
   fuelDrainGallons,
 } from "./fuel";
-import { dissolveDurationS } from "./palette";
+import { dissolveDurationS, PARALLAX } from "./palette";
 import {
   bonusGoalDone,
   createGoalProgress,
@@ -71,11 +71,13 @@ import {
   SPUTTER_SPEED,
   STAGE_COUNT,
   STATION_AHEAD_FRAC,
+  STAGE_STATE_CROSSINGS,
   stageAt,
   stageClearBonus,
   stageProgress,
   TANK_GALLONS,
   type StageDef,
+  type StageStateCrossing,
 } from "./route";
 import { readHiScore, saveHiScore } from "./storage";
 import type {
@@ -89,8 +91,22 @@ import type {
   PlayerState,
   Popup,
   RoadType,
+  StateSign,
   Warning,
 } from "./types";
+
+const REST_STAGE_INDICES = new Set([5, 9]);
+
+const REST_STOPS: Record<number, { banner: string; city: string }> = {
+  5: {
+    banner: "WORK WEEK: DENVER. THE RIDING PAUSES HERE.",
+    city: "DENVER",
+  },
+  9: {
+    banner: "WORK WEEK: LOUISVILLE. THE RIDING PAUSES HERE.",
+    city: "LOUISVILLE",
+  },
+};
 
 export interface Session {
   game: GameState;
@@ -108,6 +124,7 @@ export interface Session {
   spacePressed: boolean;
   whipPressed: boolean;
   dirPressedInAir: boolean;
+  stateSigns: StateSign[];
 }
 
 function createGameState(): GameState {
@@ -143,6 +160,8 @@ function createGameState(): GameState {
     trafficTimer: INITIAL_TRAFFIC_TIMER,
     dissolveTime: 0,
     dissolveFromIndex: 0,
+    dissolveShort: false,
+    firedStateCrossings: [],
   };
 }
 
@@ -192,6 +211,7 @@ export function createSession(audio: SoundEngine, hud: HudNodes): Session {
     spacePressed: false,
     whipPressed: false,
     dirPressedInAir: false,
+    stateSigns: [],
   };
 }
 
@@ -207,7 +227,12 @@ function hideRideOverlays(session: Session): void {
   session.hud.stageFailedOverlay.classList.add("hidden");
   session.hud.outOfGasOverlay.classList.add("hidden");
   session.hud.finaleOverlay.classList.add("hidden");
+  session.hud.restOverlay.classList.add("hidden");
   session.hud.newHiBadge.classList.add("hidden");
+}
+
+function announce(session: Session, text: string): void {
+  session.hud.liveRegion.textContent = text;
 }
 
 export function renderHealthBar(session: Session): void {
@@ -332,6 +357,7 @@ function resetPlayerForRide(session: Session): void {
   session.warnings = [];
   session.particles = [];
   session.popups = [];
+  session.stateSigns = [];
 }
 
 function saveStageStartCheckpoint(session: Session): void {
@@ -368,7 +394,10 @@ function beginStage(
   session.game.spawnTimer = RUN_SPAWN_TIMER;
   session.game.trafficTimer = RUN_TRAFFIC_TIMER;
   session.game.dissolveTime = 0;
+  session.game.dissolveShort = false;
+  session.game.firedStateCrossings = [];
   session.game.stageScore = session.game.score;
+  session.audio.setStageIndex(stageIndex);
   if (!keepScore) {
     session.game.score = INITIAL_SCORE;
     session.game.scoreCarry = 0;
@@ -390,6 +419,10 @@ function beginStage(
     `${stage.fromCity.toUpperCase()} → ${stage.toCity.toUpperCase()}`,
     "#ffd400",
     16,
+  );
+  announce(
+    session,
+    `Stage ${stageIndex + 1}: ${stage.fromCity} to ${stage.toCity}.`,
   );
 }
 
@@ -414,6 +447,12 @@ export function applyDevJump(session: Session, stageNumber: number, p: number): 
     if (at(stage.stationFractions, index) <= p) {
       session.game.stationsVisited.push(index);
     }
+  }
+  const crossings = STAGE_STATE_CROSSINGS[stage.id] ?? [];
+  session.game.firedStateCrossings = [];
+  for (let index = 0; index < crossings.length; index += 1) {
+    const crossing = at(crossings, index);
+    if (crossing.progress <= p) session.game.firedStateCrossings.push(index);
   }
   updateHud(session);
 }
@@ -532,12 +571,33 @@ function showFinale(session: Session): void {
   updateHud(session);
 }
 
-function enterDissolve(session: Session): void {
+function enterDissolve(session: Session, short: boolean): void {
   session.game.mode = "dissolve";
   session.game.dissolveTime = 0;
   session.game.dissolveFromIndex = session.game.stageIndex;
+  session.game.dissolveShort = short;
   session.hud.stageClearOverlay.classList.add("hidden");
+  session.hud.restOverlay.classList.add("hidden");
   session.audio.resumeMusic();
+}
+
+function enterRest(session: Session): void {
+  const stop = REST_STOPS[session.game.stageIndex];
+  if (stop === undefined) {
+    throw new Error(`Missing rest stop for stage index ${session.game.stageIndex}`);
+  }
+  session.game.mode = "rest";
+  session.audio.updateEngine(0, false, false);
+  session.audio.stopMusic();
+  session.hud.restBanner.textContent = stop.banner;
+  session.hud.restCity.textContent = stop.city;
+  session.hud.stageClearOverlay.classList.add("hidden");
+  session.hud.restOverlay.classList.remove("hidden");
+}
+
+export function advanceFromRest(session: Session): void {
+  if (session.game.mode !== "rest") return;
+  enterDissolve(session, true);
 }
 
 export function advanceFromStageClear(session: Session): void {
@@ -546,7 +606,11 @@ export function advanceFromStageClear(session: Session): void {
     showFinale(session);
     return;
   }
-  enterDissolve(session);
+  if (REST_STAGE_INDICES.has(session.game.stageIndex)) {
+    enterRest(session);
+    return;
+  }
+  enterDissolve(session, false);
 }
 
 export function rerideStage(session: Session): void {
@@ -902,6 +966,40 @@ function updatePopups(session: Session, dt: number): void {
   }
 }
 
+function fireStateCrossing(session: Session, crossing: StageStateCrossing): void {
+  const label = crossing.state;
+  addPopup(session, VIEW_W / 2, 132, label, "#fdfaf0", 18);
+  session.audio.sfxStateCrossing();
+  session.stateSigns.push({ x: VIEW_W + 72, state: label });
+  announce(session, `Entering ${label}.`);
+}
+
+function checkStateCrossings(
+  session: Session,
+  stage: StageDef,
+  prevProgress: number,
+  progress: number,
+): void {
+  const crossings = STAGE_STATE_CROSSINGS[stage.id] ?? [];
+  for (let index = 0; index < crossings.length; index += 1) {
+    if (session.game.firedStateCrossings.includes(index)) continue;
+    const crossing = at(crossings, index);
+    if (prevProgress < crossing.progress && progress >= crossing.progress) {
+      session.game.firedStateCrossings.push(index);
+      fireStateCrossing(session, crossing);
+    }
+  }
+}
+
+function updateStateSigns(session: Session, f: number): void {
+  const speed = session.game.speed * PARALLAX.props;
+  for (let index = session.stateSigns.length - 1; index >= 0; index -= 1) {
+    const sign = at(session.stateSigns, index);
+    sign.x -= speed * f;
+    if (sign.x < -220) session.stateSigns.splice(index, 1);
+  }
+}
+
 function checkStations(session: Session): void {
   const stage = currentStage(session);
   const p = stageProgress(session.game.stageDistance, stage);
@@ -966,13 +1064,15 @@ export function update(session: Session, dt: number): void {
     player.wheelSpin += 0.22 * f;
     updateParticles(session, dt);
     updatePopups(session, dt);
-    if (game.dissolveTime >= dissolveDurationS()) {
+    if (game.dissolveTime >= dissolveDurationS(game.dissolveShort)) {
       const nextIndex = game.dissolveFromIndex + 1;
       beginStage(session, nextIndex, null, true);
       session.game.ridesTaken = 1;
     }
     return;
   }
+
+  if (game.mode === "rest") return;
 
   if (game.mode !== "playing") return;
 
@@ -999,8 +1099,8 @@ export function update(session: Session, dt: number): void {
   }
 
   const stage = currentStage(session);
-  const progress = stageProgress(game.stageDistance, stage);
-  const R = routeProgress(game.stageIndex, progress);
+  const progressBefore = stageProgress(game.stageDistance, stage);
+  const R = routeProgress(game.stageIndex, progressBefore);
   const boostAdd = player.boostTimer > 0 ? 4.2 : 0;
   const targetSpeed = keys.right
     ? game.maxSpeed + boostAdd
@@ -1028,6 +1128,8 @@ export function update(session: Session, dt: number): void {
   game.scrollX += game.speed * f;
   game.distance += distGain;
   game.stageDistance += distGain;
+  const progress = stageProgress(game.stageDistance, stage);
+  checkStateCrossings(session, stage, progressBefore, progress);
   game.scoreCarry += Math.floor(game.speed * 0.25 * game.combo) * f;
   const scoreGain = Math.floor(game.scoreCarry);
   game.score += scoreGain;
@@ -1055,6 +1157,7 @@ export function update(session: Session, dt: number): void {
   }
 
   checkStations(session);
+  updateStateSigns(session, f);
 
   const speedSpan = game.maxSpeed - game.minSpeed;
   if (speedSpan <= 0) {

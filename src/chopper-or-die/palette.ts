@@ -91,10 +91,11 @@ export function scrollForParallaxBand(
   return scroll;
 }
 
-export function dissolveDurationS(): number {
-  return reducedMotion()
-    ? REDUCED_MOTION_DISSOLVE_DURATION_S
-    : DISSOLVE_DURATION_S;
+export const DISSOLVE_SHORT_DURATION_S = 4;
+
+export function dissolveDurationS(short = false): number {
+  if (reducedMotion()) return REDUCED_MOTION_DISSOLVE_DURATION_S;
+  return short ? DISSOLVE_SHORT_DURATION_S : DISSOLVE_DURATION_S;
 }
 
 export const DISSOLVE_DURATION_S = 8;

@@ -1,5 +1,32 @@
 export const STAGE_COUNT = 12;
-export const STAGE_STATE_CROSSINGS: Record<number, number> = { 2: 0.94, 4: 0.04 };
+
+export interface StageStateCrossing {
+  progress: number;
+  state: string;
+}
+
+export const STAGE_STATE_CROSSINGS: Record<number, readonly StageStateCrossing[]> = {
+  1: [{ progress: 0.05, state: "CALIFORNIA" }],
+  2: [{ progress: 0.94, state: "NEVADA" }],
+  3: [],
+  4: [{ progress: 0.04, state: "UTAH" }],
+  5: [],
+  6: [{ progress: 0.2, state: "COLORADO" }],
+  7: [{ progress: 0.47, state: "KANSAS" }],
+  8: [{ progress: 0.93, state: "MISSOURI" }],
+  9: [],
+  10: [
+    { progress: 0.02, state: "ILLINOIS" },
+    { progress: 0.5, state: "INDIANA" },
+    { progress: 0.97, state: "KENTUCKY" },
+  ],
+  11: [{ progress: 0.58, state: "WEST VIRGINIA" }],
+  12: [{ progress: 0.08, state: "VIRGINIA" }],
+};
+
+export const STAGE_SEMITONE_OFFSETS: readonly number[] = [
+  0, 0, 2, 2, 3, 3, 5, 5, 7, 7, 3, 12,
+];
 export const MILES_TO_UNITS = 1000;
 export const TANK_GALLONS = 5;
 export const MPG = 47;
@@ -722,6 +749,10 @@ export const STAGES: readonly StageDef[] = [
 
 if (STAGES.length !== STAGE_COUNT) {
   throw new Error(`Expected ${STAGE_COUNT} stages`);
+}
+
+if (STAGE_SEMITONE_OFFSETS.length !== STAGE_COUNT) {
+  throw new Error(`Expected ${STAGE_COUNT} semitone offsets`);
 }
 
 export function stageAt(index: number): StageDef {

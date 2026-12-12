@@ -89,6 +89,11 @@ export interface Popup {
   vy: number;
 }
 
+export interface StateSign {
+  x: number;
+  state: string;
+}
+
 export interface CheckpointMemory {
   stageIndex: number;
   stationIndex: number;
@@ -130,6 +135,8 @@ export interface GameState {
   trafficTimer: number;
   dissolveTime: number;
   dissolveFromIndex: number;
+  dissolveShort: boolean;
+  firedStateCrossings: number[];
 }
 
 export interface PlayerState {
@@ -183,6 +190,10 @@ export interface HudNodes {
   stageFailedOverlay: HTMLElement;
   outOfGasOverlay: HTMLElement;
   finaleOverlay: HTMLElement;
+  restOverlay: HTMLElement;
+  restBanner: HTMLElement;
+  restCity: HTMLElement;
+  liveRegion: HTMLElement;
   clearTitle: HTMLElement;
   clearSubtitle: HTMLElement;
   clearGoals: HTMLElement;

@@ -1420,8 +1420,12 @@ export const DISSOLVE_LAYER_START_S = {
   road: 4,
 } as const;
 
-export function dissolveLayerWeight(dissolveTime: number, layerStartS: number): number {
-  const scale = dissolveDurationS() / DISSOLVE_DURATION_S;
+export function dissolveLayerWeight(
+  dissolveTime: number,
+  layerStartS: number,
+  short = false,
+): number {
+  const scale = dissolveDurationS(short) / DISSOLVE_DURATION_S;
   const start = layerStartS * scale;
   const ramp = 4 * scale;
   if (dissolveTime <= start) return 0;
@@ -1475,11 +1479,12 @@ export function drawStageDissolve(
   toProgress: number,
   dissolveTime: number,
   scrollX: number,
+  dissolveShort = false,
 ): void {
   const scroll = quantize(scrollX);
   const pixelStage = (id: number) => id === 1 || id === 2 || id === 4;
   if (!pixelStage(fromStageId) || !pixelStage(toStageId)) {
-    const w = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.sky);
+    const w = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.sky, dissolveShort);
     const fromCanvas = pixelStage(fromStageId)
       ? rasterStageBackground(fromStageId, fromProgress, scrollX)
       : mk(VW, VH)[0];
@@ -1491,10 +1496,10 @@ export function drawStageDissolve(
     ctx.drawImage(mixed, 0, 0);
     return;
   }
-  const wSky = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.sky);
-  const wHero = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.hero);
-  const wMid = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.mid);
-  const wProps = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.props);
+  const wSky = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.sky, dissolveShort);
+  const wHero = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.hero, dissolveShort);
+  const wMid = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.mid, dissolveShort);
+  const wProps = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.props, dissolveShort);
   const [canvas, g] = makeViewCanvas();
   g.drawImage(
     mixDissolveLayer(
@@ -1566,11 +1571,12 @@ export function drawDissolveForegroundStrip(
   toStageId: number,
   scrollX: number,
   dissolveTime: number,
+  dissolveShort = false,
 ): void {
   const scroll = quantize(scrollX);
   const pixelStage = (id: number) => id === 1 || id === 2 || id === 4;
   if (!pixelStage(fromStageId) && !pixelStage(toStageId)) return;
-  const w = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.road);
+  const w = dissolveLayerWeight(dissolveTime, DISSOLVE_LAYER_START_S.road, dissolveShort);
   if (!pixelStage(fromStageId) || !pixelStage(toStageId)) {
     const fromFg = pixelStage(fromStageId) ? fgLayer(fromStageId, scroll) : mk()[0];
     const toFg = pixelStage(toStageId) ? fgLayer(toStageId, scroll) : mk()[0];
