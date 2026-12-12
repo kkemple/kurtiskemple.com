@@ -78,6 +78,39 @@ export const WW_P_OUT = 1.0;
 export const WW_FULLY_VISIBLE_FRAC =
   ((960 - WW_CANVAS_W) / (960 + WW_CANVAS_W)) * (WW_P_OUT - WW_P_IN);
 
+export const S7 = {
+  skyTop: "#4aa3e8",
+  skyHigh: "#7bb8e8",
+  skyMid: "#a8d0f0",
+  skyLow: "#d4e8f5",
+  skyDawn: "#f0c890",
+  skyGold: "#e6b84a",
+  skyDuskTop: "#3a6a9a",
+  skyDuskMid: "#c89050",
+  skyDuskLow: "#e8c070",
+  wheatFar: "#d4c878",
+  wheat: "#e6b84a",
+  wheatDark: "#c49a38",
+  chalk: "#d9d2bd",
+  chalkShadow: "#b8b09a",
+  chalkLight: "#ebe6d4",
+  elevator: "#f2efe6",
+  elevatorShadow: "#c8c4b8",
+  elevatorRoof: "#8a8578",
+  bronze: "#8b6914",
+  bronzeLight: "#b8922a",
+  bronzeDark: "#5c4510",
+  turbine: "#9aafc0",
+  turbineFar: "#b8c8d4",
+  fence: "#6a5a40",
+  hay: "#d4a84a",
+  hayDark: "#a88030",
+  road: "#b8b09a",
+  roadDark: "#9a9280",
+  cloud: "#f2efe6",
+  cloudShadow: "#d4d0c4",
+} as const;
+
 export const ART_W = 480;
 export const ART_H = 270;
 export const ART_HORIZON = 124;
@@ -138,8 +171,11 @@ export const STATE_CROSSING_S4 = 0.04;
 export const STATE_CROSSING_S8 = 0.93;
 export const CF_FULLY_VISIBLE_FRAC = ((960 - 300) / (960 + 300)) * 0.8;
 export const STATE_CROSSING_S6 = 0.2;
+export const STATE_CROSSING_S7 = 0.47;
 export const TEAL_ON_WHITE_RATIO = 2.2;
 export const SNOW_ON_GRANITE_RATIO = 2.3;
+export const BB_W_CANVAS = 144;
+export const BB_FULLY_VISIBLE_FRAC = 0.591;
 
 export const ROAD_OUTLINE_MIN_RATIO = 3;
 
@@ -155,6 +191,7 @@ export function isPixelStage(stageId: number): boolean {
     stageId === 4 ||
     stageId === 5 ||
     stageId === 6 ||
+    stageId === 7 ||
     stageId === 8
   );
 }
@@ -189,10 +226,12 @@ export const ROAD_OBJECT_CONTRAST = {
   stage3Outline: contrastRatio(INK, S3.road),
   stage5Outline: contrastRatio(LIGHT_OUTLINE, "#8a5540"),
   stage6Outline: contrastRatio(LIGHT_OUTLINE, "#5a6068"),
+  stage7Outline: contrastRatio(INK, S7.road),
   padS2: contrastRatio(LIGHT_OUTLINE, S2.road),
   padS3: contrastRatio(INK, S3.road),
   padS5: contrastRatio(LIGHT_OUTLINE, "#8a5540"),
   padS6: contrastRatio(LIGHT_OUTLINE, "#5a6068"),
+  padS7: contrastRatio(INK, S7.road),
 } as const;
 
 export function outlineMeetsRoadRule(stageId: number): boolean {
@@ -205,7 +244,9 @@ export function outlineMeetsRoadRule(stageId: number): boolean {
           ? ROAD_OBJECT_CONTRAST.stage5Outline
           : stageId === 6
             ? ROAD_OBJECT_CONTRAST.stage6Outline
-            : ROAD_OBJECT_CONTRAST.stage1Outline;
+            : stageId === 7
+              ? ROAD_OBJECT_CONTRAST.stage7Outline
+              : ROAD_OBJECT_CONTRAST.stage1Outline;
   return ratio >= ROAD_OUTLINE_MIN_RATIO;
 }
 
