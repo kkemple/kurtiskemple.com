@@ -193,7 +193,8 @@ export function isPixelStage(stageId: number): boolean {
     stageId === 6 ||
     stageId === 7 ||
     stageId === 8 ||
-    stageId === 9
+    stageId === 9 ||
+    stageId === 10
   );
 }
 
