@@ -1,4 +1,3 @@
-import { INITIAL_HEALTH } from "./constants";
 import {
   createGoalProgress,
   type GoalProgress,
@@ -7,7 +6,6 @@ import {
   STAGE_COUNT,
   stageAt,
   stageProgress,
-  TANK_GALLONS,
   type StageDef,
 } from "./route";
 import {
@@ -51,7 +49,6 @@ export function goalsToSave(
   progress: readonly GoalProgress[],
   rides: number,
 ): SaveStageGoals {
-  const required = stage.goals.filter((goal) => goal.required);
   const bonus = stage.goals.find((goal) => !goal.required);
   const done: boolean[] = [];
   const counts: number[] = [];
@@ -60,7 +57,6 @@ export function goalsToSave(
     done.push(row?.done === true);
     counts.push(row?.count ?? 0);
   }
-  void required;
   return {
     done,
     counts,
@@ -293,14 +289,3 @@ export function restartStageGoals(
   });
 }
 
-export function stageStartHealth(host: PersistHost): number {
-  const memory = host.checkpoint;
-  if (memory != null && memory.stationIndex < 0) {
-    return Math.max(INITIAL_HEALTH, memory.health);
-  }
-  return Math.max(INITIAL_HEALTH, host.health);
-}
-
-export function fullTank(): number {
-  return TANK_GALLONS;
-}

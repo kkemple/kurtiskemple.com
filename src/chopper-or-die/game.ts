@@ -149,6 +149,7 @@ export interface Session {
   storageBlocked: boolean;
   wipeouts: number;
   outOfGasCount: number;
+  stageStartHealth: number;
 }
 
 function createGameState(): GameState {
@@ -278,6 +279,7 @@ export function createSession(audio: SoundEngine, hud: HudNodes): Session {
     storageBlocked: initial.storageBlocked,
     wipeouts: initial.save.run.wipeouts,
     outOfGasCount: initial.save.run.outOfGas,
+    stageStartHealth: INITIAL_HEALTH,
   };
 }
 
@@ -433,6 +435,8 @@ function resetPlayerForRide(session: Session): void {
 }
 
 function saveStageStartCheckpoint(session: Session): void {
+  session.stageStartHealth = session.game.health;
+  session.game.stageScore = session.game.score;
   session.checkpoint = {
     stageIndex: session.game.stageIndex,
     stationIndex: -1,
@@ -515,7 +519,6 @@ export function continueGame(session: Session): void {
   const entry = save.goals[String(stageIndex + 1)];
   const goals = goalsFromSave(stage, entry);
   const keepScore = save.run.score > 0 || save.cleared.length > 0;
-  beginStage(session, stageIndex, goals, keepScore);
   if (keepScore) {
     session.game.score = save.run.score;
     session.game.health = save.run.health;
@@ -524,6 +527,7 @@ export function continueGame(session: Session): void {
   }
   session.wipeouts = save.run.wipeouts;
   session.outOfGasCount = save.run.outOfGas;
+  beginStage(session, stageIndex, goals, keepScore);
   const memory = checkpointFromSave(save);
   if (memory != null && memory.stationIndex >= 0) {
     session.checkpoint = memory;
@@ -543,22 +547,15 @@ export function continueGame(session: Session): void {
 export function restartCurrentStage(session: Session): void {
   const stage = currentStage(session);
   const kept = restartStageGoals(stage, session.goals);
-  const start = session.checkpoint != null && session.checkpoint.stationIndex < 0
-    ? session.checkpoint
-    : {
-        stageIndex: session.game.stageIndex,
-        stationIndex: -1,
-        stageDistance: 0,
-        score: session.game.stageScore,
-        health: session.game.health,
-        goalProgress: kept.map((goal) => ({ ...goal })),
-      };
+  const startScore = session.game.stageScore;
+  const startHealth = session.stageStartHealth;
   session.game.ridesTaken += 1;
   beginStage(session, session.game.stageIndex, kept, true);
-  session.game.score = start.score;
-  session.game.health = start.health;
+  session.game.score = startScore;
+  session.game.health = startHealth;
   session.game.fuelGal = fillTank();
-  session.game.stageScore = start.score;
+  session.game.stageScore = startScore;
+  session.stageStartHealth = startHealth;
   saveStageStartCheckpoint(session);
   writeCheckpoint(session);
   renderHealthBar(session);

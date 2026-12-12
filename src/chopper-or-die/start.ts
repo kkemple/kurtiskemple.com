@@ -1,5 +1,5 @@
 import { SoundEngine } from "./audio";
-import { TOTAL_ROUTE_MILES } from "./constants";
+import { SAVE_KEY, TOTAL_ROUTE_MILES } from "./constants";
 import {
   advanceFromRest,
   advanceFromStageClear,
@@ -215,16 +215,22 @@ function syncTitle(session: Session, playButton: HTMLButtonElement): void {
   } else if (saveStatus === "corrupt") {
     playButton.classList.add("hidden");
     hud.newTripBtn.classList.remove("hidden");
+    hud.newTripBtn.classList.add("btn-primary");
+    hud.newTripBtn.classList.remove("btn-secondary");
     hud.titleNote.textContent = "SAVE COULDN'T BE READ";
     hud.titleNote.classList.remove("hidden");
   } else if (saveStatus === "newer") {
     playButton.classList.add("hidden");
     hud.newTripBtn.classList.remove("hidden");
+    hud.newTripBtn.classList.add("btn-primary");
+    hud.newTripBtn.classList.remove("btn-secondary");
     hud.titleNote.textContent = "SAVE IS FROM A NEWER VERSION";
     hud.titleNote.classList.remove("hidden");
   } else if (valid && finished) {
     playButton.textContent = "RIDE IT AGAIN";
     hud.newTripBtn.classList.remove("hidden");
+    hud.newTripBtn.classList.add("btn-secondary");
+    hud.newTripBtn.classList.remove("btn-primary");
   } else if (valid && (save.cleared.length > 0 || save.checkpoint != null)) {
     const stageNumber = save.checkpoint?.stage ?? save.furthestStage;
     const stage = stageAt(stageNumber - 1);
@@ -232,8 +238,12 @@ function syncTitle(session: Session, playButton: HTMLButtonElement): void {
     hud.continueSubtitle.textContent = `STAGE ${stageNumber} OF 12. ${stage.fromCity.toUpperCase()} TO ${stage.toCity.toUpperCase()}.`;
     hud.continueSubtitle.classList.remove("hidden");
     hud.newTripBtn.classList.remove("hidden");
+    hud.newTripBtn.classList.add("btn-secondary");
+    hud.newTripBtn.classList.remove("btn-primary");
   } else {
     playButton.textContent = "START TRIP";
+    hud.newTripBtn.classList.add("btn-secondary");
+    hud.newTripBtn.classList.remove("btn-primary");
   }
 
   const undo = save.undo.available;
@@ -742,7 +752,7 @@ export function startChopper(): ReturnType<typeof createSession> {
   });
 
   window.addEventListener("storage", (event) => {
-    if (event.key !== "chopper_or_die_save") return;
+    if (event.key !== SAVE_KEY) return;
     const previousTrip = session.tripId;
     refreshSaveFromStorage(session);
     if (session.tripId !== previousTrip) {

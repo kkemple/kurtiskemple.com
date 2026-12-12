@@ -315,56 +315,76 @@ function normalizeGoalsAgainstRoute(
 export function parseChopperSave(raw: string): {
   status: "ok" | "corrupt" | "newer";
   save: ChopperSave | null;
+  changed: boolean;
 } {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw) as unknown;
   } catch {
-    return { status: "corrupt", save: null };
+    return { status: "corrupt", save: null, changed: false };
   }
-  if (!isObject(parsed)) return { status: "corrupt", save: null };
+  if (!isObject(parsed)) return { status: "corrupt", save: null, changed: false };
   const v = parsed.v;
-  if (!isSafeInt(v) || v < 1) return { status: "corrupt", save: null };
-  if (v > SAVE_SCHEMA_VERSION) return { status: "newer", save: null };
+  if (!isSafeInt(v) || v < 1) return { status: "corrupt", save: null, changed: false };
+  if (v > SAVE_SCHEMA_VERSION) return { status: "newer", save: null, changed: false };
 
-  const savedAt = parsed.savedAt;
-  if (!isString(savedAt) || savedAt.length === 0) {
-    return { status: "corrupt", save: null };
-  }
-  const checkpoint = parseCheckpoint(parsed.checkpoint);
-  if (checkpoint === undefined) return { status: "corrupt", save: null };
-  const furthestStage = parsed.furthestStage;
+  const migrated = migrate(parsed);
+  if (migrated == null) return { status: "corrupt", save: null, changed: false };
+  return { status: "ok", save: migrated.save, changed: migrated.changed };
+}
+
+export function migrate(value: Record<string, unknown>): {
+  save: ChopperSave;
+  changed: boolean;
+} | null {
+  const savedAt = value.savedAt;
+  if (!isString(savedAt) || savedAt.length === 0) return null;
+  const checkpoint = parseCheckpoint(value.checkpoint);
+  if (checkpoint === undefined) return null;
+  const furthestStage = value.furthestStage;
   if (!isSafeInt(furthestStage) || furthestStage < 1 || furthestStage > STAGE_COUNT) {
-    return { status: "corrupt", save: null };
+    return null;
   }
-  const run = parseRun(parsed.run);
-  if (run === undefined) return { status: "corrupt", save: null };
-  const goals = parseGoals(parsed.goals);
-  if (goals === undefined) return { status: "corrupt", save: null };
-  const cleared = parseStageList(parsed.cleared);
-  if (cleared === undefined) return { status: "corrupt", save: null };
-  const bonusDone = parseStageList(parsed.bonusDone);
-  if (bonusDone === undefined) return { status: "corrupt", save: null };
-  const tripId = parsed.tripId;
-  if (!isString(tripId) || tripId.length === 0) {
-    return { status: "corrupt", save: null };
-  }
-  const undo = parseUndo(parsed.undo);
-  if (undo === undefined) return { status: "corrupt", save: null };
-  const completed = parseCompleted(parsed.completed);
-  if (completed === undefined) return { status: "corrupt", save: null };
-  const settings = parseSettings(parsed.settings);
-  if (settings === undefined) return { status: "corrupt", save: null };
+  const run = parseRun(value.run);
+  if (run === undefined) return null;
+  const goals = parseGoals(value.goals);
+  if (goals === undefined) return null;
+  const cleared = parseStageList(value.cleared);
+  if (cleared === undefined) return null;
+  const bonusDone = parseStageList(value.bonusDone);
+  if (bonusDone === undefined) return null;
+  const hadTripId = isString(value.tripId) && value.tripId.length > 0;
+  const tripId = hadTripId ? (value.tripId as string) : newTripId();
+  const parsedUndo = parseUndo(value.undo);
+  const undo = parsedUndo ?? { available: false, clearedInTrip: 0 };
+  const parsedCompleted = parseCompleted(value.completed);
+  const completed = parsedCompleted ?? { count: 0, bestScore: 0 };
+  const parsedSettings = parseSettings(value.settings);
+  const settings = parsedSettings ?? {
+    muted: false,
+    reducedMotion: "auto" as const,
+    seenTutorial: false,
+  };
+  const normalizedGoals = normalizeGoalsAgainstRoute(goals);
+  const v = value.v;
+  const changed =
+    !isSafeInt(v) ||
+    v < SAVE_SCHEMA_VERSION ||
+    !hadTripId ||
+    parsedUndo == null ||
+    parsedCompleted == null ||
+    parsedSettings == null ||
+    JSON.stringify(normalizedGoals) !== JSON.stringify(goals);
 
   return {
-    status: "ok",
+    changed,
     save: {
       v: SAVE_SCHEMA_VERSION,
       savedAt,
       checkpoint,
       furthestStage,
       run,
-      goals: normalizeGoalsAgainstRoute(goals),
+      goals: normalizedGoals,
       cleared,
       bonusDone,
       tripId,
@@ -471,6 +491,14 @@ export function readSave(storage?: ScoreStorage): SaveReadResult {
     return { status: "corrupt", save: null, raw, storageBlocked: blocked };
   }
 
+  if (parsed.changed) {
+    try {
+      store.setItem(SAVE_KEY, JSON.stringify(parsed.save));
+    } catch (error) {
+      if (!storageFailure(error)) throw error;
+    }
+  }
+
   return {
     status: "ok",
     save: parsed.save,
@@ -497,7 +525,10 @@ export function writeSave(save: ChopperSave, storage?: ScoreStorage): boolean {
 export function moveSaveToPrev(storage?: ScoreStorage): boolean {
   try {
     const store = openStorage(storage);
-    const raw = store.getItem(SAVE_KEY);
+    let raw = store.getItem(SAVE_KEY);
+    if (raw == null || raw === "") {
+      raw = store.getItem(SAVE_CORRUPT_KEY);
+    }
     if (raw == null || raw === "") return true;
     store.setItem(SAVE_PREV_KEY, raw);
     return true;
