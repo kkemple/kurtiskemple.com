@@ -130,7 +130,7 @@ const jsonLd = {
             <div class="poster-inner">
               <h1 class="title-logo">CHOPPER OR DIE</h1>
               <div class="subtitle-tag">PACIFIC TO ATLANTIC • 12 STAGES</div>
-              <div class="controls-panel">
+              <div class="controls-panel" id="controlsPanel">
                 <div><span class="kbd">↑↓ / W S</span> Switch 4 Lanes</div>
                 <div><span class="kbd">←→ / A D</span> Speed & Position</div>
                 <div><span class="kbd">SPACE</span> Wheelie / Air Tricks</div>
@@ -138,7 +138,53 @@ const jsonLd = {
                 <div><span class="kbd">P</span> Pause Game</div>
                 <div><span class="kbd">M</span> Mute / Unmute Audio</div>
               </div>
-              <button type="button" class="btn-primary" id="playBtn">PLAY NOW!</button>
+              <div class="subtitle-tag hidden" id="continueSubtitle"></div>
+              <div class="title-note hidden" id="titleNote"></div>
+              <div class="poster-actions title-actions" id="titleActions">
+                <button type="button" class="btn-primary" id="playBtn">START TRIP</button>
+                <button type="button" class="btn-secondary hidden" id="newTripBtn">NEW TRIP</button>
+                <button type="button" class="btn-secondary" id="titleMapBtn">ROUTE MAP</button>
+              </div>
+              <div class="undo-toast hidden" id="titleUndoToast">
+                <span>TRIP RESET.</span>
+                <button type="button" class="btn-mini" id="titleUndoBtn">UNDO</button>
+              </div>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="newTripOverlay" role="dialog" aria-modal="true" aria-labelledby="newTripTitle">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact" id="newTripTitle">HOLD TO START A NEW TRIP</h2>
+              <div class="subtitle-tag">THIS ERASES YOUR TRIP PROGRESS. YOUR HI-SCORE IS KEPT.</div>
+              <div class="title-note">YOU CAN UNDO UNTIL YOU CLEAR A STAGE.</div>
+              <button type="button" class="btn-primary hold-btn" id="holdNewTripBtn">
+                <span class="hold-fill" id="holdNewTripFill"></span>
+                <span class="hold-label" id="holdNewTripLabel">HOLD</span>
+              </button>
+              <button type="button" class="btn-secondary" id="cancelNewTripBtn">CANCEL</button>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="mapOverlay" role="dialog" aria-modal="true" aria-label="Route map">
+          <div class="poster map-poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact">ROUTE MAP</h2>
+              <div class="subtitle-tag" id="mapMilesHeader">MILES RIDDEN 0 / 3,116</div>
+              <div class="subtitle-tag" id="mapClearedHeader">CLEARED 0 / 12</div>
+              <canvas id="mapCanvas" width="640" height="280" aria-label="United States route map"></canvas>
+              <div class="map-card" id="mapCard">
+                <div class="subtitle-tag" id="mapCardTitle">SELECT A STAGE</div>
+                <ul class="goal-list" id="mapCardGoals"></ul>
+                <button type="button" class="btn-primary hidden" id="mapRideBtn">RIDE</button>
+              </div>
+              <button type="button" class="btn-secondary" id="mapCloseBtn">CLOSE</button>
             </div>
             <div class="checker"></div>
           </div>
@@ -151,7 +197,29 @@ const jsonLd = {
               <h2 class="title-logo compact">PAUSED</h2>
               <div class="subtitle-tag">PRESS P OR CLICK BELOW TO RESUME</div>
               <ul class="goal-list pause-goals" id="pauseGoals"></ul>
-              <button type="button" class="btn-primary" id="resumeBtn">RESUME RIDE</button>
+              <div class="poster-actions">
+                <button type="button" class="btn-primary" id="resumeBtn">RESUME</button>
+                <button type="button" class="btn-secondary" id="restartStageBtn">RESTART STAGE</button>
+                <button type="button" class="btn-secondary" id="pauseMapBtn">ROUTE MAP</button>
+                <button type="button" class="btn-secondary" id="pauseMuteBtn">MUTE</button>
+                <button type="button" class="btn-secondary" id="pauseTitleBtn">TITLE</button>
+              </div>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="undo-toast ride-undo hidden" id="rideUndoToast">
+          <span>TRIP RESET.</span>
+          <button type="button" class="btn-mini" id="rideUndoBtn">UNDO</button>
+        </div>
+
+        <div class="overlay hidden" id="tabChangedOverlay" role="dialog" aria-modal="true">
+          <div class="poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <h2 class="title-logo compact">TRIP CHANGED IN ANOTHER TAB</h2>
+              <button type="button" class="btn-primary" id="tabChangedBtn">RETURN TO TITLE</button>
             </div>
             <div class="checker"></div>
           </div>
