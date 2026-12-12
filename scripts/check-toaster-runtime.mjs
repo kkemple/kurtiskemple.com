@@ -20,6 +20,7 @@ function wrapProblems(css) {
     ["overflow-wrap:\\s*anywhere", "overflow-wrap: anywhere"],
     ["overflow-wrap:\\s*break-word", "overflow-wrap: break-word"],
     ["word-break:\\s*break-all", "word-break: break-all"],
+    ["word-break:\\s*break-word", "word-break: break-word"],
     ["word-wrap:\\s*break-word", "word-wrap: break-word"],
   ];
   for (const [pattern, label] of banned) {
@@ -458,7 +459,9 @@ const measureExpression = `(() => {
             }
           }
         }
-        const returns = [
+        const arrows = [
+          ["p-forward-a", "node-pipe"],
+          ["p-forward-b", "node-prod"],
           ["p-return-a", "node-ver"],
           ["p-return-b", "node-spec"],
           ["p-return-c", "node-pipe"],
@@ -492,20 +495,8 @@ const measureExpression = `(() => {
           }
           return segments;
         };
-        const hitsRect = (from, to, rect) => {
-          const inside = (point) => point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
-          if (inside(from) || inside(to)) return true;
-          const edges = [
-            [{ x: rect.left, y: rect.top }, { x: rect.right, y: rect.top }],
-            [{ x: rect.right, y: rect.top }, { x: rect.right, y: rect.bottom }],
-            [{ x: rect.right, y: rect.bottom }, { x: rect.left, y: rect.bottom }],
-            [{ x: rect.left, y: rect.bottom }, { x: rect.left, y: rect.top }],
-          ];
-          const side = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-          return edges.some(([c, d]) => side(from, to, c) * side(from, to, d) < 0 && side(c, d, from) * side(c, d, to) < 0);
-        };
         const drawn = [];
-        for (const [pathId, target] of returns) {
+        for (const [pathId, target] of arrows) {
           const path = canvas.querySelector("#" + pathId);
           const node = canvas.querySelector("[data-el='" + target + "']");
           const length = path && typeof path.getTotalLength === "function" ? path.getTotalLength() : 0;
@@ -521,7 +512,7 @@ const measureExpression = `(() => {
           const prior = screenOf(path, before.x, before.y);
           const where = boundary(point, box);
           if (where.inside && where.distance > 1) spec.push(pathId + " ends inside " + target);
-          if (!where.inside && where.distance > 6) spec.push(pathId + " ends " + where.distance.toFixed(1) + "px off " + target);
+          if (!where.inside && where.distance > 1) spec.push(pathId + " ends " + where.distance.toFixed(1) + "px off " + target);
           const dirX = point.x - prior.x;
           const dirY = point.y - prior.y;
           const intoX = box.left + box.width / 2 - point.x;
@@ -539,20 +530,25 @@ const measureExpression = `(() => {
           const vbWidth = view[2] || 10;
           const vbHeight = view[3] || 10;
           const pillBoxes = [...canvas.querySelectorAll(".html-node, .float-chip")].filter((element) => visible(element)).map((element) => element.getBoundingClientRect());
-          const underPill = (px, py) => pillBoxes.some((rect) => px > rect.left + 1 && px < rect.right - 1 && py > rect.top + 1 && py < rect.bottom - 1);
-          let markerCovered = false;
+          const insetOf = (px, py) => {
+            let deepest = 0;
+            for (const rect of pillBoxes) {
+              if (px <= rect.left || px >= rect.right || py <= rect.top || py >= rect.bottom) continue;
+              deepest = Math.max(deepest, Math.min(px - rect.left, rect.right - px, py - rect.top, rect.bottom - py));
+            }
+            return deepest;
+          };
+          let markerCovered = 0;
           for (const vx of [0, vbWidth / 2, vbWidth]) {
             for (const vy of [1.5, refY, 8.5]) {
               const along = ((vx - refX) / vbWidth) * markerWidth;
               const across = ((vy - refY) / vbHeight) * markerHeight;
               const sample = screenOf(path, end.x + unitX * along - unitY * across, end.y + unitY * along + unitX * across);
-              if (underPill(sample.x, sample.y)) markerCovered = true;
-              const hit = document.elementFromPoint(sample.x, sample.y);
-              if (hit && (hit.closest(".html-node") || hit.closest(".float-chip"))) markerCovered = true;
+              markerCovered = Math.max(markerCovered, insetOf(sample.x, sample.y));
             }
           }
-          if (markerCovered) spec.push(pathId + " marker covered");
-          drawn.push([pathId, pathSegments(path)]);
+          if (markerCovered > 2) spec.push(pathId + " marker covered");
+          if (pathId.indexOf("p-return") === 0) drawn.push([pathId, pathSegments(path)]);
         }
         const spanOverlap = (a1, a2, b1, b2) => Math.min(Math.max(a1, a2), Math.max(b1, b2)) - Math.max(Math.min(a1, a2), Math.min(b1, b2));
         const shared = new Set();
@@ -589,17 +585,30 @@ const measureExpression = `(() => {
           textBoxes.push([element.getAttribute("data-el") || "rm-row", rect]);
         }
         const crossed = new Set();
-        for (const idName of ["p-forward", "p-return-a", "p-return-b", "p-return-c"]) {
+        const distToRect = (point, rect) => {
+          const dx = point.x < rect.left ? rect.left - point.x : point.x > rect.right ? point.x - rect.right : 0;
+          const dy = point.y < rect.top ? rect.top - point.y : point.y > rect.bottom ? point.y - rect.bottom : 0;
+          return Math.hypot(dx, dy);
+        };
+        for (const idName of ["p-forward-a", "p-forward-b", "p-return-a", "p-return-b", "p-return-c"]) {
           const path = canvas.querySelector("#" + idName);
-          if (!path || !path.getScreenCTM()) continue;
-          for (const [from, to] of pathSegments(path)) {
-            for (const [name, rect] of textBoxes) {
-              const label = idName + " crosses " + name;
-              if (crossed.has(label)) continue;
-              if (hitsRect(from, to, rect)) {
-                crossed.add(label);
-                spec.push(label);
-              }
+          const ctm = path ? path.getScreenCTM() : null;
+          if (!path || !ctm || !path.getTotalLength()) continue;
+          const scale = Math.hypot(ctm.a, ctm.b) || 1;
+          const halfStroke = 1.5 * scale;
+          const length = path.getTotalLength();
+          const samples = [];
+          for (let dist = 0; dist <= length; dist += 3) {
+            const point = path.getPointAtLength(Math.min(dist, length));
+            samples.push(screenOf(path, point.x, point.y));
+          }
+          for (const [name, rect] of textBoxes) {
+            let nearest = Infinity;
+            for (const sample of samples) nearest = Math.min(nearest, distToRect(sample, rect));
+            const clearance = nearest - halfStroke;
+            if (clearance < 8 && !crossed.has(idName + " " + name)) {
+              crossed.add(idName + " " + name);
+              spec.push(idName + " clearance " + clearance.toFixed(1) + " " + name);
             }
           }
         }

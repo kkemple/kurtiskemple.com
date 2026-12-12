@@ -255,10 +255,11 @@ function renderDelivery(): string {
 function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]): string {
   const wide = layout === "wide";
   const view = wide ? "0 0 1128 558" : "0 0 370 380";
-  const forward = wide ? "M 260 80 H 484 M 644 80 H 868" : "M 100 72 V 118 M 100 182 V 228";
-  const retA = wide ? "M 1000 116 V 470 H 646" : "M 190 280 H 300 V 307";
-  const retB = wide ? "M 470 470 H 180 V 112" : "M 340 330 H 366 V 18 H 185";
-  const retC = wide ? "M 564 436 V 112" : "M 250 360 V 368 H 10 V 150 H 15";
+  const forwardA = wide ? "M 272 80 H 476.6" : "M 100 74 V 116.75";
+  const forwardB = wide ? "M 656 80 H 860.6" : "M 100 184 V 226.75";
+  const retA = wide ? "M 1000 118 V 470 H 651.4" : "M 192 284 H 300 V 306.75";
+  const retB = wide ? "M 470 470 H 180 V 113.5" : "M 340 330 H 366 V 18 H 186.95";
+  const retC = wide ? "M 564 434 V 113.5" : "M 250 360 V 376 H 4 V 150 H 13.05";
   const nodes = wide
     ? [
         ["node-spec", "SPECIFICATIONS", "15.96%", "14.34%"],
@@ -287,7 +288,8 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
             <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#14f1d9"/>
           </marker>
         </defs>
-        <path id="p-forward" d="${forward}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
+        <path id="p-forward-a" d="${forwardA}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
+        <path id="p-forward-b" d="${forwardB}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
         <path id="p-return-a" d="${retA}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
         <path id="p-return-b" d="${retB}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>
         <path id="p-return-c" d="${retC}" fill="none" stroke="#6b7094" stroke-width="3" marker-end="url(#mk)"/>

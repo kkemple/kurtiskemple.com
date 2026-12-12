@@ -272,10 +272,21 @@ const updateBreaks: SceneUpdater = (root, t, opts) => {
 };
 
 function setArcStroke(root: HTMLElement, color: string): void {
-  for (const id of ["p-forward", "p-return-a", "p-return-b", "p-return-c"]) {
+  for (const id of ["p-forward-a", "p-forward-b", "p-return-a", "p-return-b", "p-return-c"]) {
     const path = pathOf(root, id);
     if (path) path.setAttribute("stroke", color);
   }
+}
+
+function placeForward(root: HTMLElement, dot: SVGElement, progress: number): void {
+  const first = pathOf(root, "p-forward-a");
+  const second = pathOf(root, "p-forward-b");
+  if (!first || !second) return;
+  const lenA = first.getTotalLength();
+  const lenB = second.getTotalLength();
+  const dist = clamp01(progress) * (lenA + lenB);
+  if (dist <= lenA) placeOnPath(first, dot, lenA ? dist / lenA : 0);
+  else placeOnPath(second, dot, lenB ? (dist - lenA) / lenB : 0);
 }
 
 function mixHex(from: string, to: string, amount: number): string {
@@ -309,7 +320,6 @@ const updateRegulates: SceneUpdater = (root, t, opts) => {
   const token = svg(root, "token");
   const pulse = svg(root, "pulse");
   const pulseC = svg(root, "pulse-c");
-  const forward = pathOf(root, "p-forward");
   const returnA = pathOf(root, "p-return-a");
   const returnB = pathOf(root, "p-return-b");
   const returnC = pathOf(root, "p-return-c");
@@ -330,9 +340,9 @@ const updateRegulates: SceneUpdater = (root, t, opts) => {
   if (token && tokenHidden) {
     token.setAttribute("cx", "0");
     token.setAttribute("cy", "0");
-  } else if (token && forward) {
-    if (shown < 0.25) placeOnPath(forward, token, shown / 0.25);
-    else if (shown >= 0.85) placeOnPath(forward, token, (shown - 0.85) / 0.15);
+  } else if (token) {
+    if (shown < 0.25) placeForward(root, token, shown / 0.25);
+    else if (shown >= 0.85) placeForward(root, token, (shown - 0.85) / 0.15);
   }
   const traveling = shown >= 0.35 && shown < 0.55;
   setHidden(pulse, !traveling && shown < 0.55);
