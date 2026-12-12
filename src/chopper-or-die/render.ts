@@ -15,13 +15,14 @@ import {
   drawStageDissolve,
   drawForegroundStrip,
 } from "./background";
-import { DISSOLVE_DURATION_S } from "./palette";
 import {
   blinkOn,
+  dissolveDurationS,
   INK,
   LANDMARK_LABEL_FONT_PX,
   PAPER,
   PINK,
+  reducedMotion,
   roadOutlineColor,
   YELLOW,
 } from "./palette";
@@ -42,7 +43,7 @@ export interface DrawState {
 
 export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
   ctx.save();
-  if (state.game.shakeTime > 0) {
+  if (state.game.shakeTime > 0 && !reducedMotion()) {
     ctx.translate(
       rand(-state.game.shakeMag, state.game.shakeMag),
       rand(-state.game.shakeMag, state.game.shakeMag),
@@ -143,7 +144,13 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
   }
   ctx.globalAlpha = 1;
 
-  drawLandmarkLabel(ctx, dissolve && nextStage !== null ? nextStage : stage);
+  const labelStage =
+    dissolve && nextStage !== null
+      ? state.game.dissolveTime >= dissolveDurationS() / 2
+        ? nextStage
+        : stage
+      : stage;
+  drawLandmarkLabel(ctx, labelStage);
   ctx.restore();
 }
 
@@ -157,8 +164,6 @@ function lerpHex(from: string, to: string, t: number): string {
       .padStart(2, "0");
   return `#${mix(ch(from, 0), ch(to, 0))}${mix(ch(from, 1), ch(to, 1))}${mix(ch(from, 2), ch(to, 2))}`;
 }
-
-export { DISSOLVE_DURATION_S };
 
 function drawLandmarkLabel(ctx: CanvasRenderingContext2D, stage: StageDef): void {
   const label = stage.landmark.toUpperCase();
@@ -358,7 +363,7 @@ function drawRoad(
 
 function drawTrafficWarnings(ctx: CanvasRenderingContext2D, state: DrawState): void {
   for (const warning of state.warnings) {
-    const flash = blinkOn(state.game.time);
+    const flash = reducedMotion() ? true : blinkOn(state.game.time);
     const wx = 44;
     const wy = warning.y - 14;
 
@@ -721,6 +726,7 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
   const { game, player } = state;
   if (
     player.invulnTimer > 0 &&
+    !reducedMotion() &&
     blinkOn(game.time) &&
     player.wipeoutTimer <= 0
   ) {

@@ -274,13 +274,13 @@ const GLYPHS: Record<string, readonly string[]> = {
   "/": ["00001", "00010", "00100", "01000", "10000", "00000", "00000"],
 };
 
-export const GLYPH_W = 6;
+const GLYPH_W = 6;
 
 export function textWidth(str: string): number {
   return Math.max(0, str.length * GLYPH_W - 1);
 }
 
-export function drawGlyph(
+function drawGlyph(
   g: CanvasRenderingContext2D,
   ch: string,
   x: number,

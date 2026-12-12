@@ -4,7 +4,6 @@ export const YELLOW = "#ffd400";
 export const PINK = "#ff2a85";
 export const TEAL = "#00c4b4";
 export const BLUE = "#0088ff";
-export const RED = "#e62325";
 export const WHITE = "#ffffff";
 export const LIGHT_OUTLINE = "#e2e8f0";
 
@@ -64,24 +63,33 @@ export const PARALLAX = {
 } as const;
 
 export const BLINK_HZ = 3;
-export const BLINK_RATE = BLINK_HZ * 2;
+const BLINK_RATE = BLINK_HZ * 2;
 
 export function blinkOn(time: number): boolean {
   return Math.floor(time * BLINK_RATE) % 2 === 0;
 }
 
 export const LANDMARK_LABEL_FONT_PX = 48;
-export const MOBILE_VIEWPORT_W = 390;
-export const MOBILE_HUD_VAL_CSS_PX = 13;
-export const MOBILE_BODY_PAD_PX = 8;
-export const SCREEN_FRAME_BORDER_PX = 4;
-export const MOBILE_CANVAS_CSS_W =
-  MOBILE_VIEWPORT_W - MOBILE_BODY_PAD_PX * 2 - SCREEN_FRAME_BORDER_PX * 2;
+export const MOBILE_CANVAS_CSS_W = 390 - 8 * 2 - 4 * 2;
+
+const REDUCED_MOTION_DISSOLVE_DURATION_S = 2;
+
+export function reducedMotion(): boolean {
+  if (typeof globalThis.matchMedia !== "function") return false;
+  return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+export function dissolveDurationS(): number {
+  return reducedMotion()
+    ? REDUCED_MOTION_DISSOLVE_DURATION_S
+    : DISSOLVE_DURATION_S;
+}
+
+export const DISSOLVE_DURATION_S = 8;
 
 export const GG_FULLY_VISIBLE_FRAC = 0.364;
 export const GG_FULLY_VISIBLE_MI = 10.9;
 export const STATE_CROSSING_S2 = 0.94;
-export const DISSOLVE_DURATION_S = 8;
 export const TEAL_ON_WHITE_RATIO = 2.2;
 export const SNOW_ON_GRANITE_RATIO = 2.3;
 
@@ -100,7 +108,7 @@ function linearize(value: number): number {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
-export function relativeLuminance(hex: string): number {
+function relativeLuminance(hex: string): number {
   const r = linearize(channel(hex, 0));
   const g = linearize(channel(hex, 1));
   const b = linearize(channel(hex, 2));

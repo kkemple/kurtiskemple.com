@@ -7,7 +7,8 @@ import {
   PARALLAX,
   S1,
   S2,
-  DISSOLVE_DURATION_S,
+  dissolveDurationS,
+  reducedMotion,
   STATE_CROSSING_S2,
 } from "./palette";
 import {
@@ -48,6 +49,7 @@ import {
   rect,
   smooth,
   wrap,
+  textWidth,
   type PixelCanvas,
   bayer,
 } from "./pixel";
@@ -59,6 +61,31 @@ type PropSlot = readonly [string, number] | readonly [string, number, unknown];
 
 function bayer2(x: number, y: number): number {
   return bayer(x, y);
+}
+
+function sealWrapEdges(canvas: PixelCanvas): void {
+  const g = canvas.getContext("2d", { willReadFrequently: true });
+  if (!g) return;
+  const { width: w, height: h } = canvas;
+  if (w < 2 || h < 1) return;
+  const left = g.getImageData(0, 0, 1, h);
+  g.putImageData(left, w - 1, 0);
+}
+
+function mixDissolveFrames(
+  from: PixelCanvas,
+  to: PixelCanvas,
+  weight: number,
+): PixelCanvas {
+  if (reducedMotion()) {
+    const [c, g] = mk(from.width, from.height);
+    g.drawImage(from, 0, 0);
+    g.globalAlpha = Math.max(0, Math.min(1, weight));
+    g.drawImage(to, 0, 0);
+    g.globalAlpha = 1;
+    return c;
+  }
+  return mixDither(from, to, weight);
 }
 
 function sky1(): PixelCanvas {
@@ -93,6 +120,7 @@ function sky1(): PixelCanvas {
       );
     }
   }
+  sealWrapEdges(c);
   return c;
 }
 
@@ -127,6 +155,7 @@ function clouds1(scroll: number): PixelCanvas {
     dither(g, x0 + 200, 30, 100, 4, null, S1.fog, 0, 0.6, "x");
     dither(g, x0 + 240, 52, 70, 3, null, S1.fog, 0.1, 0.7, "x");
   }
+  sealWrapEdges(c);
   return c;
 }
 
@@ -153,14 +182,16 @@ function fog1(scroll: number): { back: PixelCanvas; front: PixelCanvas } {
       }
     }
   }
+  sealWrapEdges(back);
+  sealWrapEdges(front);
   return { back, front };
 }
 
 function mid1(scroll: number): PixelCanvas {
   const [c, g] = mk();
   const off = wrap(Math.round((scroll * PARALLAX.mid) / 2), ART_W);
-  const top = (x: number, base: number, amp: number) => {
-    const u = ((x + off) / ART_W) * Math.PI * 2;
+  const top = (px: number, base: number, amp: number) => {
+    const u = (wrap(px + off, ART_W) / ART_W) * Math.PI * 2;
     return (
       base -
       amp *
@@ -173,14 +204,32 @@ function mid1(scroll: number): PixelCanvas {
   for (let x = 0; x < ART_W; x += 1) {
     const t1 = Math.round(top(x, 120, 8));
     for (let y = t1; y < 132; y += 1) pxl(g, x, y, S1.haze);
-    const t2 = Math.round(top(x * 1.0 + 97, 128, 8));
+    const t2 = Math.round(top(wrap(x + 97, ART_W), 128, 8));
     for (let y = t2; y < 132; y += 1) pxl(g, x, y, S1.hills);
-    if (hash(x * 1.3 + 4) > 0.82) pxl(g, x, t2 + 1, S1.haze);
+    if (hash(wrap(x, ART_W) * 1.3 + 4) > 0.82) {
+      pxl(g, x, t2 + 1, S1.haze);
+    }
   }
+  sealWrapEdges(c);
   return c;
 }
 
-function props1(slots: readonly PropSlot[]): PixelCanvas {
+function clearBox(
+  canvas: PixelCanvas,
+  box: { x0: number; y0: number; x1: number; y1: number },
+): void {
+  const g = canvas.getContext("2d");
+  if (!g) return;
+  const w = Math.max(0, box.x1 - box.x0);
+  const h = Math.max(0, box.y1 - box.y0);
+  if (w < 1 || h < 1) return;
+  g.clearRect(box.x0, box.y0, w, h);
+}
+
+function props1(
+  slots: readonly PropSlot[],
+  exclude?: { x0: number; y0: number; x1: number; y1: number },
+): PixelCanvas {
   const [c, g] = mk();
   const base = HORIZON;
   for (const slot of slots) {
@@ -196,6 +245,8 @@ function props1(slots: readonly PropSlot[]): PixelCanvas {
     const bottom = kind === "vic" ? 10 : 1;
     blit(g, img, x, base - img.height + bottom);
   }
+  if (exclude) clearBox(c, exclude);
+  sealWrapEdges(c);
   return c;
 }
 
@@ -210,6 +261,7 @@ function fg1(): PixelCanvas {
     rect(g, x, 256, 6, 12, INK);
     rect(g, x + 1, 257, 4, 2, S1.gg);
   }
+  sealWrapEdges(c);
   return c;
 }
 
@@ -221,10 +273,12 @@ function fg2(scroll: number): PixelCanvas {
     const h = 3 + Math.round(2 * Math.sin(x / 9) + 1.5 * Math.sin(x / 4.1));
     rect(g, x, 251, 1, h, S2.snow);
   }
-  const off = wrap(Math.round((scroll * PARALLAX.fg) / 2), 140);
-  for (let x = 24 - off; x < ART_W; x += 140) {
-    blit(g, milePost(203 + Math.floor((x + off) / 140)), x, 255);
+  const loop = 160;
+  const off = wrap(Math.round((scroll * PARALLAX.fg) / 2), loop);
+  for (let x = 24 - off; x < ART_W; x += loop) {
+    blit(g, milePost(203 + Math.floor((x + off) / loop)), x, 255);
   }
+  sealWrapEdges(c);
   return c;
 }
 
@@ -240,6 +294,7 @@ function sky2(p: number): PixelCanvas {
   rect(g, 0, 28, ART_W, 22, mid);
   dither(g, 0, 50, ART_W, 8, mid, low, 0, 1);
   rect(g, 0, 58, ART_W, 74, low);
+  sealWrapEdges(c);
   return c;
 }
 
@@ -279,6 +334,7 @@ function clouds2(scroll: number, p: number): PixelCanvas {
     cloud(x0 + 40, 14, 44);
     cloud(x0 + 190, 30, 36);
   }
+  sealWrapEdges(c);
   return c;
 }
 
@@ -310,16 +366,17 @@ function ridge(
     depth = 132,
   } = opts;
   for (let x = 0; x < ART_W; x += 1) {
-    const u = ((x + off) / ART_W) * Math.PI * 2;
+    const u = (wrap(x + off, ART_W) / ART_W) * Math.PI * 2;
     let h = 0.5;
     for (let k = 0; k < harm.length; k += 1) {
       h += harm[k]! * Math.sin(u * (k * 2 + 1) + seed + k);
     }
     let top = base - amp * h;
     if (teeth) {
-      const d = Math.abs(((x + off + seed * 3) % teeth) - teeth / 2);
+      const d = Math.abs((wrap(x + off + seed * 3, teeth)) - teeth / 2);
       top -=
-        (teeth / 2 - d) * 1.6 + (hash((x + off) * 1.9 + seed) > 0.86 ? 4 : 0);
+        (teeth / 2 - d) * 1.6 +
+        (hash(wrap(x + off, ART_W) * 1.9 + seed) > 0.86 ? 4 : 0);
     }
     top = Math.round(top);
     for (let y = top; y < depth; y += 1) {
@@ -357,11 +414,12 @@ function foothills(off: number): PixelCanvas {
     const top = Math.round(
       116 - 20 * (0.5 + 0.28 * Math.sin(u + 3) + 0.14 * Math.sin(u * 3 + 4)),
     );
-    if (hash(x) > 0.35) {
+    if (hash(hx) > 0.35) {
       rect(g, hx, top + 4, 3, 3, S2.pineDark);
       pxl(g, hx + 1, top + 4, S2.pineFar);
     }
   }
+  sealWrapEdges(c);
   return c;
 }
 
@@ -397,6 +455,7 @@ function pineRidges(off: number): PixelCanvas {
     colBody: S2.pineDark,
     seed: 7,
   });
+  sealWrapEdges(c);
   return c;
 }
 
@@ -411,14 +470,16 @@ function snowRidges(off: number): PixelCanvas {
   ) => {
     const tops: number[] = [];
     for (let x = 0; x < ART_W; x += 1) {
-      const u = ((x + o) / ART_W) * Math.PI * 2;
+      const u = (wrap(x + o, ART_W) / ART_W) * Math.PI * 2;
       const h =
         0.5 +
         0.3 * Math.sin(u + seed) +
         0.16 * Math.sin(u * 3 + seed) +
         0.1 * Math.sin(u * 7 + seed);
       tops.push(
-        Math.round(base - amp * h + (hash((x + o) * 0.9) - 0.5) * 2),
+        Math.round(
+          base - amp * h + (hash(wrap(x + o, ART_W) * 0.9) - 0.5) * 2,
+        ),
       );
     }
     for (let x = 0; x < ART_W; x += 1) {
@@ -458,6 +519,7 @@ function snowRidges(off: number): PixelCanvas {
     seed: 4,
   });
   g2.drawImage(pinesBase[0], 0, 0);
+  sealWrapEdges(c);
   return c;
 }
 
@@ -483,6 +545,7 @@ function duskRidges(off: number): PixelCanvas {
     colBody: INK,
     seed: 8,
   });
+  sealWrapEdges(c);
   return c;
 }
 
@@ -502,6 +565,7 @@ function mid2(scroll: number, p: number): PixelCanvas {
     blit(g, sky, 236, 132 - 60);
     out = mixDither(out, dd, t3);
   }
+  sealWrapEdges(out);
   return out;
 }
 
@@ -519,6 +583,37 @@ function lake2(): PixelCanvas {
 
 function archCx(p: number): number {
   return 960 + 100 - ((p - 0.8) / 0.18) * 1160;
+}
+
+export function goldenGateIdentifyingBox(progress: number): {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+} {
+  const cx = Math.round(heroCenterX(360, progress) / 2);
+  const x = Math.round(cx - GG_W / 2 - 1);
+  const y = HORIZON - GG_H - 1;
+  return { x0: x, y0: y, x1: x + GG_W + 2, y1: y + GG_H + 2 };
+}
+
+export function renoArchLetterBounds(progress: number): {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+} {
+  const cx = Math.round(archCx(progress) / 2);
+  const archX = Math.round(cx - RN_W / 2);
+  const archY = HORIZON - RN_H;
+  const tw = textWidth("RENO");
+  const letterX0 = archX + Math.round((RN_W - tw) / 2) - 1;
+  return {
+    x0: letterX0,
+    y0: archY + 15,
+    x1: letterX0 + tw + 2,
+    y1: archY + 25,
+  };
 }
 
 function bayBridgeCx(p: number): number {
@@ -559,7 +654,11 @@ function hero2(p: number): PixelCanvas {
   return c;
 }
 
-function props2(slots: readonly PropSlot[], snowy: boolean): PixelCanvas {
+function props2(
+  slots: readonly PropSlot[],
+  snowy: boolean,
+  exclude?: { x0: number; y0: number; x1: number; y1: number },
+): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const kind = slot[0];
@@ -581,6 +680,8 @@ function props2(slots: readonly PropSlot[], snowy: boolean): PixelCanvas {
       HORIZON - img.height + (kind === "pine" || kind === "oak" ? 1 : 0),
     );
   }
+  if (exclude) clearBox(c, exclude);
+  sealWrapEdges(c);
   return c;
 }
 
@@ -602,13 +703,13 @@ function renoCached(): PixelCanvas {
 }
 
 export const FRAME_PROPS = {
-  s1: [["bb", 8], ["lamp", 104], ["vic", 336], ["pole", 448]] as const,
+  s1: [["bb", 8], ["lamp", 300], ["vic", 392], ["pole", 448]] as const,
   s2: {
     p10: [["oak", 20], ["bb", 120], ["oak", 232], ["pine", 330], ["oak", 400]] as const,
     p40: [["pine", 12], ["bb", 90], ["pine", 190], ["pine", 330], ["pine", 440]] as const,
     p50: [["pine", 8], ["bb", 22], ["gas", 380], ["pine", 440]] as const,
     p70: [["pine", 2], ["pine", 168], ["chain", 200], ["bb", 276], ["donner", 366]] as const,
-    p85: [["pine", 8], ["chain", 92], ["bb", 312], ["pine", 450], ["donner", 366]] as const,
+    p85: [["pine", 8], ["chain", 420], ["bb", 400], ["pine", 450], ["donner", 458]] as const,
     p94: [["pine", 150], ["bb", 174], ["nv", 262], ["pine", 452]] as const,
   },
 };
@@ -622,13 +723,17 @@ function propsForStage2(p: number): readonly PropSlot[] {
   return FRAME_PROPS.s2.p94;
 }
 
-function propsForStage(stageId: number, p: number, scroll: number): readonly PropSlot[] {
+export function propsForStage(
+  stageId: number,
+  p: number,
+  scroll: number,
+): readonly PropSlot[] {
   if (stageId === 1) {
-    const off = wrap(Math.round((scroll * PARALLAX.props) / 2), 480);
+    const off = wrap(Math.round((scroll * PARALLAX.props) / 2), ART_W);
     return FRAME_PROPS.s1.map(([kind, x]) => [kind, wrap(x - off, ART_W)] as const);
   }
   const base = propsForStage2(p);
-  const off = wrap(Math.round((scroll * PARALLAX.props) / 2), 480);
+  const off = wrap(Math.round((scroll * PARALLAX.props) / 2), ART_W);
   return base.map((slot) => [slot[0], wrap(slot[1] - off, ART_W)] as const);
 }
 
@@ -681,14 +786,14 @@ function midLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   return mk()[0];
 }
 
-export function measureWrapSeamMismatch(
-  stageId: number,
-  progress = 0.4,
-): number {
-  const tile = midLayer(stageId, progress, 0);
-  const g = tile.getContext("2d", { willReadFrequently: true });
+const WRAP_LAYER_PROGRESS = [0.25, 0.4, 0.6, 0.9] as const;
+
+type WrapLayerName = "sky" | "clouds" | "fog" | "mid" | "fg" | "props";
+
+function edgeColumnMismatchFrac(canvas: PixelCanvas): number {
+  const g = canvas.getContext("2d", { willReadFrequently: true });
   if (!g) throw new Error("2d context unavailable");
-  const { width: w, height: h } = tile;
+  const { width: w, height: h } = canvas;
   if (w < 2 || h < 1) return 1;
   const left = g.getImageData(0, 0, 1, h).data;
   const right = g.getImageData(w - 1, 0, 1, h).data;
@@ -701,12 +806,13 @@ export function measureWrapSeamMismatch(
     const da = Math.abs(left[i + 3]! - right[i + 3]!);
     if (dr > 8 || dg > 8 || db > 8 || da > 8) edgeBad += 1;
   }
-  const edgeFrac = edgeBad / h;
-  const period = (ART_W * 2) / PARALLAX.mid;
-  const targetOff = Math.floor(ART_W * 0.25);
-  const scrollForOff = (2 * targetOff) / PARALLAX.mid;
-  const a = midLayer(stageId, progress, scrollForOff);
-  const b = midLayer(stageId, progress, scrollForOff + period);
+  return edgeBad / h;
+}
+
+function scrollCycleMismatchFrac(
+  a: PixelCanvas,
+  b: PixelCanvas,
+): number {
   const ga = a.getContext("2d", { willReadFrequently: true });
   const gb = b.getContext("2d", { willReadFrequently: true });
   if (!ga || !gb) throw new Error("2d context unavailable");
@@ -725,8 +831,126 @@ export function measureWrapSeamMismatch(
       cycleBad += 1;
     }
   }
-  const cycleFrac = cycleBad / n;
-  return Math.max(edgeFrac, cycleFrac);
+  return cycleBad / n;
+}
+
+function wrappingLayersForStage(stageId: number): readonly WrapLayerName[] {
+  if (stageId === 1) return ["sky", "clouds", "fog", "mid", "fg", "props"];
+  if (stageId === 2) return ["sky", "clouds", "mid", "fg", "props"];
+  return [];
+}
+
+function wrappingLayerCanvas(
+  stageId: number,
+  layer: WrapLayerName,
+  progress: number,
+  scroll: number,
+): PixelCanvas {
+  if (stageId === 1) {
+    if (layer === "sky") return sky1();
+    if (layer === "clouds") return clouds1(scroll);
+    if (layer === "fog") return fog1(scroll).back;
+    if (layer === "mid") return mid1(scroll);
+    if (layer === "fg") return fg1();
+    if (layer === "props") {
+      return props1(
+        propsForStage(1, progress, scroll),
+        goldenGateIdentifyingBox(progress),
+      );
+    }
+  }
+  if (stageId === 2) {
+    if (layer === "sky") return sky2(progress);
+    if (layer === "clouds") return clouds2(scroll, progress);
+    if (layer === "mid") return mid2(scroll, progress);
+    if (layer === "fg") return fg2(scroll);
+    if (layer === "props") {
+      const exclude =
+        progress >= 0.85 && progress <= 0.93
+          ? renoArchLetterBounds(progress)
+          : undefined;
+      return props2(
+        propsForStage(2, progress, scroll),
+        progress >= 0.6,
+        exclude,
+      );
+    }
+  }
+  return mk()[0];
+}
+
+function wrapLayerScrollPeriod(layer: WrapLayerName): number {
+  const parallax =
+    layer === "fg"
+      ? PARALLAX.fg
+      : layer === "props"
+        ? PARALLAX.props
+        : layer === "mid"
+          ? PARALLAX.mid
+          : layer === "clouds"
+            ? PARALLAX.clouds
+            : layer === "fog"
+              ? PARALLAX.fog
+              : 0;
+  if (parallax === 0) return 0;
+  return (ART_W * 2) / parallax;
+}
+
+export function measureLayerWrapSeam(
+  stageId: number,
+  layer: WrapLayerName,
+  progress: number,
+  scroll = 0,
+): number {
+  let worst = 0;
+  const period = wrapLayerScrollPeriod(layer);
+  const scrollBases =
+    period > 0 ? [scroll, scroll + 17, scroll + 97, scroll + period * 0.35] : [scroll];
+  for (const base of scrollBases) {
+    const canvas = wrappingLayerCanvas(stageId, layer, progress, base);
+    worst = Math.max(worst, edgeColumnMismatchFrac(canvas));
+    if (period > 0) {
+      const a = wrappingLayerCanvas(stageId, layer, progress, base);
+      const b = wrappingLayerCanvas(stageId, layer, progress, base + period);
+      worst = Math.max(worst, scrollCycleMismatchFrac(a, b));
+    }
+  }
+  return worst;
+}
+
+export function measurePropsWrapOutOfRange(
+  stageId: number,
+  progress: number,
+): number {
+  const period = wrapLayerScrollPeriod("props");
+  const scrolls = [0, 40, 120, 200, period * 0.25, period * 0.5, period * 0.75, period];
+  let worst = 0;
+  for (const scroll of scrolls) {
+    const slots = propsForStage(stageId, progress, scroll);
+    if (slots.length === 0) continue;
+    let bad = 0;
+    for (const slot of slots) {
+      const x = slot[1];
+      if (!(x >= 0 && x < ART_W)) bad += 1;
+    }
+    worst = Math.max(worst, bad / slots.length);
+  }
+  return worst;
+}
+
+export function measureWrapSeamMismatch(
+  stageId: number,
+  progress?: number,
+): number {
+  const progressSamples =
+    progress === undefined ? WRAP_LAYER_PROGRESS : [progress];
+  let worst = 0;
+  for (const p of progressSamples) {
+    for (const layer of wrappingLayersForStage(stageId)) {
+      worst = Math.max(worst, measureLayerWrapSeam(stageId, layer, p, 0));
+    }
+  }
+  return worst;
 }
 
 function heroLayer(stageId: number, p: number): PixelCanvas {
@@ -738,10 +962,15 @@ function heroLayer(stageId: number, p: number): PixelCanvas {
 function propsLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   if (stageId === 1) {
     const fog = fog1(scroll);
-    return stackArt([fog.front, props1(propsForStage(1, p, scroll))]);
+    return stackArt([
+      fog.front,
+      props1(propsForStage(1, p, scroll), goldenGateIdentifyingBox(p)),
+    ]);
   }
   if (stageId === 2) {
-    return props2(propsForStage(2, p, scroll), p >= 0.6);
+    const exclude =
+      p >= 0.85 && p <= 0.93 ? renoArchLetterBounds(p) : undefined;
+    return props2(propsForStage(2, p, scroll), p >= 0.6, exclude);
   }
   return mk()[0];
 }
@@ -761,6 +990,10 @@ export const DISSOLVE_LAYER_START_S = {
 } as const;
 
 export function dissolveLayerWeight(dissolveTime: number, layerStartS: number): number {
+  if (reducedMotion()) {
+    const d = dissolveDurationS();
+    return Math.min(1, Math.max(0, dissolveTime / d));
+  }
   if (dissolveTime <= layerStartS) return 0;
   if (dissolveTime >= layerStartS + 4) return 1;
   return (dissolveTime - layerStartS) / 4;
@@ -791,10 +1024,10 @@ function mixDissolveLayer(
         : layer === "hero"
           ? heroLayer(toStageId, toProgress)
           : propsLayer(toStageId, toProgress, scroll);
-  return mixDither(fromL, toL, w);
+  return mixDissolveFrames(fromL, toL, w);
 }
 
-export function rasterStageBackground(
+function rasterStageBackground(
   stageId: number,
   progress: number,
   scrollX: number,
@@ -803,8 +1036,6 @@ export function rasterStageBackground(
   composeStageBackground(g, stageId, progress, quantize(scrollX));
   return canvas;
 }
-
-export { DISSOLVE_DURATION_S };
 
 export function drawStageDissolve(
   ctx: CanvasRenderingContext2D,
@@ -825,7 +1056,7 @@ export function drawStageDissolve(
     const toCanvas = pixelStage(toStageId)
       ? rasterStageBackground(toStageId, toProgress, scrollX)
       : mk(VW, VH)[0];
-    const mixed = mixDither(fromCanvas, toCanvas, w);
+    const mixed = mixDissolveFrames(fromCanvas, toCanvas, w);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(mixed, 0, 0);
     return;
@@ -913,12 +1144,12 @@ export function drawDissolveForegroundStrip(
   if (!pixelStage(fromStageId) || !pixelStage(toStageId)) {
     const fromFg = pixelStage(fromStageId) ? fgLayer(fromStageId, scroll) : mk()[0];
     const toFg = pixelStage(toStageId) ? fgLayer(toStageId, scroll) : mk()[0];
-    const mixed = mixDither(fromFg, toFg, w);
+    const mixed = mixDissolveFrames(fromFg, toFg, w);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(mixed, 0, 0, VW, VH);
     return;
   }
-  const mixed = mixDither(
+  const mixed = mixDissolveFrames(
     fgLayer(fromStageId, scroll),
     fgLayer(toStageId, scroll),
     w,
@@ -943,19 +1174,30 @@ function composeStageBackground(
       fog.back,
       hero1(progress),
       fog.front,
-      props1(propsForStage(1, progress, scroll)),
+      props1(
+        propsForStage(1, progress, scroll),
+        goldenGateIdentifyingBox(progress),
+      ),
     ];
     for (const layer of layers) g.drawImage(layer, 0, 0, VW, VH);
     return;
   }
   if (stageId === 2) {
+    const renoExclude =
+      progress >= 0.85 && progress <= 0.93
+        ? renoArchLetterBounds(progress)
+        : undefined;
     const layers = [
       sky2(progress),
       sun2(progress),
       clouds2(scroll, progress),
       mid2(scroll, progress),
       hero2(progress),
-      props2(propsForStage(2, progress, scroll), progress >= 0.6),
+      props2(
+        propsForStage(2, progress, scroll),
+        progress >= 0.6,
+        renoExclude,
+      ),
     ];
     for (const layer of layers) g.drawImage(layer, 0, 0, VW, VH);
   }

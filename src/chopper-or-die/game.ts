@@ -45,7 +45,7 @@ import {
   fillTank,
   fuelDrainGallons,
 } from "./fuel";
-import { DISSOLVE_DURATION_S } from "./palette";
+import { dissolveDurationS } from "./palette";
 import {
   bonusGoalDone,
   createGoalProgress,
@@ -966,7 +966,7 @@ export function update(session: Session, dt: number): void {
     player.wheelSpin += 0.22 * f;
     updateParticles(session, dt);
     updatePopups(session, dt);
-    if (game.dissolveTime >= DISSOLVE_DURATION_S) {
+    if (game.dissolveTime >= dissolveDurationS()) {
       const nextIndex = game.dissolveFromIndex + 1;
       beginStage(session, nextIndex, null, true);
       session.game.ridesTaken = 1;
