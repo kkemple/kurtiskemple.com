@@ -1228,9 +1228,6 @@ function spawnPassingVehicle(session: Session, warning: Warning): void {
 }
 
 function spawnTrafficWarning(session: Session): void {
-  const stage = currentStage(session);
-  const p = stageProgress(session.game.stageDistance, stage);
-  if (session.game.stageIndex === 0 && p < 0.4) return;
   if (nearStation(session)) return;
   const lane = randomLane();
   if (session.warnings.some((warning) => warning.lane === lane)) return;
