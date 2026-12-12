@@ -76,6 +76,19 @@ import {
   type PixelCanvas,
   bayer,
 } from "./pixel";
+import {
+  composeStage05,
+  composeStage05Foreground,
+  fg5,
+  hero5,
+  mid5,
+  props5,
+  propsSlots,
+  skyStack5,
+  STAGE05_WRAP_LAYERS,
+  wrappingLayer5,
+  type Stage05WrapLayer,
+} from "./stage05";
 import { VIEW_H as VH, VIEW_W as VW } from "./constants";
 import {
   composeFg4,
@@ -902,6 +915,7 @@ function propsForStage(
   }
   if (stageId === 4) return propsSlots4(p, scroll);
   if (stageId === 8) return propsSlots8(p, scroll);
+  if (stageId === 5) return propsSlots(p, scroll);
   const base = propsForStage2(p);
   return base.map((slot) => [slot[0], wrap(slot[1] - off, ART_W)] as const);
 }
@@ -1050,6 +1064,7 @@ function skyLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   }
   if (stageId === 4) return skyStack4(p, scroll);
   if (stageId === 8) return skyStack8(p, scroll);
+  if (stageId === 5) return skyStack5(p, scroll);
   return mk()[0];
 }
 
@@ -1059,6 +1074,7 @@ function midLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   if (stageId === 3) return mid3(scroll, p);
   if (stageId === 4) return mid4(scroll, p);
   if (stageId === 8) return mid8(scroll);
+  if (stageId === 5) return mid5(scroll, p);
   return mk()[0];
 }
 
@@ -1114,6 +1130,7 @@ function wrappingLayersForStage(stageId: number): readonly WrapLayerName[] {
   if (stageId === 3) return wrappingLayers3();
   if (stageId === 4) return [...wrappingLayers4()];
   if (stageId === 8) return [...WRAP_LAYERS_S8];
+  if (stageId === 5) return STAGE05_WRAP_LAYERS as readonly WrapLayerName[];
   return [];
 }
 
@@ -1181,6 +1198,15 @@ function wrappingLayerCanvas(
     ) {
       return wrappingLayer8(layer, progress, scroll, seal, offOverride);
     }
+  }
+  if (stageId === 5) {
+    return wrappingLayer5(
+      layer as Stage05WrapLayer,
+      progress,
+      scroll,
+      seal,
+      offOverride,
+    );
   }
   return mk()[0];
 }
@@ -1463,6 +1489,7 @@ function heroLayer(stageId: number, p: number): PixelCanvas {
   if (stageId === 3) return hero3(p);
   if (stageId === 4) return hero4(p);
   if (stageId === 8) return hero8(p);
+  if (stageId === 5) return hero5(p);
   return mk()[0];
 }
 
@@ -1482,6 +1509,7 @@ function propsLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   }
   if (stageId === 4) return props4(propsSlots4(p, scroll));
   if (stageId === 8) return props8(placedPropSlots8(p, scroll));
+  if (stageId === 5) return props5(propsSlots(p, scroll));
   return mk()[0];
 }
 
@@ -1491,6 +1519,7 @@ function fgLayer(stageId: number, scroll: number): PixelCanvas {
   if (stageId === 3) return fg3(scroll);
   if (stageId === 4) return wrappingLayer4("fg", 0, scroll);
   if (stageId === 8) return wrappingLayer8("fg", 0, scroll);
+  if (stageId === 5) return fg5(scroll);
   return mk()[0];
 }
 
@@ -1725,6 +1754,10 @@ function composeStageBackground(
   }
   if (stageId === 8) {
     composeStage8(g, progress, scroll);
+    return;
+  }
+  if (stageId === 5) {
+    composeStage05(g, progress, scroll, VW, VH);
   }
 }
 
@@ -1751,6 +1784,10 @@ function composeForegroundStrip(
   }
   if (stageId === 8) {
     composeFg8(g, scroll);
+    return;
+  }
+  if (stageId === 5) {
+    composeStage05Foreground(g, scroll, VW, VH);
   }
 }
 
