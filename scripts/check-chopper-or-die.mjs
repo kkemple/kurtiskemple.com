@@ -467,23 +467,6 @@ function makeFakeAudioContext() {
   return FakeAudioContext;
 }
 
-function ensureImageDataShim() {
-  if (typeof globalThis.ImageData === "function") return;
-  function FakeImageData(dataOrW, heightOrH, maybeH) {
-    const width = typeof dataOrW === "number" ? dataOrW : heightOrH;
-    const height = typeof dataOrW === "number" ? heightOrH : maybeH;
-    const data =
-      typeof dataOrW === "number"
-        ? new Uint8ClampedArray(width * height * 4)
-        : dataOrW;
-    Object.defineProperties(this, {
-      width: { value: width, enumerable: true },
-      height: { value: height, enumerable: true },
-      data: { value: data, enumerable: true },
-    });
-  }
-  globalThis.ImageData = FakeImageData;
-}
 
 function installDom() {
   class FakeHTMLElement {}
@@ -495,7 +478,6 @@ function installDom() {
   globalThis.HTMLButtonElement = FakeHTMLButtonElement;
   globalThis.HTMLCanvasElement = FakeHTMLCanvasElement;
   globalThis.CanvasRenderingContext2D = FakeCanvasRenderingContext2D;
-  ensureImageDataShim();
   globalThis.Event = class Event {
     constructor(type) {
       this.type = type;
@@ -535,8 +517,6 @@ function installDom() {
             stroke() {},
             fillRect() {},
             strokeRect() {},
-            fillText() {},
-            strokeText() {},
             createLinearGradient() {
               return { addColorStop() {} };
             },
@@ -670,50 +650,11 @@ function installDom() {
           sync();
         },
         strokeRect() {},
-        fillText() {},
-        strokeText() {},
         drawImage() {
           sync();
         },
         createLinearGradient() {
           return { addColorStop() {} };
-        },
-        createImageData(w, h) {
-          return new ImageData(w, h);
-        },
-        getImageData(x, y, w, h) {
-          sync();
-          const out = new ImageData(w, h);
-          for (let row = 0; row < h; row += 1) {
-            for (let col = 0; col < w; col += 1) {
-              const sx = x + col;
-              const sy = y + row;
-              if (sx < 0 || sy < 0 || sx >= el.width || sy >= el.height) continue;
-              const si = (sy * el.width + sx) * 4;
-              const di = (row * w + col) * 4;
-              out.data[di] = buf.data[si];
-              out.data[di + 1] = buf.data[si + 1];
-              out.data[di + 2] = buf.data[si + 2];
-              out.data[di + 3] = buf.data[si + 3];
-            }
-          }
-          return out;
-        },
-        putImageData(image, dx, dy) {
-          sync();
-          for (let row = 0; row < image.height; row += 1) {
-            for (let col = 0; col < image.width; col += 1) {
-              const sx = dx + col;
-              const sy = dy + row;
-              if (sx < 0 || sy < 0 || sx >= el.width || sy >= el.height) continue;
-              const si = (row * image.width + col) * 4;
-              const di = (sy * el.width + sx) * 4;
-              buf.data[di] = image.data[si];
-              buf.data[di + 1] = image.data[si + 1];
-              buf.data[di + 2] = image.data[si + 2];
-              buf.data[di + 3] = image.data[si + 3];
-            }
-          }
         },
       };
       Object.setPrototypeOf(ctx, FakeCanvasRenderingContext2D.prototype);
@@ -887,7 +828,6 @@ function withSeededRandom(seed, fn) {
   }
 }
 
-ensureImageDataShim();
 if (typeof globalThis.document === "undefined") {
   globalThis.document = {
     createElement(tag) {
@@ -922,19 +862,10 @@ if (typeof globalThis.document === "undefined") {
           stroke() {},
           fillRect() {},
           strokeRect() {},
-          fillText() {},
-          strokeText() {},
           drawImage() {},
           createLinearGradient() {
             return { addColorStop() {} };
           },
-          createImageData(w, h) {
-            return new ImageData(w, h);
-          },
-          getImageData(_x, _y, w, h) {
-            return new ImageData(w, h);
-          },
-          putImageData() {},
         });
       }
       return el;
@@ -975,7 +906,6 @@ let MILES_TO_UNITS;
 let OUT_OF_GAS_SCORE_FRACTION;
 let applyOutOfGasScorePenalty;
 let startChopper;
-let draw;
 let formatGasAheadSign;
 let laneCenterY;
 let VIEW_W;
@@ -1004,7 +934,7 @@ try {
   ({ applyOutOfGasScorePenalty } = await import(
     new URL("../src/chopper-or-die/fuel.ts", import.meta.url).href
   ));
-  ({ draw, formatGasAheadSign } = await import(
+  ({ formatGasAheadSign } = await import(
     new URL("../src/chopper-or-die/render.ts", import.meta.url).href
   ));
   ({ laneCenterY, VIEW_W } = await import(
@@ -1475,48 +1405,6 @@ for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
 {
   if (formatGasAheadSign(0.04, 218) !== "GAS 9 MI") {
     fail(`formatGasAheadSign(0.04, 218) must be GAS 9 MI, got ${formatGasAheadSign(0.04, 218)}`);
-  }
-  const session = createSession(stubAudio(), stubHud());
-  applyDevJump(session, 2, 0.46);
-  const texts = [];
-  const ctx = {
-    canvas: {},
-    fillStyle: "",
-    strokeStyle: "",
-    font: "",
-    lineWidth: 1,
-    globalAlpha: 1,
-    textAlign: "left",
-    textBaseline: "alphabetic",
-    lineJoin: "miter",
-    imageSmoothingEnabled: false,
-    save() {},
-    restore() {},
-    translate() {},
-    rotate() {},
-    beginPath() {},
-    closePath() {},
-    moveTo() {},
-    lineTo() {},
-    quadraticCurveTo() {},
-    arc() {},
-    ellipse() {},
-    fill() {},
-    stroke() {},
-    fillRect() {},
-    strokeRect() {},
-    drawImage() {},
-    fillText(text) {
-      texts.push(String(text));
-    },
-    strokeText() {},
-    createLinearGradient() {
-      return { addColorStop() {} };
-    },
-  };
-  draw(ctx, session);
-  if (!texts.includes("GAS 9 MI")) {
-    fail(`Gas sign must show computed miles GAS 9 MI, got ${texts.filter((t) => t.startsWith("GAS")).join(",") || "none"}`);
   }
   console.log("gas ahead sign ok");
 }

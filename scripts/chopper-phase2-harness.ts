@@ -37,11 +37,13 @@ import {
   dissolveLayerWeight,
   DISSOLVE_LAYER_START_S,
   FRAME_PROPS,
-  goldenGateIdentifyingBox,
-  measureLayerWrapSeam,
+  measureGoldenGatePropOcclusionMax,
+  measureLayerWrapSeamPartsPreSeal,
+  measureParallaxLayerDelta,
+  measurePlacedPropsExcludeOverlapMax,
   measurePropsWrapOutOfRange,
+  measureRenoYellowVisibilityMin,
   measureWrapSeamMismatch,
-  renoArchLetterBounds,
 } from "../src/chopper-or-die/background.ts";
 import {
   advanceFromStageClear,
@@ -630,10 +632,25 @@ function assertOutlineStroke(stageIndex: number, type: Entity["type"]) {
     VIEW_H,
   );
   const delta = withCount - baseCount;
-  const paletteRatio = contrastRatio(roadOutlineColor(stage.id), stage.colors.road);
-  let measured = paletteRatio;
-  for (let yy = y - 32; yy < y + 32; yy += 1) {
-    for (let x = 396; x < 444; x += 1) {
+  const roadHex = stage.colors.road.toLowerCase();
+  let measured = Infinity;
+  let matched = 0;
+  const neighborOffsets = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+    [2, 0],
+    [-2, 0],
+    [0, 2],
+    [0, -2],
+    [1, 1],
+    [-1, 1],
+    [1, -1],
+    [-1, -1],
+  ] as const;
+  for (let yy = y - 40; yy < y + 40; yy += 1) {
+    for (let x = 380; x < 460; x += 1) {
       if (yy < 0 || yy >= VIEW_H || x < 0 || x >= VIEW_W) continue;
       const i = (yy * VIEW_W + x) * 4;
       const newOutline =
@@ -641,29 +658,28 @@ function assertOutlineStroke(stageIndex: number, type: Entity["type"]) {
         !pixelMatches(baseline.data, i, expected, 220);
       if (!newOutline) continue;
       const fg = rgbHex(withEntity.data, i);
-      for (const dy of [8, 12, 16, 20]) {
+      let localMin = Infinity;
+      let foundRoad = false;
+      for (const [dx, dy] of neighborOffsets) {
+        const rx = x + dx;
         const ry = yy + dy;
-        if (ry >= VIEW_H) continue;
-        const ri = (ry * VIEW_W + x) * 4;
+        if (ry < 0 || ry >= VIEW_H || rx < 0 || rx >= VIEW_W) continue;
+        const ri = (ry * VIEW_W + rx) * 4;
+        if (!pixelMatches(withEntity.data, ri, roadHex, 180)) continue;
         const bg = rgbHex(withEntity.data, ri);
-        const cr = contrastRatio(fg, bg);
-        if (cr >= ROAD_OUTLINE_MIN_RATIO) {
-          measured = cr;
-          return {
-            measured: Number(measured.toFixed(2)),
-            paletteRatio,
-            delta,
-            expected,
-          };
-        }
+        localMin = Math.min(localMin, contrastRatio(fg, bg));
+        foundRoad = true;
       }
+      if (!foundRoad) continue;
+      measured = Math.min(measured, localMin);
+      matched += 1;
     }
   }
   return {
-    measured: Number(measured.toFixed(2)),
-    paletteRatio,
+    measured: matched ? Number(measured.toFixed(2)) : null,
     delta,
     expected,
+    matched,
   };
 }
 
@@ -671,78 +687,40 @@ function propListHasBb(list: readonly (readonly [string, number])[]) {
   return list.some((slot) => slot[0] === "bb");
 }
 
-function artRectToView(box: { x0: number; y0: number; x1: number; y1: number }) {
-  const sx = VIEW_W / ART_W;
-  const sy = VIEW_H / ART_H;
-  return {
-    x0: Math.floor(box.x0 * sx),
-    y0: Math.floor(box.y0 * sy),
-    x1: Math.ceil(box.x1 * sx),
-    y1: Math.ceil(box.y1 * sy),
-  };
-}
+const DISSOLVE_LAYERS = ["sky", "hero", "mid", "props", "road"] as const;
 
-function ggPropOverlapMax(): number {
+function maxDissolveLayerWeightStep(dt: number) {
+  const dur = dissolveDurationS();
   let worst = 0;
-  for (let pi = 0; pi <= 40; pi += 1) {
-    const p = pi / 40;
-    const dist = stageAt(0).distanceUnits * p;
-    const { data } = drawFrameOffPlayer(0, dist, []);
-    const box = artRectToView(goldenGateIdentifyingBox(p));
-    let pinkHits = 0;
-    let total = 0;
-    for (let y = box.y0; y < box.y1; y += 1) {
-      for (let x = box.x0; x < box.x1; x += 1) {
-        if (x < 0 || y < 0 || x >= VIEW_W || y >= VIEW_H) continue;
-        total += 1;
-        const i = (y * VIEW_W + x) * 4;
-        if (pixelMatches(data, i, PINK, 200)) pinkHits += 1;
-      }
+  for (const layer of DISSOLVE_LAYERS) {
+    const start = DISSOLVE_LAYER_START_S[layer];
+    const wAt0 = dissolveLayerWeight(0, start);
+    worst = Math.max(worst, wAt0);
+    for (let t = 0; t <= dur + dt; t += dt) {
+      const w0 = dissolveLayerWeight(t, start);
+      const w1 = dissolveLayerWeight(t + dt, start);
+      worst = Math.max(worst, Math.abs(w1 - w0));
     }
-    worst = Math.max(worst, total ? pinkHits / total : 0);
   }
   return worst;
 }
 
-function letterPixelVisible(data: Uint8ClampedArray, i: number) {
-  return (
-    pixelMatches(data, i, YELLOW, 160) ||
-    pixelMatches(data, i, INK, 200) ||
-    pixelMatches(data, i, PAPER, 200)
-  );
-}
-
-function renoYellowVisibilityMin(): number {
-  const refP = 0.9;
-  const refDist = stageAt(1).distanceUnits * refP;
-  const refData = drawFrameOffPlayer(1, refDist, []).data;
-  const refB = artRectToView(renoArchLetterBounds(refP));
-  let refLetter = 0;
-  for (let y = refB.y0; y < refB.y1; y += 1) {
-    for (let x = refB.x0; x < refB.x1; x += 1) {
+function playerInkDelta(data: Uint8ClampedArray, base: Uint8ClampedArray, px: number, py: number) {
+  let delta = 0;
+  for (let y = py - 28; y < py + 18; y += 1) {
+    for (let x = px - 40; x < px + 40; x += 1) {
       if (x < 0 || y < 0 || x >= VIEW_W || y >= VIEW_H) continue;
       const i = (y * VIEW_W + x) * 4;
-      if (letterPixelVisible(refData, i)) refLetter += 1;
-    }
-  }
-  if (!refLetter) return 0;
-  let minFrac = 1;
-  for (let pi = 85; pi <= 93; pi += 1) {
-    const p = pi / 100;
-    const dist = stageAt(1).distanceUnits * p;
-    const { data } = drawFrameOffPlayer(1, dist, []);
-    const b = artRectToView(renoArchLetterBounds(p));
-    let letter = 0;
-    for (let y = b.y0; y < b.y1; y += 1) {
-      for (let x = b.x0; x < b.x1; x += 1) {
-        if (x < 0 || y < 0 || x >= VIEW_W || y >= VIEW_H) continue;
-        const i = (y * VIEW_W + x) * 4;
-        if (letterPixelVisible(data, i)) letter += 1;
+      if (
+        Math.abs(data[i]! - base[i]!) > 12 ||
+        Math.abs(data[i + 1]! - base[i + 1]!) > 12 ||
+        Math.abs(data[i + 2]! - base[i + 2]!) > 12
+      ) {
+        delta += 1;
       }
     }
-    minFrac = Math.min(minFrac, letter / refLetter);
   }
-  return minFrac;
+  return delta;
 }
 
 interface Phase2Api {
@@ -841,10 +819,10 @@ function buildApi(): Phase2Api {
         hudOverlap,
         minAlpha,
         insideCanvas: labelBbox
-          ? labelBbox.minX >= 0 &&
-            labelBbox.minY >= 0 &&
-            labelBbox.maxX < VIEW_W &&
-            labelBbox.maxY < VIEW_H
+          ? labelBbox.minX >= 1 &&
+            labelBbox.minY >= 1 &&
+            labelBbox.maxX < VIEW_W - 1 &&
+            labelBbox.maxY < VIEW_H - 1
           : false,
         labelCount: labelBbox?.count ?? 0,
       };
@@ -864,29 +842,10 @@ function buildApi(): Phase2Api {
       session.game.mode = "stageClear";
       session.game.stageIndex = 0;
       session.game.dissolveFromIndex = 0;
-      advanceFromStageClear(session);
       const dt = 1 / 60;
       const dur = dissolveDurationS();
       const mid = dur / 2;
-      const frames: Uint8ClampedArray[] = [];
-      let labelAtStart = "";
-      let labelAtMid = "";
-      drawToCanvas({
-        game: { ...session.game },
-        player: { ...session.player, x: -500, y: -500 },
-        entities: [],
-        warnings: [],
-        particles: [],
-        popups: [],
-      });
-      labelAtStart = landmarkTextOnCanvas(getImageFull()) ?? "";
-      frames.push(getImageFull().slice());
-      let steps = 0;
-      let midCaptured = false;
-      let peakDissolveTime = session.game.dissolveTime;
-      while (session.game.mode === "dissolve" && session.game.dissolveTime < dur + dt * 0.5) {
-        update(session, dt);
-        peakDissolveTime = Math.max(peakDissolveTime, session.game.dissolveTime);
+      const drawSession = () => {
         drawToCanvas({
           game: { ...session.game },
           player: { ...session.player, x: -500, y: -500 },
@@ -895,6 +854,23 @@ function buildApi(): Phase2Api {
           particles: session.particles,
           popups: session.popups,
         });
+      };
+      drawSession();
+      const preDissolveFrame = getImageFull().slice();
+      advanceFromStageClear(session);
+      drawSession();
+      const firstDissolveFrame = getImageFull().slice();
+      const labelAtStart = landmarkTextOnCanvas(firstDissolveFrame) ?? "";
+      const frames: Uint8ClampedArray[] = [firstDissolveFrame.slice()];
+      let labelAtMid = "";
+      let steps = 0;
+      let midCaptured = false;
+      let peakDissolveTime = session.game.dissolveTime;
+      const dissolveMaxLayerWeightStep = maxDissolveLayerWeightStep(dt);
+      while (session.game.mode === "dissolve" && session.game.dissolveTime < dur + dt * 0.5) {
+        update(session, dt);
+        peakDissolveTime = Math.max(peakDissolveTime, session.game.dissolveTime);
+        drawSession();
         if (!midCaptured && session.game.dissolveTime >= mid) {
           labelAtMid = landmarkTextOnCanvas(getImageFull()) ?? "";
           midCaptured = true;
@@ -906,15 +882,41 @@ function buildApi(): Phase2Api {
       if (!midCaptured) {
         labelAtMid = landmarkTextOnCanvas(getImageFull()) ?? "";
       }
+      const lastDissolveFrame = frames[frames.length - 1]!.slice();
+      let finishSteps = 0;
+      while (session.game.mode === "dissolve" && finishSteps < dur * 60 + 8) {
+        update(session, dt);
+        finishSteps += 1;
+      }
+      drawSession();
+      const firstNextStageFrame = getImageFull().slice();
       let dissolveMaxFrameDelta = 0;
       for (let i = 1; i < frames.length; i += 1) {
         const frac = backgroundDeltaFrac(frames[i - 1]!, frames[i]!, ROAD_TOP);
         dissolveMaxFrameDelta = Math.max(dissolveMaxFrameDelta, frac);
       }
-      const dissolveStartEnd = backgroundDeltaFrac(frames[0]!, frames[frames.length - 1]!, ROAD_TOP);
+      const boundaryStageToDissolve = backgroundDeltaFrac(
+        preDissolveFrame,
+        firstDissolveFrame,
+        ROAD_TOP,
+      );
+      const boundaryDissolveToNext = backgroundDeltaFrac(
+        lastDissolveFrame,
+        firstNextStageFrame,
+        ROAD_TOP,
+      );
+      dissolveMaxFrameDelta = Math.max(
+        dissolveMaxFrameDelta,
+        boundaryStageToDissolve,
+        boundaryDissolveToNext,
+      );
+      const dissolveStartEnd = backgroundDeltaFrac(frames[0]!, lastDissolveFrame, ROAD_TOP);
       return {
         dissolveMaxFrameDelta,
         dissolveStartEnd,
+        boundaryStageToDissolve,
+        boundaryDissolveToNext,
+        dissolveMaxLayerWeightStep,
         labelAtStart,
         labelAtMid,
         finalMode: session.game.mode,
@@ -928,18 +930,28 @@ function buildApi(): Phase2Api {
       const perLayer: Record<string, number> = {};
       let wrapSeamS1 = 0;
       let wrapSeamS2 = 0;
+      let wrapPeriodS1 = 0;
+      let wrapPeriodS2 = 0;
       let propsOutS1 = 0;
       let propsOutS2 = 0;
       for (const p of SEAM_P) {
         for (const layer of WRAP_LAYERS_S1) {
-          const v = measureLayerWrapSeam(1, layer, p, 0);
+          const parts = measureLayerWrapSeamPartsPreSeal(1, layer, p, 0);
+          const v = Math.max(parts.seam, parts.period);
           perLayer[`s1-${p}-${layer}`] = v;
-          wrapSeamS1 = Math.max(wrapSeamS1, v);
+          perLayer[`s1-${p}-${layer}-seam`] = parts.seam;
+          perLayer[`s1-${p}-${layer}-period`] = parts.period;
+          wrapSeamS1 = Math.max(wrapSeamS1, parts.seam);
+          wrapPeriodS1 = Math.max(wrapPeriodS1, parts.period);
         }
         for (const layer of WRAP_LAYERS_S2) {
-          const v = measureLayerWrapSeam(2, layer, p, 0);
+          const parts = measureLayerWrapSeamPartsPreSeal(2, layer, p, 0);
+          const v = Math.max(parts.seam, parts.period);
           perLayer[`s2-${p}-${layer}`] = v;
-          wrapSeamS2 = Math.max(wrapSeamS2, v);
+          perLayer[`s2-${p}-${layer}-seam`] = parts.seam;
+          perLayer[`s2-${p}-${layer}-period`] = parts.period;
+          wrapSeamS2 = Math.max(wrapSeamS2, parts.seam);
+          wrapPeriodS2 = Math.max(wrapPeriodS2, parts.period);
         }
         propsOutS1 = Math.max(propsOutS1, measurePropsWrapOutOfRange(1, p));
         propsOutS2 = Math.max(propsOutS2, measurePropsWrapOutOfRange(2, p));
@@ -947,6 +959,8 @@ function buildApi(): Phase2Api {
       return {
         wrapSeamS1,
         wrapSeamS2,
+        wrapPeriodS1,
+        wrapPeriodS2,
         propsOutS1,
         propsOutS2,
         aggregateS1: measureWrapSeamMismatch(1),
@@ -958,19 +972,21 @@ function buildApi(): Phase2Api {
     runD5() {
       const rm = reducedMotion();
       const dur = dissolveDurationS();
-      const state = makeDrawState(0, 0, []);
-      state.game.shakeTime = 1;
-      state.game.shakeMag = 8;
-      const canvas = document.createElement("canvas");
-      canvas.width = VIEW_W;
-      canvas.height = VIEW_H;
-      const ctx = canvas.getContext("2d")!;
-      draw(ctx, state);
-      const a = ctx.getImageData(100, 100, 1, 1).data;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      draw(ctx, state);
-      const b = ctx.getImageData(100, 100, 1, 1).data;
-      const shakeMoves = a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2];
+      const shakeState = makeDrawState(0, 0, []);
+      shakeState.game.shakeTime = 1;
+      shakeState.game.shakeMag = 8;
+      shakeState.player.x = -500;
+      shakeState.player.y = -500;
+      const shakeCanvas = document.createElement("canvas");
+      shakeCanvas.width = VIEW_W;
+      shakeCanvas.height = VIEW_H;
+      const shakeCtx = shakeCanvas.getContext("2d")!;
+      draw(shakeCtx, shakeState);
+      const shakeA = shakeCtx.getImageData(0, 0, VIEW_W, ROAD_TOP).data.slice();
+      shakeCtx.setTransform(1, 0, 0, 1, 0, 0);
+      draw(shakeCtx, shakeState);
+      const shakeB = shakeCtx.getImageData(0, 0, VIEW_W, ROAD_TOP).data;
+      const shakeFullFrameDelta = backgroundDeltaFrac(shakeA, shakeB, ROAD_TOP);
       const warnY = ROAD_TOP + LANE_H * 2;
       const warnState = makeDrawState(0, 0, []);
       warnState.warnings = [
@@ -983,12 +999,14 @@ function buildApi(): Phase2Api {
           timer: 2,
         },
       ];
+      warnState.player.x = -500;
+      warnState.player.y = -500;
       warnState.game.time = 0;
       const w1 = document.createElement("canvas");
       w1.width = VIEW_W;
       w1.height = VIEW_H;
       draw(w1.getContext("2d")!, warnState);
-      warnState.game.time = 0.45;
+      warnState.game.time = 1 / (BLINK_HZ * 2);
       const w2 = document.createElement("canvas");
       w2.width = VIEW_W;
       w2.height = VIEW_H;
@@ -996,13 +1014,76 @@ function buildApi(): Phase2Api {
       const blinkSteady =
         warningFaceOn(w1.getContext("2d")!.getImageData(0, 0, VIEW_W, VIEW_H).data, warnY) ===
         warningFaceOn(w2.getContext("2d")!.getImageData(0, 0, VIEW_W, VIEW_H).data, warnY);
-      const linearBlendFrac = dissolveLinearBlendFrac(3);
+      const invulnPx = Math.round(210);
+      const invulnPy = Math.round(ROAD_TOP + LANE_H * 2.2 - 30);
+      let invulnMinVisible = Infinity;
+      for (const t of [0.12, 0.25, 0.38, 0.5]) {
+        const inv = makeDrawState(0, 0, []);
+        inv.player.x = 210;
+        inv.player.y = ROAD_TOP + LANE_H * 2.2;
+        inv.player.invulnTimer = 2;
+        inv.game.time = t;
+        const hidden = makeDrawState(0, 0, []);
+        hidden.player.x = -500;
+        hidden.player.y = -500;
+        hidden.game.time = t;
+        const invCanvas = document.createElement("canvas");
+        invCanvas.width = VIEW_W;
+        invCanvas.height = VIEW_H;
+        const hiddenCanvas = document.createElement("canvas");
+        hiddenCanvas.width = VIEW_W;
+        hiddenCanvas.height = VIEW_H;
+        draw(hiddenCanvas.getContext("2d")!, hidden);
+        draw(invCanvas.getContext("2d")!, inv);
+        invulnMinVisible = Math.min(
+          invulnMinVisible,
+          playerInkDelta(
+            invCanvas.getContext("2d")!.getImageData(0, 0, VIEW_W, VIEW_H).data,
+            hiddenCanvas.getContext("2d")!.getImageData(0, 0, VIEW_W, VIEW_H).data,
+            invulnPx,
+            invulnPy,
+          ),
+        );
+      }
+      const invulnSteady = invulnMinVisible > 80;
+      const sampleT = dur > 4 ? 3 : dur * 0.45;
+      const linearBlendFrac = dissolveLinearBlendFrac(sampleT);
+      const ditherNoiseFrac = 1 - linearBlendFrac;
+      const audio = new SoundEngine();
+      const hud = mockHud();
+      const rmSession = createSession(audio, hud);
+      rmSession.game.mode = "stageClear";
+      rmSession.game.stageIndex = 0;
+      rmSession.game.dissolveFromIndex = 0;
+      advanceFromStageClear(rmSession);
+      if (rmSession.game.mode !== "dissolve") {
+        rmSession.game.mode = "dissolve";
+        rmSession.game.dissolveTime = 0;
+        rmSession.game.dissolveFromIndex = 0;
+      }
+      const dt = 1 / 60;
+      let rmSteps = 0;
+      let peakDissolveTime = rmSession.game.dissolveTime;
+      while (rmSession.game.mode === "dissolve" && rmSteps < dur * 60 + 8) {
+        update(rmSession, dt);
+        peakDissolveTime = Math.max(peakDissolveTime, rmSession.game.dissolveTime);
+        rmSteps += 1;
+        if (rmSession.game.dissolveTime >= dur - 1e-6) break;
+      }
+      const measuredDissolveDuration = peakDissolveTime;
+      const farParallaxDelta = measureParallaxLayerDelta(1, "clouds", 0.5, 0, 480);
+      const midParallaxDelta = measureParallaxLayerDelta(1, "mid", 0.5, 0, 480);
       return {
         reducedMotion: rm,
         dissolveDurationS: dur,
-        shakeMovesPixel: shakeMoves,
+        measuredDissolveDuration,
+        shakeFullFrameDelta,
         blinkSteady,
+        invulnSteady,
         linearBlendFrac,
+        ditherNoiseFrac,
+        farParallaxDelta,
+        midParallaxDelta,
       };
     },
 
@@ -1116,8 +1197,9 @@ function buildApi(): Phase2Api {
 
     runRenoGg() {
       return {
-        renoYellowMin: renoYellowVisibilityMin(),
-        ggPropOverlapMax: ggPropOverlapMax(),
+        renoYellowMin: measureRenoYellowVisibilityMin(),
+        ggPropOverlapMax: measureGoldenGatePropOcclusionMax(),
+        placedPropsExcludeOverlapMax: measurePlacedPropsExcludeOverlapMax(),
       };
     },
   };

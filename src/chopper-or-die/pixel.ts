@@ -133,11 +133,13 @@ export function dither(
   t1: number,
   axis: "x" | "y" = "y",
 ): void {
+  const seamH = axis === "y" && w === ART_W && x === 0;
   for (let j = 0; j < h; j += 1) {
     for (let i = 0; i < w; i += 1) {
       const u = axis === "y" ? (j + 0.5) / h : (i + 0.5) / w;
       const t = t0 + (t1 - t0) * u;
-      const c = bayer(x + i, y + j) < t ? c2 : c1;
+      const bx = seamH ? 0 : wrap(x + i, ART_W);
+      const c = bayer(seamH ? 0 : bx, y + j) < t ? c2 : c1;
       if (c) {
         g.fillStyle = c;
         g.fillRect(x + i, y + j, 1, 1);
@@ -169,13 +171,16 @@ export function outline(canvas: PixelCanvas, color: string): PixelCanvas {
   const r = parseInt(color.slice(1, 3), 16);
   const gg = parseInt(color.slice(3, 5), 16);
   const b = parseInt(color.slice(5, 7), 16);
+  const wrapX = w === ART_W;
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
       const i = (y * w + x) * 4;
       if (src.data[i + 3] !== 0) continue;
+      const xl = wrapX ? (x + w - 1) % w : x - 1;
+      const xr = wrapX ? (x + 1) % w : x + 1;
       const n =
-        (x > 0 && src.data[i - 4 + 3]! > 0) ||
-        (x < w - 1 && src.data[i + 4 + 3]! > 0) ||
+        ((wrapX || x > 0) && src.data[(y * w + xl) * 4 + 3]! > 0) ||
+        ((wrapX || x < w - 1) && src.data[(y * w + xr) * 4 + 3]! > 0) ||
         (y > 0 && src.data[i - w * 4 + 3]! > 0) ||
         (y < h - 1 && src.data[i + w * 4 + 3]! > 0);
       if (n) {
@@ -206,10 +211,11 @@ export function mixDither(a: PixelCanvas, b: PixelCanvas, w: number): PixelCanva
   const ia = ga.getImageData(0, 0, a.width, a.height);
   const ib = gb.getImageData(0, 0, b.width, b.height);
   const out = g.createImageData(a.width, a.height);
+  const seamH = a.width === ART_W;
   for (let y = 0; y < a.height; y += 1) {
     for (let x = 0; x < a.width; x += 1) {
       const i = (y * a.width + x) * 4;
-      const s = bayer(x, y) < w ? ib : ia;
+      const s = bayer(seamH ? 0 : x, y) < w ? ib : ia;
       out.data[i] = s.data[i]!;
       out.data[i + 1] = s.data[i + 1]!;
       out.data[i + 2] = s.data[i + 2]!;

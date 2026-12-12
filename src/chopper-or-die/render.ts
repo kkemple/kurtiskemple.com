@@ -167,7 +167,7 @@ function lerpHex(from: string, to: string, t: number): string {
 
 function drawLandmarkLabel(ctx: CanvasRenderingContext2D, stage: StageDef): void {
   const label = stage.landmark.toUpperCase();
-  const baseline = 12 + Math.round(LANDMARK_LABEL_FONT_PX * 0.8);
+  const baseline = 14 + Math.round(LANDMARK_LABEL_FONT_PX * 0.8);
   ctx.save();
   ctx.font = `900 ${LANDMARK_LABEL_FONT_PX}px ${FONT}`;
   ctx.textAlign = "left";

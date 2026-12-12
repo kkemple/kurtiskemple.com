@@ -79,6 +79,18 @@ export function reducedMotion(): boolean {
   return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+export type ParallaxMotionBand = "far" | "mid" | "gameplay";
+
+export function scrollForParallaxBand(
+  scroll: number,
+  band: ParallaxMotionBand,
+): number {
+  if (!reducedMotion()) return scroll;
+  if (band === "far") return 0;
+  if (band === "mid") return scroll * 0.5;
+  return scroll;
+}
+
 export function dissolveDurationS(): number {
   return reducedMotion()
     ? REDUCED_MOTION_DISSOLVE_DURATION_S
