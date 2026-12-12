@@ -30,3 +30,7 @@ jobs:
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: node scripts/check-chopper-overlays.mjs
+      - name: Check Chopper Phase 2 backgrounds
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: node scripts/check-chopper-phase2.mjs

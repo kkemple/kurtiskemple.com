@@ -173,7 +173,7 @@ body {
   font-size: 9px;
   font-weight: 900;
   background: var(--teal);
-  color: #ffffff;
+  color: var(--ink);
   border: 1px solid var(--ink);
   padding: 1px 4px;
 }
@@ -225,6 +225,10 @@ body {
 }
 
 .goal-row.done {
+  color: var(--ink);
+}
+
+.goal-row.done .goal-mark {
   color: var(--teal);
 }
 

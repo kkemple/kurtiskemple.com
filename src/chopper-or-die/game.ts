@@ -249,10 +249,12 @@ function goalRowHtml(
   if (progress.done) row.classList.add("done");
   if (!def.required) row.classList.add("bonus");
   const label = compact ? def.shortLabel : def.label;
-  const mark = progress.done ? "✓" : "•";
+  const mark = document.createElement("span");
+  mark.className = "goal-mark";
+  mark.textContent = progress.done ? "✓" : "•";
   const count = `${Math.min(progress.count, def.target)}/${def.target}`;
   const bonus = def.required ? "" : " BONUS";
-  row.textContent = `${mark} ${label} ${count}${bonus}`;
+  row.append(mark, document.createTextNode(` ${label} ${count}${bonus}`));
   return row;
 }
 

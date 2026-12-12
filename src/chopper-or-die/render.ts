@@ -7,10 +7,21 @@ import {
   VIEW_H,
   VIEW_W,
 } from "./constants";
-import { stageAt, stageProgress } from "./route";
+import { drawForegroundStrip, drawStageBackground } from "./background";
+import {
+  blinkOn,
+  INK,
+  LANDMARK_LABEL_FONT_PX,
+  PAPER,
+  PINK,
+  roadOutlineColor,
+  YELLOW,
+} from "./palette";
+import { stageAt, stageProgress, type StageDef } from "./route";
 import type { Entity, GameState, Particle, PlayerState, Popup, Warning } from "./types";
 
 const FONT = '"Courier New", monospace';
+const OUTLINE_W = 2;
 
 export interface DrawState {
   game: GameState;
@@ -31,15 +42,12 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
   }
 
   const stage = stageAt(state.game.stageIndex);
-  const sky = ctx.createLinearGradient(0, 0, 0, ROAD_TOP);
-  sky.addColorStop(0, stage.colors.skyTop);
-  sky.addColorStop(0.55, stage.colors.skyMid);
-  sky.addColorStop(1, stage.colors.skyBot);
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, VIEW_W, ROAD_TOP);
-
-  drawSunAndClouds(ctx, state);
-  drawParallaxScenery(ctx, state);
+  const p = stageProgress(state.game.stageDistance, stage);
+  if (stage.id === 1 || stage.id === 2) {
+    drawStageBackground(ctx, stage.id, p, state.game.scrollX);
+  } else {
+    drawPlaceholderBackground(ctx, state, stage);
+  }
   drawRoad(ctx, state, stage.colors.road);
   drawGasStations(ctx, state);
 
@@ -61,6 +69,10 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
   sprites.sort((left, right) => left.y - right.y);
   for (const sprite of sprites) sprite.paint();
 
+  if (stage.id === 1 || stage.id === 2) {
+    drawForegroundStrip(ctx, stage.id, state.game.scrollX, p);
+  }
+
   for (const particle of state.particles) {
     ctx.fillStyle = particle.color;
     ctx.globalAlpha = Math.max(0, Math.min(1, particle.life * 2.2));
@@ -80,17 +92,46 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
     ctx.globalAlpha = Math.max(0, Math.min(1, popup.life));
     ctx.font = `900 ${popup.size}px ${FONT}`;
     ctx.lineWidth = 4;
-    ctx.strokeStyle = "#121212";
+    ctx.strokeStyle = INK;
     ctx.strokeText(popup.text, popup.x, popup.y);
     ctx.fillStyle = popup.color;
     ctx.fillText(popup.text, popup.x, popup.y);
   }
   ctx.globalAlpha = 1;
+
+  drawLandmarkLabel(ctx, stage);
   ctx.restore();
 }
 
-function drawSunAndClouds(ctx: CanvasRenderingContext2D, state: DrawState): void {
-  ctx.fillStyle = "#ffd400";
+function drawLandmarkLabel(ctx: CanvasRenderingContext2D, stage: StageDef): void {
+  const label = stage.landmark.toUpperCase();
+  const baseline = 12 + Math.round(LANDMARK_LABEL_FONT_PX * 0.8);
+  ctx.save();
+  ctx.font = `900 ${LANDMARK_LABEL_FONT_PX}px ${FONT}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = PAPER;
+  ctx.strokeText(label, 18, baseline);
+  ctx.fillStyle = INK;
+  ctx.fillText(label, 18, baseline);
+  ctx.restore();
+}
+
+function drawPlaceholderBackground(
+  ctx: CanvasRenderingContext2D,
+  state: DrawState,
+  stage: StageDef,
+): void {
+  const sky = ctx.createLinearGradient(0, 0, 0, ROAD_TOP);
+  sky.addColorStop(0, stage.colors.skyTop);
+  sky.addColorStop(0.55, stage.colors.skyMid);
+  sky.addColorStop(1, stage.colors.skyBot);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, VIEW_W, ROAD_TOP);
+
+  ctx.fillStyle = YELLOW;
   ctx.beginPath();
   ctx.arc(820, 68, 36, 0, Math.PI * 2);
   ctx.fill();
@@ -108,10 +149,7 @@ function drawSunAndClouds(ctx: CanvasRenderingContext2D, state: DrawState): void
     ctx.fillRect(cx + 190, 78, 64, 18);
     ctx.fillRect(cx + 206, 68, 34, 14);
   }
-}
 
-function drawParallaxScenery(ctx: CanvasRenderingContext2D, state: DrawState): void {
-  const stage = stageAt(state.game.stageIndex);
   const scroll = state.game.scrollX;
   const mid = stage.colors.mid;
   const accent = stage.colors.accent;
@@ -150,25 +188,24 @@ function drawParallaxScenery(ctx: CanvasRenderingContext2D, state: DrawState): v
     ctx.fillStyle = mid;
     ctx.fillRect(px + 36, ROAD_TOP - 70, 34, 12);
 
-    ctx.fillStyle = "#ffd400";
+    ctx.fillStyle = YELLOW;
     ctx.fillRect(px + 170, ROAD_TOP - 114, 144, 62);
-    ctx.strokeStyle = "#121212";
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
     ctx.strokeRect(px + 170, ROAD_TOP - 114, 144, 62);
-    ctx.fillStyle = "#ff2a85";
     ctx.font = `900 14px ${FONT}`;
     ctx.textAlign = "center";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    ctx.strokeText("CHOPPER", px + 242, ROAD_TOP - 88);
+    ctx.fillStyle = PINK;
     ctx.fillText("CHOPPER", px + 242, ROAD_TOP - 88);
-    ctx.fillStyle = "#121212";
+    ctx.strokeStyle = INK;
+    ctx.strokeText("OR DIE!!", px + 242, ROAD_TOP - 68);
+    ctx.fillStyle = INK;
     ctx.fillText("OR DIE!!", px + 242, ROAD_TOP - 68);
   }
-
-  ctx.fillStyle = "#121212";
-  ctx.globalAlpha = 0.55;
-  ctx.font = `900 11px ${FONT}`;
-  ctx.textAlign = "left";
-  ctx.fillText(stage.landmark.toUpperCase(), 18, 28);
-  ctx.globalAlpha = 1;
 }
 
 export function formatGasAheadSign(aheadFrac: number, stageMiles: number): string {
@@ -187,16 +224,21 @@ function drawGasStations(ctx: CanvasRenderingContext2D, state: DrawState): void 
     const x = VIEW_W * 0.5 + delta * VIEW_W * 12;
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(x - 28, ROAD_TOP - 70, 56, 28);
-    ctx.strokeStyle = "#121212";
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
     ctx.strokeRect(x - 28, ROAD_TOP - 70, 56, 28);
-    ctx.fillStyle = "#00c4b4";
     ctx.font = `900 14px ${FONT}`;
     ctx.textAlign = "center";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    ctx.strokeText("GAS", x, ROAD_TOP - 50);
+    ctx.fillStyle = INK;
     ctx.fillText("GAS", x, ROAD_TOP - 50);
-    ctx.fillStyle = "#ffd400";
+    ctx.fillStyle = YELLOW;
     ctx.fillRect(x - 40, ROAD_TOP + 8, 80, 14);
-    ctx.strokeStyle = "#121212";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
     ctx.strokeRect(x - 40, ROAD_TOP + 8, 80, 14);
   }
   for (let index = 0; index < stage.stationFractions.length; index += 1) {
@@ -205,15 +247,20 @@ function drawGasStations(ctx: CanvasRenderingContext2D, state: DrawState): void 
     const ahead = frac - p;
     if (ahead > 0.05 || ahead <= 0.02) continue;
     const sx = VIEW_W - 120;
-    ctx.fillStyle = "#ffd400";
+    ctx.fillStyle = YELLOW;
     ctx.fillRect(sx, ROAD_TOP - 96, 88, 36);
-    ctx.strokeStyle = "#121212";
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.strokeRect(sx, ROAD_TOP - 96, 88, 36);
-    ctx.fillStyle = "#121212";
     ctx.font = `900 11px ${FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText(formatGasAheadSign(ahead, stage.miles), sx + 44, ROAD_TOP - 72);
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    const aheadLabel = formatGasAheadSign(ahead, stage.miles);
+    ctx.strokeText(aheadLabel, sx + 44, ROAD_TOP - 72);
+    ctx.fillStyle = INK;
+    ctx.fillText(aheadLabel, sx + 44, ROAD_TOP - 72);
   }
 }
 
@@ -224,14 +271,14 @@ function drawRoad(
 ): void {
   ctx.fillStyle = "#e2e8f0";
   ctx.fillRect(0, ROAD_TOP - 16, VIEW_W, 16);
-  ctx.fillStyle = "#121212";
+  ctx.fillStyle = INK;
   ctx.fillRect(0, ROAD_TOP - 2, VIEW_W, 3);
 
   ctx.fillStyle = roadColor;
   ctx.fillRect(0, ROAD_TOP, VIEW_W, ROAD_BOTTOM - ROAD_TOP);
 
   const dashOffset = state.game.scrollX % 76;
-  ctx.fillStyle = "#ffd400";
+  ctx.fillStyle = YELLOW;
   for (let lane = 1; lane < LANE_COUNT; lane += 1) {
     const ly = ROAD_TOP + lane * LANE_H;
     for (let x = -76; x < VIEW_W + 76; x += 76) {
@@ -247,7 +294,7 @@ function drawRoad(
 
 function drawTrafficWarnings(ctx: CanvasRenderingContext2D, state: DrawState): void {
   for (const warning of state.warnings) {
-    const flash = Math.floor(state.game.time * 16) % 2 === 0;
+    const flash = blinkOn(state.game.time);
     const wx = 44;
     const wy = warning.y - 14;
 
@@ -260,13 +307,13 @@ function drawTrafficWarnings(ctx: CanvasRenderingContext2D, state: DrawState): v
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = flash ? "#ffd400" : "#ff2a85";
+    ctx.fillStyle = flash ? YELLOW : PINK;
     ctx.fillRect(wx - 34, wy - 18, 68, 34);
-    ctx.strokeStyle = "#121212";
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
     ctx.strokeRect(wx - 34, wy - 18, 68, 34);
 
-    ctx.fillStyle = flash ? "#121212" : "#ffffff";
+    ctx.fillStyle = flash ? INK : "#ffffff";
     ctx.font = `900 13px ${FONT}`;
     ctx.textAlign = "center";
     ctx.fillText("! ▶", wx, wy);
@@ -280,6 +327,8 @@ function drawEntity(
   state: DrawState,
   entity: Entity,
 ): void {
+  const outline = roadOutlineColor(stageAt(state.game.stageIndex).id);
+
   if (entity.type !== "pothole" && entity.type !== "oil") {
     ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
     ctx.beginPath();
@@ -307,26 +356,29 @@ function drawEntity(
     ctx.lineTo(40, -24);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.stroke();
-    ctx.fillStyle = "#ff2a85";
+    ctx.fillStyle = PINK;
     ctx.fillRect(10, -4, 14, 8);
-    ctx.fillStyle = "#ffd400";
+    ctx.fillStyle = YELLOW;
     ctx.fillRect(22, -12, 12, 8);
   } else if (entity.type === "pothole") {
     ctx.fillStyle = "#1e2026";
     ctx.beginPath();
     ctx.ellipse(0, 4, 26, 11, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#3f4450";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.stroke();
   } else if (entity.type === "oil") {
     ctx.fillStyle = "#14161c";
     ctx.beginPath();
     ctx.ellipse(0, 5, 32, 12, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
+    ctx.stroke();
     ctx.fillStyle = "rgba(0, 196, 180, 0.42)";
     ctx.beginPath();
     ctx.ellipse(-6, 3, 14, 5, 0, 0, Math.PI * 2);
@@ -334,8 +386,8 @@ function drawEntity(
   } else if (entity.type === "trash") {
     ctx.fillStyle = "#94a3b8";
     ctx.fillRect(-14, -24, 28, 34);
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.strokeRect(-14, -24, 28, 34);
     ctx.fillStyle = "#cbd5e1";
     ctx.fillRect(-16, -29, 32, 6);
@@ -343,62 +395,69 @@ function drawEntity(
   } else if (entity.type === "sheep") {
     ctx.fillStyle = "#f2efe6";
     ctx.fillRect(-18, -22, 36, 28);
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.strokeRect(-18, -22, 36, 28);
     ctx.fillStyle = "#6c7a8a";
     ctx.fillRect(-10, -30, 14, 12);
-    ctx.fillStyle = "#121212";
+    ctx.fillStyle = INK;
     ctx.fillRect(-22, -18, 6, 6);
     ctx.fillRect(16, -18, 6, 6);
   } else if (entity.type === "deer") {
     ctx.fillStyle = "#8a6a4a";
     ctx.fillRect(-16, -20, 32, 26);
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.strokeRect(-16, -20, 32, 26);
     ctx.fillStyle = "#5a4030";
     ctx.fillRect(-6, -34, 8, 16);
     ctx.fillRect(-14, -38, 4, 12);
     ctx.fillRect(2, -38, 4, 12);
   } else if (entity.type === "rival") {
-    ctx.fillStyle = "#ffd400";
+    ctx.fillStyle = YELLOW;
     ctx.fillRect(-20, 4, 40, 5);
-    ctx.fillStyle = "#ff2a85";
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
+    ctx.strokeRect(-20, 4, 40, 5);
+    ctx.fillStyle = PINK;
     ctx.fillRect(-14, 8, 6, 4);
     ctx.fillRect(8, 8, 6, 4);
     ctx.fillStyle = "#1e293b";
     ctx.fillRect(-8, -12, 16, 16);
+    ctx.strokeRect(-8, -12, 16, 16);
     ctx.fillStyle = "#00c4b4";
     ctx.fillRect(-9, -32, 18, 20);
+    ctx.strokeRect(-9, -32, 18, 20);
     ctx.fillStyle = "#f5c29b";
     ctx.fillRect(-6, -43, 12, 11);
-    ctx.fillStyle = "#ff2a85";
+    ctx.strokeRect(-6, -43, 12, 11);
+    ctx.fillStyle = PINK;
     ctx.fillRect(-4, -52, 10, 9);
+    ctx.strokeRect(-4, -52, 10, 9);
   } else if (entity.type === "pick") {
     const bob = Math.sin(state.game.time * 7) * 4;
     ctx.translate(0, bob - 18);
-    ctx.fillStyle = "#ffd400";
+    ctx.fillStyle = YELLOW;
     ctx.beginPath();
     ctx.moveTo(0, 14);
     ctx.lineTo(-13, -6);
     ctx.quadraticCurveTo(0, -16, 13, -6);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.stroke();
   } else if (entity.type === "gas") {
     const bob = Math.sin(state.game.time * 7) * 4;
     ctx.translate(0, bob - 18);
     ctx.fillStyle = "#e62325";
     ctx.fillRect(-12, -16, 24, 30);
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.strokeRect(-12, -16, 24, 30);
-    ctx.fillStyle = "#ffd400";
+    ctx.fillStyle = YELLOW;
     ctx.fillRect(-8, -8, 16, 10);
-    ctx.fillStyle = "#121212";
+    ctx.fillStyle = INK;
     ctx.font = `900 9px ${FONT}`;
     ctx.textAlign = "center";
     ctx.fillText("GAS", 0, 8);
@@ -409,18 +468,19 @@ function drawEntity(
     ctx.fillRect(-6, -40, 12, 52);
     ctx.fillStyle = "#8a5520";
     ctx.fillRect(-10, -44, 20, 10);
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.strokeRect(-6, -40, 12, 52);
+    ctx.strokeRect(-10, -44, 20, 10);
   } else if (entity.type === "soda") {
     const bob = Math.sin(state.game.time * 8) * 4;
     ctx.translate(0, bob - 18);
     ctx.fillStyle = "#00c4b4";
     ctx.fillRect(-9, -14, 18, 28);
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.strokeRect(-9, -14, 18, 28);
-    ctx.fillStyle = "#ff2a85";
+    ctx.fillStyle = PINK;
     ctx.fillRect(-7, -4, 14, 8);
   } else if (entity.type === "wrench") {
     const bob = Math.sin(state.game.time * 6) * 4;
@@ -431,13 +491,14 @@ function drawEntity(
     ctx.arc(-14, 0, 8, 0, Math.PI * 2);
     ctx.arc(14, 0, 8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.stroke();
+    ctx.strokeRect(-14, -4, 28, 8);
   } else if (entity.type === "pass_car") {
-    drawPassingCar(ctx, state, entity.variant, entity.color);
+    drawPassingCar(ctx, state, entity.variant, entity.color, outline);
   } else if (entity.type === "pass_moto") {
-    drawPassingMoto(ctx, state, entity.color);
+    drawPassingMoto(ctx, state, entity.color, outline);
   }
 
   ctx.restore();
@@ -448,6 +509,7 @@ function drawPassingCar(
   state: DrawState,
   variant: string,
   color: string,
+  outline: string,
 ): void {
   const spin = state.game.time * 22;
   const drawCarWheel = (wx: number, wy: number): void => {
@@ -459,8 +521,11 @@ function drawPassingCar(
     ctx.beginPath();
     ctx.arc(wx, wy, 6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
+    ctx.beginPath();
+    ctx.arc(wx, wy, 12, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(wx + Math.cos(spin) * 5, wy + Math.sin(spin) * 5);
     ctx.lineTo(wx - Math.cos(spin) * 5, wy - Math.sin(spin) * 5);
@@ -472,22 +537,22 @@ function drawPassingCar(
     ctx.fillRect(-52, -38, 104, 38);
     ctx.fillStyle = color;
     ctx.fillRect(-52, -18, 104, 14);
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.strokeRect(-52, -38, 104, 38);
     ctx.fillStyle = "#7dd3fc";
     ctx.fillRect(16, -33, 28, 15);
     ctx.fillRect(-40, -33, 24, 13);
     ctx.strokeRect(16, -33, 28, 15);
-    ctx.fillStyle = "#121212";
+    ctx.fillStyle = INK;
     ctx.fillRect(-42, -43, 76, 4);
-    ctx.fillStyle = "#ffd400";
+    ctx.fillStyle = YELLOW;
     ctx.fillRect(-34, -48, 60, 5);
   } else if (variant === "convertible") {
     ctx.fillStyle = color;
     ctx.fillRect(-50, -22, 100, 22);
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.strokeRect(-50, -22, 100, 22);
     ctx.fillStyle = "#7dd3fc";
     ctx.beginPath();
@@ -496,16 +561,17 @@ function drawPassingCar(
     ctx.lineTo(28, -22);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = "#f2be96";
     ctx.fillRect(-4, -34, 10, 10);
-    ctx.fillStyle = "#121212";
+    ctx.fillStyle = INK;
     ctx.fillRect(0, -31, 6, 3);
   } else {
     ctx.fillStyle = color;
     ctx.fillRect(-54, -22, 108, 22);
     ctx.fillRect(-30, -37, 56, 16);
-    ctx.strokeStyle = "#121212";
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
     ctx.strokeRect(-54, -22, 108, 22);
     ctx.strokeRect(-30, -37, 56, 16);
     ctx.fillStyle = "#ffffff";
@@ -514,7 +580,7 @@ function drawPassingCar(
     ctx.fillRect(-24, -34, 44, 11);
   }
 
-  ctx.fillStyle = "#ffd400";
+  ctx.fillStyle = YELLOW;
   ctx.fillRect(48, -18, 6, 7);
   ctx.fillStyle = "#e62325";
   ctx.fillRect(-54, -18, 5, 7);
@@ -526,6 +592,7 @@ function drawPassingMoto(
   ctx: CanvasRenderingContext2D,
   state: DrawState,
   color: string,
+  outline: string,
 ): void {
   const spin = state.game.time * 26;
   const drawWheel = (wx: number, wy: number, radius: number): void => {
@@ -533,8 +600,13 @@ function drawPassingMoto(
     ctx.beginPath();
     ctx.arc(wx, wy, radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
+    ctx.beginPath();
+    ctx.arc(wx, wy, radius, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.strokeStyle = "#e2e8f0";
-    ctx.lineWidth = 2;
+    ctx.lineWidth = OUTLINE_W;
     ctx.beginPath();
     ctx.arc(wx, wy, radius - 4, 0, Math.PI * 2);
     ctx.stroke();
@@ -561,18 +633,22 @@ function drawPassingMoto(
   ctx.lineTo(-22, -4);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = "#121212";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = OUTLINE_W;
   ctx.stroke();
 
-  ctx.fillStyle = "#ffd400";
+  ctx.fillStyle = YELLOW;
   ctx.fillRect(26, -22, 6, 6);
   ctx.fillStyle = "#1e293b";
   ctx.fillRect(-16, -38, 16, 20);
-  ctx.fillStyle = "#121212";
+  ctx.strokeStyle = outline;
+  ctx.strokeRect(-16, -38, 16, 20);
+  ctx.fillStyle = INK;
   ctx.beginPath();
   ctx.arc(-4, -44, 8, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = outline;
+  ctx.stroke();
   ctx.fillStyle = "#7dd3fc";
   ctx.fillRect(-1, -47, 6, 4);
 }
@@ -581,12 +657,13 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
   const { game, player } = state;
   if (
     player.invulnTimer > 0 &&
-    Math.floor(game.time * 16) % 2 === 0 &&
+    blinkOn(game.time) &&
     player.wipeoutTimer <= 0
   ) {
     return;
   }
 
+  const outline = roadOutlineColor(stageAt(game.stageIndex).id);
   const shadowScale = Math.max(0.35, 1 - player.z / 260);
   ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
   ctx.beginPath();
@@ -618,6 +695,11 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
     ctx.beginPath();
     ctx.arc(wx, wy, radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
+    ctx.beginPath();
+    ctx.arc(wx, wy, radius, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.strokeStyle = "#e2e8f0";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -670,9 +752,15 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
   ctx.lineTo(-4, 0);
   ctx.closePath();
   ctx.stroke();
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = OUTLINE_W;
+  ctx.stroke();
 
   ctx.fillStyle = "#cbd5e1";
   ctx.fillRect(-10, -19, 19, 17);
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = OUTLINE_W;
+  ctx.strokeRect(-10, -19, 19, 17);
   ctx.fillStyle = "#334155";
   ctx.fillRect(-8, -17, 6, 13);
   ctx.fillRect(1, -17, 6, 13);
@@ -696,14 +784,14 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
   ctx.beginPath();
   ctx.ellipse(6, -28, 14, 8, -0.15, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = "#121212";
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = OUTLINE_W;
   ctx.stroke();
   ctx.fillStyle = "#c084fc";
   ctx.beginPath();
   ctx.ellipse(5, -31, 8, 2.5, -0.15, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#ffd400";
+  ctx.fillStyle = YELLOW;
   ctx.fillRect(0, -28, 10, 2.5);
 
   ctx.strokeStyle = "#f8fafc";
@@ -713,7 +801,7 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
   ctx.lineTo(-44, -48);
   ctx.stroke();
 
-  ctx.fillStyle = "#ffd400";
+  ctx.fillStyle = YELLOW;
   ctx.fillRect(25, -30, 7, 7);
 
   ctx.save();
@@ -732,16 +820,16 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
 
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(-20, -45, 17, 23);
-  ctx.strokeStyle = "#121212";
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = OUTLINE_W;
   ctx.strokeRect(-20, -45, 17, 23);
 
   ctx.fillStyle = "#6b3e26";
   ctx.fillRect(-20, -44, 14, 21);
   ctx.strokeStyle = "#3d2214";
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = OUTLINE_W;
   ctx.strokeRect(-20, -44, 14, 21);
-  ctx.fillStyle = "#ffd400";
+  ctx.fillStyle = YELLOW;
   ctx.fillRect(-9, -40, 2, 2);
   ctx.fillRect(-9, -34, 2, 2);
   ctx.fillRect(-9, -28, 2, 2);
@@ -766,7 +854,7 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
 
   ctx.fillStyle = "#f2be96";
   ctx.fillRect(-14, -58, 12, 13);
-  ctx.fillStyle = "#121212";
+  ctx.fillStyle = INK;
   ctx.fillRect(-7, -55, 6, 3.5);
 
   ctx.fillStyle = "#ffffff";
@@ -776,10 +864,10 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
   ctx.lineTo(-17, -47);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = "#121212";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = OUTLINE_W;
   ctx.stroke();
-  ctx.strokeStyle = "#ff2a85";
+  ctx.strokeStyle = PINK;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(-11, -55, 7, Math.PI * 1.05, Math.PI * 1.85);
@@ -787,7 +875,7 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
   ctx.restore();
 
   if (player.whipTimer > 0) {
-    ctx.strokeStyle = "#121212";
+    ctx.strokeStyle = outline;
     ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.moveTo(4, -28);

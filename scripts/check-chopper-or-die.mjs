@@ -379,6 +379,9 @@ function stubElement() {
       children.length = 0;
       for (const node of nodes) children.push(node);
     },
+    append(...nodes) {
+      for (const node of nodes) children.push(node);
+    },
     appendChild(node) {
       children.push(node);
       return node;
@@ -474,6 +477,21 @@ function installDom() {
   globalThis.HTMLButtonElement = FakeHTMLButtonElement;
   globalThis.HTMLCanvasElement = FakeHTMLCanvasElement;
   globalThis.CanvasRenderingContext2D = FakeCanvasRenderingContext2D;
+  if (typeof globalThis.ImageData !== "function") {
+    globalThis.ImageData = class ImageData {
+      constructor(dataOrW, heightOrH, maybeH) {
+        if (typeof dataOrW === "number") {
+          this.width = dataOrW;
+          this.height = heightOrH;
+          this.data = new Uint8ClampedArray(dataOrW * heightOrH * 4);
+        } else {
+          this.data = dataOrW;
+          this.width = heightOrH;
+          this.height = maybeH;
+        }
+      }
+    };
+  }
   globalThis.Event = class Event {
     constructor(type) {
       this.type = type;
@@ -605,14 +623,113 @@ function installDom() {
     }
   }
 
+  function makePixelCanvas() {
+    const el = stubElement();
+    Object.setPrototypeOf(el, FakeHTMLCanvasElement.prototype);
+    el.width = 0;
+    el.height = 0;
+    el.getContext = () => {
+      const buf = { data: null, w: 0, h: 0 };
+      const sync = () => {
+        if (!buf.data || buf.w !== el.width || buf.h !== el.height) {
+          buf.w = el.width;
+          buf.h = el.height;
+          buf.data = new Uint8ClampedArray(Math.max(0, el.width * el.height * 4));
+        }
+      };
+      const ctx = {
+        canvas: el,
+        fillStyle: "#000000",
+        strokeStyle: "#000000",
+        font: "",
+        lineWidth: 1,
+        globalAlpha: 1,
+        textAlign: "left",
+        textBaseline: "alphabetic",
+        lineJoin: "miter",
+        imageSmoothingEnabled: false,
+        save() {},
+        restore() {},
+        translate() {},
+        rotate() {},
+        setTransform() {},
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        arc() {},
+        ellipse() {},
+        fill() {},
+        stroke() {},
+        fillRect() {
+          sync();
+        },
+        strokeRect() {},
+        fillText() {},
+        strokeText() {},
+        drawImage() {
+          sync();
+        },
+        createLinearGradient() {
+          return { addColorStop() {} };
+        },
+        createImageData(w, h) {
+          return new ImageData(w, h);
+        },
+        getImageData(x, y, w, h) {
+          sync();
+          const out = new ImageData(w, h);
+          for (let row = 0; row < h; row += 1) {
+            for (let col = 0; col < w; col += 1) {
+              const sx = x + col;
+              const sy = y + row;
+              if (sx < 0 || sy < 0 || sx >= el.width || sy >= el.height) continue;
+              const si = (sy * el.width + sx) * 4;
+              const di = (row * w + col) * 4;
+              out.data[di] = buf.data[si];
+              out.data[di + 1] = buf.data[si + 1];
+              out.data[di + 2] = buf.data[si + 2];
+              out.data[di + 3] = buf.data[si + 3];
+            }
+          }
+          return out;
+        },
+        putImageData(image, dx, dy) {
+          sync();
+          for (let row = 0; row < image.height; row += 1) {
+            for (let col = 0; col < image.width; col += 1) {
+              const sx = dx + col;
+              const sy = dy + row;
+              if (sx < 0 || sy < 0 || sx >= el.width || sy >= el.height) continue;
+              const si = (row * image.width + col) * 4;
+              const di = (sy * el.width + sx) * 4;
+              buf.data[di] = image.data[si];
+              buf.data[di + 1] = image.data[si + 1];
+              buf.data[di + 2] = image.data[si + 2];
+              buf.data[di + 3] = image.data[si + 3];
+            }
+          }
+        },
+      };
+      Object.setPrototypeOf(ctx, FakeCanvasRenderingContext2D.prototype);
+      return ctx;
+    };
+    return el;
+  }
+
   let visibilityState = "visible";
   globalThis.document = {
     visibilityState,
     getElementById(id) {
       return ensure(id);
     },
-    createElement() {
+    createElement(tag) {
+      if (tag === "canvas") return makePixelCanvas();
       return stubElement();
+    },
+    createTextNode(text) {
+      return { nodeType: 3, textContent: String(text), data: String(text) };
     },
     querySelectorAll(selector) {
       if (selector === ".pad-btn[data-key]") return pads;
@@ -766,10 +883,74 @@ function withSeededRandom(seed, fn) {
   }
 }
 
+if (typeof globalThis.ImageData !== "function") {
+  globalThis.ImageData = class ImageData {
+    constructor(dataOrW, heightOrH, maybeH) {
+      if (typeof dataOrW === "number") {
+        this.width = dataOrW;
+        this.height = heightOrH;
+        this.data = new Uint8ClampedArray(dataOrW * heightOrH * 4);
+      } else {
+        this.data = dataOrW;
+        this.width = heightOrH;
+        this.height = maybeH;
+      }
+    }
+  };
+}
 if (typeof globalThis.document === "undefined") {
   globalThis.document = {
-    createElement() {
-      return stubElement();
+    createElement(tag) {
+      const el = stubElement();
+      if (tag === "canvas") {
+        el.width = 0;
+        el.height = 0;
+        el.getContext = () => ({
+          canvas: el,
+          fillStyle: "#000000",
+          strokeStyle: "#000000",
+          font: "",
+          lineWidth: 1,
+          globalAlpha: 1,
+          textAlign: "left",
+          textBaseline: "alphabetic",
+          lineJoin: "miter",
+          imageSmoothingEnabled: false,
+          save() {},
+          restore() {},
+          translate() {},
+          rotate() {},
+          setTransform() {},
+          beginPath() {},
+          closePath() {},
+          moveTo() {},
+          lineTo() {},
+          quadraticCurveTo() {},
+          arc() {},
+          ellipse() {},
+          fill() {},
+          stroke() {},
+          fillRect() {},
+          strokeRect() {},
+          fillText() {},
+          strokeText() {},
+          drawImage() {},
+          createLinearGradient() {
+            return { addColorStop() {} };
+          },
+          createImageData(w, h) {
+            return new ImageData(w, h);
+          },
+          getImageData(_x, _y, w, h) {
+            return new ImageData(w, h);
+          },
+          putImageData() {},
+        });
+      }
+      return el;
+    },
+    createTextNode(text) {
+      return { nodeType: 3, textContent: String(text), data: String(text) };
     },
   };
 }
@@ -1316,6 +1497,9 @@ for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
     lineWidth: 1,
     globalAlpha: 1,
     textAlign: "left",
+    textBaseline: "alphabetic",
+    lineJoin: "miter",
+    imageSmoothingEnabled: false,
     save() {},
     restore() {},
     translate() {},
@@ -1331,6 +1515,7 @@ for (const index of [1, 4, 5, 6, 7, 8, 9, 10, 11]) {
     stroke() {},
     fillRect() {},
     strokeRect() {},
+    drawImage() {},
     fillText(text) {
       texts.push(String(text));
     },
