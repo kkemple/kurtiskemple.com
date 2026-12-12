@@ -45,6 +45,7 @@ import {
   fillTank,
   fuelDrainGallons,
 } from "./fuel";
+import { dissolveDurationS } from "./palette";
 import {
   bonusGoalDone,
   createGoalProgress,
@@ -140,6 +141,8 @@ function createGameState(): GameState {
     shakeMag: 0,
     spawnTimer: INITIAL_SPAWN_TIMER,
     trafficTimer: INITIAL_TRAFFIC_TIMER,
+    dissolveTime: 0,
+    dissolveFromIndex: 0,
   };
 }
 
@@ -249,10 +252,12 @@ function goalRowHtml(
   if (progress.done) row.classList.add("done");
   if (!def.required) row.classList.add("bonus");
   const label = compact ? def.shortLabel : def.label;
-  const mark = progress.done ? "✓" : "•";
+  const mark = document.createElement("span");
+  mark.className = "goal-mark";
+  mark.textContent = progress.done ? "✓" : "•";
   const count = `${Math.min(progress.count, def.target)}/${def.target}`;
   const bonus = def.required ? "" : " BONUS";
-  row.textContent = `${mark} ${label} ${count}${bonus}`;
+  row.append(mark, document.createTextNode(` ${label} ${count}${bonus}`));
   return row;
 }
 
@@ -362,6 +367,7 @@ function beginStage(
   session.game.shakeTime = 0;
   session.game.spawnTimer = RUN_SPAWN_TIMER;
   session.game.trafficTimer = RUN_TRAFFIC_TIMER;
+  session.game.dissolveTime = 0;
   session.game.stageScore = session.game.score;
   if (!keepScore) {
     session.game.score = INITIAL_SCORE;
@@ -526,15 +532,21 @@ function showFinale(session: Session): void {
   updateHud(session);
 }
 
+function enterDissolve(session: Session): void {
+  session.game.mode = "dissolve";
+  session.game.dissolveTime = 0;
+  session.game.dissolveFromIndex = session.game.stageIndex;
+  session.hud.stageClearOverlay.classList.add("hidden");
+  session.audio.resumeMusic();
+}
+
 export function advanceFromStageClear(session: Session): void {
   if (session.game.mode !== "stageClear") return;
   if (session.game.stageIndex >= STAGE_COUNT - 1) {
     showFinale(session);
     return;
   }
-  beginStage(session, session.game.stageIndex + 1, null, true);
-  session.game.ridesTaken = 1;
-  session.audio.resumeMusic();
+  enterDissolve(session);
 }
 
 export function rerideStage(session: Session): void {
@@ -944,6 +956,21 @@ export function update(session: Session, dt: number): void {
       spawnExhaust(session, player.x - 48, player.y - 8);
     }
     updateParticles(session, dt);
+    return;
+  }
+
+  if (game.mode === "dissolve") {
+    game.time += dt;
+    game.dissolveTime += dt;
+    game.scrollX += 4.5 * f;
+    player.wheelSpin += 0.22 * f;
+    updateParticles(session, dt);
+    updatePopups(session, dt);
+    if (game.dissolveTime >= dissolveDurationS()) {
+      const nextIndex = game.dissolveFromIndex + 1;
+      beginStage(session, nextIndex, null, true);
+      session.game.ridesTaken = 1;
+    }
     return;
   }
 
