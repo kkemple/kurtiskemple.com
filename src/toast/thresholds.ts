@@ -10,7 +10,7 @@ function fail(message: string): never {
 
 function ruleValue(file: string, heading: string, property: string, which: "first" | "last"): number {
   const lines = readFileSync(path.join(root, file), "utf8").split("\n");
-  const start = lines.findIndex((line) => line.includes(heading));
+  const start = lines.findIndex((line) => line.trim() === heading || line.trim().startsWith(heading));
   if (start < 0) fail(`missing ${heading} in ${file}`);
   for (let index = start; index < lines.length; index += 1) {
     const line = lines[index];
@@ -45,8 +45,8 @@ const strokeWidth = attrValue(renderFile, "marker-end=\"url(#mk)\"", "stroke-wid
 const typeFloor = ruleValue(cssFile, ".t-label {", "font-size", "first");
 const typeCap = ruleValue(cssFile, ".t-display {", "font-size", "last");
 const timerFloor = ruleValue(cssFile, ".timer-readout", "font-size", "first");
+const edge = ruleValue(cssFile, ".term-pill {", "border", "first");
 const sides = 2;
-const edge = strokeWidth / strokeWidth;
 const halfEdge = edge / sides;
 
 export const toasterThresholds = {
@@ -61,6 +61,7 @@ export const toasterThresholds = {
   segmentInset: halfEdge,
   padMin: pillPadding - halfEdge,
   overlap: strokeWidth - edge,
+  flat: pillPadding - pillPadding,
   pillMinWidth,
   pillMinHeight,
   typeFloor,

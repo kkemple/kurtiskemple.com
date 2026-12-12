@@ -438,18 +438,36 @@ function pulseClears(root: HTMLElement, dot: SVGElement, clearance: number): boo
   return true;
 }
 
-function placeParked(root: HTMLElement, path: SVGPathElement, dot: SVGElement): void {
+function placeParked(root: HTMLElement, path: SVGPathElement, dot: SVGElement, names: string[]): void {
+  const extras = names.flatMap((name) => {
+    const node = q(root, name);
+    return node ? [node] : [];
+  });
+  const wasHidden = extras.map((node) => node.hidden);
+  for (const node of extras) node.hidden = false;
+  const restore = () => {
+    extras.forEach((node, index) => {
+      node.hidden = wasHidden[index];
+    });
+  };
   const length = path.getTotalLength();
   const ctm = path.getScreenCTM();
-  if (length < 1 || !ctm) return;
+  if (length < 1 || !ctm) {
+    restore();
+    return;
+  }
   const scale = Math.hypot(ctm.a, ctm.b) || 1;
   const step = Math.max(1, 4 / scale);
   const clearance = loopClearance(root);
   for (let dist = length; dist >= 0; dist -= step) {
     placeOnPath(path, dot, dist / length);
-    if (pulseClears(root, dot, clearance)) return;
+    if (pulseClears(root, dot, clearance)) {
+      restore();
+      return;
+    }
   }
   placeOnPath(path, dot, 0);
+  restore();
 }
 
 function ring(root: HTMLElement, name: string, color: string | null): void {
@@ -499,7 +517,7 @@ const updateRegulates: SceneUpdater = (root, t, opts) => {
     placeOnPath(returnC, pulseC, u);
   } else if (shown >= 0.55 && pulse && returnB) {
     setHidden(pulse, false);
-    placeParked(root, returnB, pulse);
+    placeParked(root, returnB, pulse, ["badge-tighten", "badge-harden"]);
     setHidden(pulseC, true);
   }
   const ringOn = shown >= 0.55 && shown < 0.85;
@@ -525,7 +543,7 @@ const updateEvidence: SceneUpdater = (root, t, opts) => {
   const returnC = pathOf(root, "p-return-c");
   if (pulse && returnC) {
     setHidden(pulse, false);
-    if (shown >= 0.75) placeParked(root, returnC, pulse);
+    if (shown >= 0.75) placeParked(root, returnC, pulse, ["chip-trigger", "chip-tighten", "chip-harden"]);
     else placeOnPath(returnC, pulse, shown / 0.75);
   }
   if (pulse && returnA && shown < 0.01) placeOnPath(returnA, pulse, 0);

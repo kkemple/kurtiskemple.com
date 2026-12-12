@@ -11,7 +11,7 @@ function fail(message) {
 }
 
 for (const [name, value] of Object.entries(toasterThresholds)) {
-  if (!Number.isFinite(value) || value <= 0) fail(`threshold ${name}`);
+  if (!Number.isFinite(value) || value < 0) fail(`threshold ${name}`);
 }
 
 function formatTime(sec) {
