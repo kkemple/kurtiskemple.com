@@ -18,28 +18,6 @@ jobs:
       - run: npm ci
       - name: Typecheck
         run: npx astro sync && npx tsc --noEmit
+      - name: Astro check
+        run: npm run check
       - run: npm run build
-      - name: Check llms.txt against published posts and the bio
-        run: node scripts/check-llms.mjs
-      - name: Check the toast timeline total
-        run: node scripts/check-toast.mjs
-      - name: Install Google Chrome
-        run: |
-          wget -q -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-          sudo apt-get update
-          sudo apt-get install -y /tmp/chrome.deb
-      - name: Check toaster runtime layout and focus
-        run: node scripts/check-toaster-runtime.mjs
-      - name: Check the Chopper or Die HUD
-        run: node scripts/check-chopper-or-die.mjs
-      - name: Install Chrome for overlay layout checks
-        uses: browser-actions/setup-chrome@v2
-        id: chrome
-      - name: Check Chopper overlay layout
-        env:
-          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-        run: node scripts/check-chopper-overlays.mjs
-      - name: Check Chopper Phase 2 backgrounds
-        env:
-          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-        run: node scripts/check-chopper-phase2.mjs

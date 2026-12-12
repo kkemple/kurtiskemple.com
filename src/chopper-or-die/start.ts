@@ -161,10 +161,6 @@ export function startChopper(): ReturnType<typeof createSession> {
   const audio = new SoundEngine();
   const session = createSession(audio, hud);
   audio.bindPlaying(() => session.game.mode === "playing");
-  const env = (import.meta as { env?: { DEV?: boolean } }).env;
-  if (env?.DEV === true) {
-    (globalThis as { __chopper?: typeof session }).__chopper = session;
-  }
 
   const toggleMute = (): void => {
     audio.unlock();
