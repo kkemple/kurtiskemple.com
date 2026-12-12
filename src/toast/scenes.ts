@@ -278,6 +278,43 @@ function setArcStroke(root: HTMLElement, color: string): void {
   }
 }
 
+function snapArrow(root: HTMLElement, pathId: string, targetId: string): void {
+  const path = pathOf(root, pathId);
+  const target = q(root, targetId);
+  if (!path || !target) return;
+  const ctm = path.getScreenCTM();
+  if (!ctm) return;
+  const length = path.getTotalLength();
+  if (length < 1) return;
+  const end = path.getPointAtLength(length);
+  const before = path.getPointAtLength(Math.max(0, length - 1));
+  const dirX = end.x - before.x;
+  const dirY = end.y - before.y;
+  const box = target.getBoundingClientRect();
+  const inv = ctm.inverse();
+  const horizontal = Math.abs(dirX) >= Math.abs(dirY);
+  const screen = new DOMPoint(end.x, end.y).matrixTransform(ctm);
+  const sx = horizontal ? (dirX >= 0 ? box.left : box.right) : screen.x;
+  const sy = horizontal ? screen.y : dirY >= 0 ? box.top : box.bottom;
+  const user = new DOMPoint(sx, sy).matrixTransform(inv);
+  const d = path.getAttribute("d") ?? "";
+  const next = horizontal
+    ? d.replace(/H\s*[-+\d.]+$/, `H ${user.x.toFixed(2)}`)
+    : d.replace(/V\s*[-+\d.]+$/, `V ${user.y.toFixed(2)}`);
+  if (next !== d) path.setAttribute("d", next);
+}
+
+function snapLoop(root: HTMLElement): void {
+  const pairs: Array<[string, string]> = [
+    ["p-forward-a", "node-pipe"],
+    ["p-forward-b", "node-prod"],
+    ["p-return-a", "node-ver"],
+    ["p-return-b", "node-spec"],
+    ["p-return-c", "node-pipe"],
+  ];
+  for (const [pathId, targetId] of pairs) snapArrow(root, pathId, targetId);
+}
+
 function placeForward(root: HTMLElement, dot: SVGElement, progress: number): void {
   const first = pathOf(root, "p-forward-a");
   const second = pathOf(root, "p-forward-b");
@@ -316,6 +353,7 @@ function ring(root: HTMLElement, name: string, color: string | null): void {
 }
 
 const updateRegulates: SceneUpdater = (root, t, opts) => {
+  snapLoop(root);
   const shown = opts.reduced ? 1 : clamp01(t);
   const token = svg(root, "token");
   const pulse = svg(root, "pulse");
@@ -368,6 +406,7 @@ const updateRegulates: SceneUpdater = (root, t, opts) => {
 };
 
 const updateEvidence: SceneUpdater = (root, t, opts) => {
+  snapLoop(root);
   const shown = opts.reduced ? 1 : clamp01(t);
   const prod = q(root, "prod-label");
   if (prod) {

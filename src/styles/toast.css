@@ -833,8 +833,6 @@ html.scroll-lock { overflow: hidden; }
   justify-content: center;
   text-align: center;
 }
-.scene[data-variant='tall'][data-scene='feedback-loop'] .html-node { width: 47%; height: 17.5%; }
-.scene[data-variant='wide'][data-scene='feedback-loop'] .html-node { width: 15.5%; height: 12%; }
 .scene[data-variant='tall'][data-scene='feedback-loop'] .float-chip {
   white-space: normal;
   max-width: 150px;

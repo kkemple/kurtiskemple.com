@@ -352,6 +352,50 @@ const measureExpression = `(() => {
     if (!element) return -1;
     return Number.parseFloat(getComputedStyle(element).opacity);
   };
+  const rasterLoop = async (svg) => {
+    if (!svg) return null;
+    const box = svg.getBoundingClientRect();
+    const w = Math.max(1, Math.ceil(box.width));
+    const h = Math.max(1, Math.ceil(box.height));
+    const clone = svg.cloneNode(true);
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.setAttribute("width", String(w));
+    clone.setAttribute("height", String(h));
+    clone.querySelectorAll("circle").forEach((node) => node.remove());
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml;charset=utf-8" }));
+    const img = new Image();
+    try {
+      await new Promise((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error("svg"));
+        img.src = url;
+      });
+    } catch {
+      URL.revokeObjectURL(url);
+      return null;
+    }
+    const canvasEl = document.createElement("canvas");
+    canvasEl.width = w;
+    canvasEl.height = h;
+    const ctx = canvasEl.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    return { ctx, box, w, h };
+  };
+  const tealAt = (shot, x, y) => {
+    const px = Math.round(x - shot.box.left);
+    const py = Math.round(y - shot.box.top);
+    for (let dy = -2; dy <= 2; dy += 1) {
+      for (let dx = -2; dx <= 2; dx += 1) {
+        const sx = px + dx;
+        const sy = py + dy;
+        if (sx < 0 || sy < 0 || sx >= shot.w || sy >= shot.h) continue;
+        const pixel = shot.ctx.getImageData(sx, sy, 1, 1).data;
+        if (pixel[0] < 90 && pixel[1] > 160 && pixel[2] > 140 && pixel[3] > 128) return true;
+      }
+    }
+    return false;
+  };
   return (async () => {
     const rows = [];
     const cues = [];
@@ -476,25 +520,7 @@ const measureExpression = `(() => {
           const dy = point.y < box.top ? box.top - point.y : point.y > box.bottom ? point.y - box.bottom : 0;
           return { inside: false, distance: Math.hypot(dx, dy) };
         };
-        const pathSegments = (path) => {
-          const length = path.getTotalLength();
-          const points = [];
-          const step = 6;
-          for (let dist = 0; dist <= length; dist += step) {
-            const point = path.getPointAtLength(Math.min(dist, length));
-            points.push(screenOf(path, point.x, point.y));
-          }
-          const end = path.getPointAtLength(length);
-          points.push(screenOf(path, end.x, end.y));
-          const segments = [];
-          for (let index = 1; index < points.length; index += 1) {
-            const from = points[index - 1];
-            const to = points[index];
-            if (Math.hypot(to.x - from.x, to.y - from.y) > 24) continue;
-            segments.push([from, to]);
-          }
-          return segments;
-        };
+        const shot = await rasterLoop(canvas.querySelector(".diagram-frame svg"));
         const drawn = [];
         for (const [pathId, target] of arrows) {
           const path = canvas.querySelector("#" + pathId);
@@ -521,90 +547,142 @@ const measureExpression = `(() => {
           const span = Math.hypot(end.x - before.x, end.y - before.y) || 1;
           const unitX = (end.x - before.x) / span;
           const unitY = (end.y - before.y) / span;
-          const markerNode = path.ownerSVGElement ? path.ownerSVGElement.querySelector("marker") : null;
-          const refX = markerNode ? Number(markerNode.getAttribute("refX")) : 10;
-          const refY = markerNode ? Number(markerNode.getAttribute("refY")) : 5;
-          const markerWidth = markerNode ? Number(markerNode.getAttribute("markerWidth")) : 12;
-          const markerHeight = markerNode ? Number(markerNode.getAttribute("markerHeight")) : 12;
-          const view = (markerNode && markerNode.getAttribute("viewBox") ? markerNode.getAttribute("viewBox") : "0 0 10 10").split(/[\s,]+/).map(Number);
-          const vbWidth = view[2] || 10;
-          const vbHeight = view[3] || 10;
-          const pillBoxes = [...canvas.querySelectorAll(".html-node, .float-chip")].filter((element) => visible(element)).map((element) => element.getBoundingClientRect());
-          const insetOf = (px, py) => {
-            let deepest = 0;
-            for (const rect of pillBoxes) {
-              if (px <= rect.left || px >= rect.right || py <= rect.top || py >= rect.bottom) continue;
-              deepest = Math.max(deepest, Math.min(px - rect.left, rect.right - px, py - rect.top, rect.bottom - py));
+          const markerRef = path.getAttribute("marker-end") || "";
+          const hashAt = markerRef.indexOf("#");
+          const closeAt = markerRef.indexOf(")", hashAt + 1);
+          const markerId = hashAt >= 0 && closeAt > hashAt ? markerRef.slice(hashAt + 1, closeAt) : "";
+          const markerNode = markerId && path.ownerSVGElement ? [...path.ownerSVGElement.querySelectorAll("marker")].find((node) => node.getAttribute("id") === markerId) : null;
+          if (!markerNode) spec.push(pathId + " marker missing");
+          else {
+            const refX = Number(markerNode.getAttribute("refX"));
+            const refY = Number(markerNode.getAttribute("refY"));
+            const markerWidth = Number(markerNode.getAttribute("markerWidth"));
+            const markerHeight = Number(markerNode.getAttribute("markerHeight"));
+            const view = (markerNode.getAttribute("viewBox") || "0 0 10 10").split(/[\s,]+/).map(Number);
+            const vbWidth = view[2] || 10;
+            const vbHeight = view[3] || 10;
+            const pillBoxes = [...canvas.querySelectorAll(".html-node, .float-chip")].filter((element) => visible(element)).map((element) => element.getBoundingClientRect());
+            const insetOf = (px, py) => {
+              let deepest = 0;
+              for (const rect of pillBoxes) {
+                if (px <= rect.left || px >= rect.right || py <= rect.top || py >= rect.bottom) continue;
+                deepest = Math.max(deepest, Math.min(px - rect.left, rect.right - px, py - rect.top, rect.bottom - py));
+              }
+              return deepest;
+            };
+            let markerCovered = 0;
+            for (const vx of [0, vbWidth / 2, vbWidth]) {
+              for (const vy of [1.5, refY, 8.5]) {
+                const along = ((vx - refX) / vbWidth) * markerWidth;
+                const across = ((vy - refY) / vbHeight) * markerHeight;
+                const sample = screenOf(path, end.x + unitX * along - unitY * across, end.y + unitY * along + unitX * across);
+                markerCovered = Math.max(markerCovered, insetOf(sample.x, sample.y));
+              }
             }
-            return deepest;
-          };
-          let markerCovered = 0;
-          for (const vx of [0, vbWidth / 2, vbWidth]) {
-            for (const vy of [1.5, refY, 8.5]) {
-              const along = ((vx - refX) / vbWidth) * markerWidth;
-              const across = ((vy - refY) / vbHeight) * markerHeight;
-              const sample = screenOf(path, end.x + unitX * along - unitY * across, end.y + unitY * along + unitX * across);
-              markerCovered = Math.max(markerCovered, insetOf(sample.x, sample.y));
-            }
+            if (markerCovered > 2) spec.push(pathId + " marker covered");
+            const along = ((4 - refX) / vbWidth) * markerWidth;
+            const across = ((3.2 - refY) / vbHeight) * markerHeight;
+            const wing = screenOf(path, end.x + unitX * along - unitY * across, end.y + unitY * along + unitX * across);
+            const painted = shot ? tealAt(shot, wing.x, wing.y) : false;
+            if (!painted) spec.push(pathId + " marker invisible");
           }
-          if (markerCovered > 2) spec.push(pathId + " marker covered");
-          if (pathId.indexOf("p-return") === 0) drawn.push([pathId, pathSegments(path)]);
+          if (pathId.indexOf("p-return") === 0) drawn.push(path);
         }
         const spanOverlap = (a1, a2, b1, b2) => Math.min(Math.max(a1, a2), Math.max(b1, b2)) - Math.max(Math.min(a1, a2), Math.min(b1, b2));
-        const shared = new Set();
+        const axisSegments = (path) => {
+          const raw = path.getAttribute("d") || "";
+          const tokens = [];
+          let buf = "";
+          for (const ch of raw) {
+            if (ch === " " || ch === "M" || ch === "H" || ch === "V") {
+              if (buf) tokens.push(buf);
+              buf = "";
+              if (ch !== " ") tokens.push(ch);
+            } else buf += ch;
+          }
+          if (buf) tokens.push(buf);
+          const ctm = path.getScreenCTM();
+          const to = (ux, uy) => new DOMPoint(ux, uy).matrixTransform(ctm);
+          const segments = [];
+          let x = 0;
+          let y = 0;
+          let index = 0;
+          while (index < tokens.length) {
+            const cmd = tokens[index];
+            index += 1;
+            if (cmd === "M") {
+              x = Number(tokens[index]);
+              y = Number(tokens[index + 1]);
+              index += 2;
+            } else if (cmd === "H") {
+              const next = Number(tokens[index]);
+              index += 1;
+              segments.push({ horizontal: true, a: to(x, y), b: to(next, y) });
+              x = next;
+            } else if (cmd === "V") {
+              const next = Number(tokens[index]);
+              index += 1;
+              segments.push({ horizontal: false, a: to(x, y), b: to(x, next) });
+              y = next;
+            }
+          }
+          return segments;
+        };
+        const noted = new Set();
         for (let left = 0; left < drawn.length; left += 1) {
           for (let right = left + 1; right < drawn.length; right += 1) {
-            const label = drawn[left][0] + " shares " + drawn[right][0];
-            if (shared.has(label)) continue;
-            for (const [a, b] of drawn[left][1]) {
-              for (const [c, d] of drawn[right][1]) {
-                const horizontal = Math.abs(a.y - b.y) < 1.5 && Math.abs(c.y - d.y) < 1.5;
-                const vertical = Math.abs(a.x - b.x) < 1.5 && Math.abs(c.x - d.x) < 1.5;
-                const overlap = horizontal ? spanOverlap(a.x, b.x, c.x, d.x) : vertical ? spanOverlap(a.y, b.y, c.y, d.y) : 0;
-                const apart = horizontal ? Math.abs(a.y - c.y) : vertical ? Math.abs(a.x - c.x) : Infinity;
-                if (overlap > 4 && apart < 2 && !shared.has(label)) {
-                  shared.add(label);
-                  spec.push(label);
-                }
-                const near = drawn[left][0] + " near " + drawn[right][0];
-                if (overlap > 4 && apart < 10 && !shared.has(near)) {
-                  shared.add(near);
-                  spec.push(near + " " + apart.toFixed(1));
+            for (const first of axisSegments(drawn[left])) {
+              for (const second of axisSegments(drawn[right])) {
+                if (first.horizontal !== second.horizontal) continue;
+                const overlap = first.horizontal
+                  ? spanOverlap(first.a.x, first.b.x, second.a.x, second.b.x)
+                  : spanOverlap(first.a.y, first.b.y, second.a.y, second.b.y);
+                const apart = first.horizontal ? Math.abs(first.a.y - second.a.y) : Math.abs(first.a.x - second.a.x);
+                const label = drawn[left].id + " near " + drawn[right].id;
+                if (overlap > 0 && apart < 10 && !noted.has(label)) {
+                  noted.add(label);
+                  spec.push(label + " " + apart.toFixed(1));
                 }
               }
             }
           }
         }
         const textBoxes = [];
-        for (const element of canvas.querySelectorAll(".rm-row span, .float-chip")) {
+        for (const element of canvas.querySelectorAll(".float-chip")) {
+          if (!visible(element)) continue;
+          textBoxes.push([element.getAttribute("data-el") || "chip", element.getBoundingClientRect()]);
+        }
+        for (const element of canvas.querySelectorAll(".rm-row span")) {
           if (!visible(element)) continue;
           const range = document.createRange();
           range.selectNodeContents(element);
           const rect = range.getBoundingClientRect();
           if (rect.width < 1 || rect.height < 1) continue;
-          textBoxes.push([element.getAttribute("data-el") || "rm-row", rect]);
+          textBoxes.push(["rm-row", rect]);
         }
         const crossed = new Set();
-        const distToRect = (point, rect) => {
-          const dx = point.x < rect.left ? rect.left - point.x : point.x > rect.right ? point.x - rect.right : 0;
-          const dy = point.y < rect.top ? rect.top - point.y : point.y > rect.bottom ? point.y - rect.bottom : 0;
-          return Math.hypot(dx, dy);
-        };
         for (const idName of ["p-forward-a", "p-forward-b", "p-return-a", "p-return-b", "p-return-c"]) {
           const path = canvas.querySelector("#" + idName);
           const ctm = path ? path.getScreenCTM() : null;
           if (!path || !ctm || !path.getTotalLength()) continue;
           const scale = Math.hypot(ctm.a, ctm.b) || 1;
           const halfStroke = 1.5 * scale;
-          const length = path.getTotalLength();
-          const samples = [];
-          for (let dist = 0; dist <= length; dist += 3) {
-            const point = path.getPointAtLength(Math.min(dist, length));
-            samples.push(screenOf(path, point.x, point.y));
-          }
           for (const [name, rect] of textBoxes) {
             let nearest = Infinity;
-            for (const sample of samples) nearest = Math.min(nearest, distToRect(sample, rect));
+            for (const segment of axisSegments(path)) {
+              const horizontal = segment.horizontal;
+              const x1 = Math.min(segment.a.x, segment.b.x);
+              const x2 = Math.max(segment.a.x, segment.b.x);
+              const y1 = Math.min(segment.a.y, segment.b.y);
+              const y2 = Math.max(segment.a.y, segment.b.y);
+              const gapX = horizontal
+                ? (x2 < rect.left ? rect.left - x2 : x1 > rect.right ? x1 - rect.right : 0)
+                : (segment.a.x < rect.left ? rect.left - segment.a.x : segment.a.x > rect.right ? segment.a.x - rect.right : 0);
+              const gapY = horizontal
+                ? (segment.a.y < rect.top ? rect.top - segment.a.y : segment.a.y > rect.bottom ? segment.a.y - rect.bottom : 0)
+                : (y2 < rect.top ? rect.top - y2 : y1 > rect.bottom ? y1 - rect.bottom : 0);
+              nearest = Math.min(nearest, Math.hypot(gapX, gapY));
+            }
             const clearance = nearest - halfStroke;
             if (clearance < 8 && !crossed.has(idName + " " + name)) {
               crossed.add(idName + " " + name);
@@ -649,6 +727,18 @@ const measureExpression = `(() => {
           }
           if (nearest !== owner) spec.push(chipName + " nearest " + nearest);
           if (ownerGap > 40) spec.push(chipName + " gap " + Math.round(ownerGap));
+        }
+        for (const node of canvas.querySelectorAll(".html-node")) {
+          const rect = node.getBoundingClientRect();
+          if (rect.width < 150 || rect.height < 56) spec.push((node.getAttribute("data-el") || "pill") + " size " + Math.round(rect.width) + "x" + Math.round(rect.height));
+          const pad = Number.parseFloat(getComputedStyle(node).paddingTop);
+          if (pad < 7.5) spec.push((node.getAttribute("data-el") || "pill") + " pad " + pad);
+          const holder = node.querySelector("[data-el='prod-label']") || node;
+          const saved = holder.textContent;
+          holder.textContent = "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
+          const grown = node.getBoundingClientRect().width;
+          holder.textContent = saved;
+          if (grown < rect.width + 8) spec.push((node.getAttribute("data-el") || "pill") + " fixed width");
         }
         const pills = [...canvas.querySelectorAll(".html-node, .float-chip")].filter((element) => visible(element));
         for (let left = 0; left < pills.length; left += 1) {
@@ -741,6 +831,36 @@ const measureExpression = `(() => {
       });
     }
     if (!reduced) {
+      seek(19, 0.02);
+      const tokenPoint = () => {
+        const token = canvas.querySelector("[data-el='token']");
+        const path = canvas.querySelector("#p-forward-a");
+        if (!token || !path || !path.getScreenCTM()) return null;
+        return new DOMPoint(Number(token.getAttribute("cx")), Number(token.getAttribute("cy"))).matrixTransform(path.getScreenCTM());
+      };
+      const pathEnd = (id) => {
+        const path = canvas.querySelector("#" + id);
+        if (!path || !path.getScreenCTM() || !path.getTotalLength()) return null;
+        const end = path.getPointAtLength(path.getTotalLength());
+        return new DOMPoint(end.x, end.y).matrixTransform(path.getScreenCTM());
+      };
+      const apart = (a, b) => (a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 999);
+      const forwardA = canvas.querySelector("#p-forward-a");
+      const forwardB = canvas.querySelector("#p-forward-b");
+      if (!forwardA || !forwardB) cues.push("beat 19 forward missing");
+      else {
+        const lenA = forwardA.getTotalLength();
+        const lenB = forwardB.getTotalLength();
+        const endA = pathEnd("p-forward-a");
+        const endB = pathEnd("p-forward-b");
+        seek(19, 0.25 * (lenA / (lenA + lenB)) * 0.99);
+        const early = tokenPoint();
+        if (apart(early, endA) > 12) cues.push("beat 19 token missed forward-a " + apart(early, endA).toFixed(1));
+        seek(19, 0.248);
+        const late = tokenPoint();
+        if (apart(late, endB) > 12) cues.push("beat 19 token missed forward-b " + apart(late, endB).toFixed(1));
+        if (apart(early, endA) > apart(late, endA) && apart(late, endB) > apart(early, endB)) cues.push("beat 19 token order");
+      }
       seek(6, 0.15);
       if (opacityOf("row-1") > 0.05) cues.push("beat 6 t=0.15 row-1 opacity " + opacityOf("row-1"));
       seek(6, 0.5);

@@ -258,7 +258,7 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
   const forwardA = wide ? "M 272 80 H 476.6" : "M 100 74 V 116.75";
   const forwardB = wide ? "M 656 80 H 860.6" : "M 100 184 V 226.75";
   const retA = wide ? "M 1000 118 V 470 H 651.4" : "M 192 284 H 300 V 306.75";
-  const retB = wide ? "M 470 470 H 180 V 113.5" : "M 340 330 H 366 V 18 H 186.95";
+  const retB = wide ? "M 470 470 H 180 V 113.5" : "M 340 330 H 368 V 18 H 186.95";
   const retC = wide ? "M 564 434 V 113.5" : "M 250 360 V 376 H 4 V 150 H 13.05";
   const nodes = wide
     ? [
@@ -275,7 +275,7 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
       ];
   const beside = wide
     ? { tighten: ["26.6%", "27%"], trigger: ["78%", "27%"], harden: ["59.9%", "27%"] }
-    : { tighten: ["74%", "18%"], trigger: ["27.03%", "calc(68.42% + 64px)"], harden: ["74%", "39.47%"] };
+    : { tighten: ["73%", "18%"], trigger: ["27.03%", "calc(68.42% + 64px)"], harden: ["73%", "39.47%"] };
   const markers = kind === "regulates"
     ? `<div data-rm-only class="rm-row"><span class="t-label">1 FAILURE</span><span class="t-label">2 EVIDENCE TO SPEC AND PIPELINE</span><span class="t-label">3 RETRY OK</span></div>`
     : "";
