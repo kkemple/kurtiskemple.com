@@ -135,6 +135,8 @@ export const GG_FULLY_VISIBLE_FRAC = 0.364;
 export const GG_FULLY_VISIBLE_MI = 10.9;
 export const STATE_CROSSING_S2 = 0.94;
 export const STATE_CROSSING_S4 = 0.04;
+export const STATE_CROSSING_S8 = 0.93;
+export const CF_FULLY_VISIBLE_FRAC = ((960 - 300) / (960 + 300)) * 0.8;
 export const TEAL_ON_WHITE_RATIO = 2.2;
 export const SNOW_ON_GRANITE_RATIO = 2.3;
 
@@ -145,7 +147,13 @@ export function roadOutlineColor(stageId: number): string {
 }
 
 export function isPixelStage(stageId: number): boolean {
-  return stageId === 1 || stageId === 2 || stageId === 3 || stageId === 4;
+  return (
+    stageId === 1 ||
+    stageId === 2 ||
+    stageId === 3 ||
+    stageId === 4 ||
+    stageId === 8
+  );
 }
 
 function channel(hex: string, index: number): number {

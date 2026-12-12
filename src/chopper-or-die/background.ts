@@ -89,6 +89,19 @@ import {
   wrappingLayer4,
   wrappingLayers4,
 } from "./stage-4";
+import {
+  composeFg8,
+  composeStage8,
+  FRAME_PROPS_S8,
+  hero8,
+  mid8,
+  placedPropSlots8,
+  props8,
+  propsSlots8,
+  skyStack8,
+  WRAP_LAYERS_S8,
+  wrappingLayer8,
+} from "./stage-08";
 
 const HORIZON = ART_HORIZON;
 
@@ -864,6 +877,7 @@ export const FRAME_PROPS = {
   },
   s3: FRAME_PROPS_S3,
   s4: FRAME_PROPS_S4,
+  s8: FRAME_PROPS_S8,
 };
 
 function propsForStage2(p: number): readonly PropSlot[] {
@@ -887,6 +901,7 @@ function propsForStage(
     return FRAME_PROPS.s1.map(([kind, x]) => [kind, wrap(x - off, ART_W)] as const);
   }
   if (stageId === 4) return propsSlots4(p, scroll);
+  if (stageId === 8) return propsSlots8(p, scroll);
   const base = propsForStage2(p);
   return base.map((slot) => [slot[0], wrap(slot[1] - off, ART_W)] as const);
 }
@@ -906,6 +921,7 @@ function placedPropSlots(
   p: number,
   scroll: number,
 ): readonly PropSlot[] {
+  if (stageId === 8) return placedPropSlots8(p, scroll);
   const snowy = stageId === 2 && p >= 0.6;
   const exclude = stageExcludeBounds(stageId, p);
   return filterPropSlots(stageId, propsForStage(stageId, p, scroll), snowy, exclude);
@@ -1033,6 +1049,7 @@ function skyLayer(stageId: number, p: number, scroll: number): PixelCanvas {
     return stackArt([sky3(p), sun3(p), clouds3(scroll, p)]);
   }
   if (stageId === 4) return skyStack4(p, scroll);
+  if (stageId === 8) return skyStack8(p, scroll);
   return mk()[0];
 }
 
@@ -1041,6 +1058,7 @@ function midLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   if (stageId === 2) return mid2(scroll, p);
   if (stageId === 3) return mid3(scroll, p);
   if (stageId === 4) return mid4(scroll, p);
+  if (stageId === 8) return mid8(scroll);
   return mk()[0];
 }
 
@@ -1095,6 +1113,7 @@ function wrappingLayersForStage(stageId: number): readonly WrapLayerName[] {
   if (stageId === 2) return ["sky", "clouds", "mid", "fg", "props"];
   if (stageId === 3) return wrappingLayers3();
   if (stageId === 4) return [...wrappingLayers4()];
+  if (stageId === 8) return [...WRAP_LAYERS_S8];
   return [];
 }
 
@@ -1150,6 +1169,17 @@ function wrappingLayerCanvas(
       layer === "props"
     ) {
       return wrappingLayer4(layer, progress, scroll, seal, offOverride);
+    }
+  }
+  if (stageId === 8) {
+    if (
+      layer === "sky" ||
+      layer === "clouds" ||
+      layer === "mid" ||
+      layer === "fg" ||
+      layer === "props"
+    ) {
+      return wrappingLayer8(layer, progress, scroll, seal, offOverride);
     }
   }
   return mk()[0];
@@ -1432,6 +1462,7 @@ function heroLayer(stageId: number, p: number): PixelCanvas {
   if (stageId === 2) return hero2(p);
   if (stageId === 3) return hero3(p);
   if (stageId === 4) return hero4(p);
+  if (stageId === 8) return hero8(p);
   return mk()[0];
 }
 
@@ -1450,6 +1481,7 @@ function propsLayer(stageId: number, p: number, scroll: number): PixelCanvas {
     return props3(placedPropSlots(3, p, scroll));
   }
   if (stageId === 4) return props4(propsSlots4(p, scroll));
+  if (stageId === 8) return props8(placedPropSlots8(p, scroll));
   return mk()[0];
 }
 
@@ -1458,6 +1490,7 @@ function fgLayer(stageId: number, scroll: number): PixelCanvas {
   if (stageId === 2) return fg2(scroll);
   if (stageId === 3) return fg3(scroll);
   if (stageId === 4) return wrappingLayer4("fg", 0, scroll);
+  if (stageId === 8) return wrappingLayer8("fg", 0, scroll);
   return mk()[0];
 }
 
@@ -1688,6 +1721,10 @@ function composeStageBackground(
   }
   if (stageId === 4) {
     composeStage4(g, progress, scroll);
+    return;
+  }
+  if (stageId === 8) {
+    composeStage8(g, progress, scroll);
   }
 }
 
@@ -1710,6 +1747,10 @@ function composeForegroundStrip(
   }
   if (stageId === 4) {
     composeFg4(g, scroll);
+    return;
+  }
+  if (stageId === 8) {
+    composeFg8(g, scroll);
   }
 }
 
