@@ -438,7 +438,7 @@ function pulseClears(root: HTMLElement, dot: SVGElement, clearance: number): boo
   return true;
 }
 
-function placeParked(root: HTMLElement, path: SVGPathElement, dot: SVGElement, names: string[]): void {
+function parkedFraction(root: HTMLElement, path: SVGPathElement, dot: SVGElement, names: string[]): number {
   const extras = names.flatMap((name) => {
     const node = q(root, name);
     return node ? [node] : [];
@@ -454,7 +454,7 @@ function placeParked(root: HTMLElement, path: SVGPathElement, dot: SVGElement, n
   const ctm = path.getScreenCTM();
   if (length < 1 || !ctm) {
     restore();
-    return;
+    return 0;
   }
   const scale = Math.hypot(ctm.a, ctm.b) || 1;
   const step = Math.max(1, 4 / scale);
@@ -463,11 +463,135 @@ function placeParked(root: HTMLElement, path: SVGPathElement, dot: SVGElement, n
     placeOnPath(path, dot, dist / length);
     if (pulseClears(root, dot, clearance)) {
       restore();
-      return;
+      return dist / length;
     }
   }
   placeOnPath(path, dot, 0);
   restore();
+  return 0;
+}
+
+function firstClearFraction(root: HTMLElement, path: SVGPathElement, dot: SVGElement, names: string[], end: number): number {
+  const extras = names.flatMap((name) => {
+    const node = q(root, name);
+    return node ? [node] : [];
+  });
+  const wasHidden = extras.map((node) => node.hidden);
+  for (const node of extras) node.hidden = false;
+  const restore = () => {
+    extras.forEach((node, index) => {
+      node.hidden = wasHidden[index];
+    });
+  };
+  const length = path.getTotalLength();
+  const ctm = path.getScreenCTM();
+  if (length < 1 || !ctm) {
+    restore();
+    return 0;
+  }
+  const scale = Math.hypot(ctm.a, ctm.b) || 1;
+  const step = Math.max(1, 4 / scale);
+  for (let dist = 0; dist <= end * length; dist += step) {
+    placeOnPath(path, dot, dist / length);
+    if (pulseClears(root, dot, loopClearance(root))) {
+      restore();
+      return dist / length;
+    }
+  }
+  restore();
+  return end;
+}
+
+function samplePath(path: SVGPathElement, from: number, to: number): DOMPoint[] {
+  const length = path.getTotalLength();
+  const points: DOMPoint[] = [];
+  const steps = Math.max(1, Math.ceil(Math.abs(to - from) * length / 2));
+  for (let step = 0; step <= steps; step += 1) {
+    points.push(path.getPointAtLength(length * (from + (to - from) * (step / steps))));
+  }
+  return points;
+}
+
+function placeAlong(dot: SVGElement, points: DOMPoint[], progress: number): void {
+  if (points.length === 0) return;
+  const spans: number[] = [];
+  let total = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    const span = Math.hypot(points[index].x - points[index - 1].x, points[index].y - points[index - 1].y);
+    spans.push(span);
+    total += span;
+  }
+  let remain = clamp01(progress) * total;
+  for (let index = 0; index < spans.length; index += 1) {
+    if (remain <= spans[index] || index === spans.length - 1) {
+      const blend = spans[index] === 0 ? 0 : Math.min(1, remain / spans[index]);
+      const from = points[index];
+      const to = points[index + 1];
+      dot.setAttribute("cx", (from.x + (to.x - from.x) * blend).toFixed(2));
+      dot.setAttribute("cy", (from.y + (to.y - from.y) * blend).toFixed(2));
+      return;
+    }
+    remain -= spans[index];
+  }
+}
+
+function liftClear(root: HTMLElement, dot: SVGElement, points: DOMPoint[], clearance: number): DOMPoint[] {
+  const guide = root.querySelector("path[data-route]");
+  const ctm = guide instanceof SVGGraphicsElement ? guide.getScreenCTM() : null;
+  const scale = ctm ? Math.hypot(ctm.a, ctm.b) || 1 : 1;
+  const radius = Number(dot.getAttribute("r")) * scale;
+  return points.map((point) => {
+    let x = point.x;
+    let y = point.y;
+    for (let pass = 0; pass < 4; pass += 1) {
+      if (!ctm) break;
+      const center = new DOMPoint(x, y).matrixTransform(ctm);
+      const circle = { cx: center.x, cy: center.y, radius };
+      let worst = clearance;
+      let rect: DOMRect | null = null;
+      const consider = (box: DOMRect) => {
+        const gap = gapToRect(circle.cx, circle.cy, circle.radius, box);
+        if (gap < worst) {
+          worst = gap;
+          rect = box;
+        }
+      };
+      for (const pill of root.querySelectorAll(".html-node, .float-chip")) {
+        if (!(pill instanceof HTMLElement) || pill.hidden) continue;
+        const box = pill.getBoundingClientRect();
+        if (box.width < 1 || box.height < 1) continue;
+        consider(box);
+      }
+      const svgRoot = dot.ownerSVGElement;
+      if (svgRoot) {
+        for (const path of svgRoot.querySelectorAll("path[data-route]")) {
+          if (!(path instanceof SVGPathElement)) continue;
+          const head = arrowheadRect(path);
+          if (head) consider(head);
+        }
+      }
+      if (!rect || worst >= clearance) break;
+      const box = rect as DOMRect;
+      let dx = circle.cx - Math.min(Math.max(circle.cx, box.left), box.right);
+      let dy = circle.cy - Math.min(Math.max(circle.cy, box.top), box.bottom);
+      if (dx === 0 && dy === 0) {
+        const left = circle.cx - box.left;
+        const right = box.right - circle.cx;
+        const top = circle.cy - box.top;
+        const bottom = box.bottom - circle.cy;
+        const min = Math.min(left, right, top, bottom);
+        if (min === left) dx = -1;
+        else if (min === right) dx = 1;
+        else if (min === top) dy = -1;
+        else dy = 1;
+      }
+      const dist = Math.hypot(dx, dy) || 1;
+      const push = (clearance - worst) / scale;
+      x += (dx / dist) * push;
+      y += (dy / dist) * push;
+    }
+    return new DOMPoint(x, y);
+  });
 }
 
 function ring(root: HTMLElement, name: string, color: string | null): void {
@@ -511,13 +635,18 @@ const updateRegulates: SceneUpdater = (root, t, opts) => {
   setHidden(pulse, !traveling && shown < 0.55);
   setHidden(pulseC, !traveling);
   if (traveling && pulse && pulseC && returnA && returnB && returnC) {
+    const names = ["badge-tighten", "badge-harden"];
+    const endA = parkedFraction(root, returnA, pulse, names);
+    const startA = firstClearFraction(root, returnA, pulse, names, endA);
+    const endB = parkedFraction(root, returnB, pulse, names);
+    const startB = firstClearFraction(root, returnB, pulse, names, endB);
     const u = (shown - 0.35) / 0.2;
-    if (u < 0.5) placeOnPath(returnA, pulse, u / 0.5);
-    else placeOnPath(returnB, pulse, (u - 0.5) / 0.5);
+    if (u < 0.5) placeOnPath(returnA, pulse, startA + (u / 0.5) * (endA - startA));
+    else placeOnPath(returnB, pulse, startB + ((u - 0.5) / 0.5) * (endB - startB));
     placeOnPath(returnC, pulseC, u);
   } else if (shown >= 0.55 && pulse && returnB) {
     setHidden(pulse, false);
-    placeParked(root, returnB, pulse, ["badge-tighten", "badge-harden"]);
+    placeOnPath(returnB, pulse, parkedFraction(root, returnB, pulse, ["badge-tighten", "badge-harden"]));
     setHidden(pulseC, true);
   }
   const ringOn = shown >= 0.55 && shown < 0.85;
@@ -539,14 +668,18 @@ const updateEvidence: SceneUpdater = (root, t, opts) => {
     prod.dataset.state = "ok";
   }
   const pulse = svg(root, "pulse");
-  const returnA = pathOf(root, "p-return-a");
   const returnC = pathOf(root, "p-return-c");
   if (pulse && returnC) {
     setHidden(pulse, false);
-    if (shown >= 0.75) placeParked(root, returnC, pulse, ["chip-trigger", "chip-tighten", "chip-harden"]);
-    else placeOnPath(returnC, pulse, shown / 0.75);
+    const names = ["chip-trigger", "chip-tighten", "chip-harden"];
+    const end = parkedFraction(root, returnC, pulse, names);
+    const start = firstClearFraction(root, returnC, pulse, names, end);
+    if (shown >= 0.75) placeOnPath(returnC, pulse, end);
+    else {
+      const points = liftClear(root, pulse, samplePath(returnC, start, end), loopClearance(root) + 2);
+      placeAlong(pulse, points, shown / 0.75);
+    }
   }
-  if (pulse && returnA && shown < 0.01) placeOnPath(returnA, pulse, 0);
   setHidden(q(root, "chip-trigger"), shown < 0.3);
   setHidden(q(root, "chip-tighten"), shown < 0.55);
   setHidden(q(root, "chip-harden"), shown < 0.8);

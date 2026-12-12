@@ -39,7 +39,7 @@ export const CHAPTERS: readonly Chapter[] = [
   { id: 9, code: "09 · THE FACTORY", short: "FACTORY", slug: "factory", name: "The Factory", phrase: "The factory", startBeat: 41 },
 ];
 
-const SCRIPT: readonly Omit<Beat, "start" | "end">[] = [
+export const SCRIPT: readonly Omit<Beat, "start" | "end">[] = [
   { id: 1, ch: 0, dur: 4.0, slug: "title", scene: "title", vo: null, alt: "Title card: Software Factory. Your Delivery Pipeline Is a Toaster." },
   { id: 2, ch: 1, dur: 11.0, slug: "hook", scene: "stickers", vo: "The phrase \"software factory\" is having a moment, and like most good engineering concepts that hit the mainstream, it is already being buried under hype.", alt: "The words software factory buried under hype stickers such as magic, game-changer and disruptive." },
   { id: 3, ch: 1, dur: 7.5, slug: "ten-people", scene: "ten-people", vo: "Ask ten people in tech to define it today and you will get two predictable answers.", alt: "Ten people icons lead to the label two predictable answers." },

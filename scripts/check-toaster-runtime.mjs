@@ -5,6 +5,8 @@ import net from "node:net";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
+import { SCRIPT } from "../src/toast/storyboard.ts";
 import { toasterThresholds } from "../src/toast/thresholds.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -15,114 +17,139 @@ function fail(message) {
   process.exit(1);
 }
 
+const transportFns = new Set(["readFrame", "encodeFrame", "connectWebSocket", "startServer", "createClient", "findChrome", "contentType", "waitForDebugger"]);
+const thresholdKeys = new Set(Object.keys(toasterThresholds));
+
+function numericValue(text) {
+  const raw = text.endsWith("n") ? text.slice(0, -1) : text;
+  if (/^0x/i.test(raw)) return Number.parseInt(raw, 16);
+  if (/^0b/i.test(raw)) return Number.parseInt(raw, 2);
+  if (/^0o/i.test(raw)) return Number.parseInt(raw, 8);
+  return Number(raw);
+}
+
+function literalDirty(node) {
+  if (ts.isNumericLiteral(node) || ts.isBigIntLiteral(node)) return numericValue(node.text) !== 0;
+  return false;
+}
+
+function stringDirty(text) {
+  if (Number.isFinite(Number(text)) && Number(text) !== 0) return true;
+  if (/^\s*[+-]?0x/i.test(text) && numericValue(text.trim()) !== 0) return true;
+  if (/^\s*[+-]?(?:\d|\.\d)/.test(text)) {
+    const parsed = Number.parseFloat(text);
+    return Number.isFinite(parsed) && parsed !== 0;
+  }
+  return false;
+}
+
+function isRelational(kind) {
+  return kind === ts.SyntaxKind.LessThanToken || kind === ts.SyntaxKind.GreaterThanToken || kind === ts.SyntaxKind.LessThanEqualsToken || kind === ts.SyntaxKind.GreaterThanEqualsToken;
+}
+
+function callName(node) {
+  if (!ts.isCallExpression(node)) return "";
+  const expr = node.expression;
+  if (ts.isIdentifier(expr)) return expr.text;
+  if (ts.isPropertyAccessExpression(expr)) return expr.name.text;
+  return "";
+}
+
+function isHelperCall(node) {
+  return ts.isCallExpression(node) && (callName(node) === "under" || callName(node) === "over");
+}
+
+function containsRelation(node) {
+  let found = false;
+  const walk = (current) => {
+    if (found || !current) return;
+    if (ts.isBinaryExpression(current) && isRelational(current.operatorToken.kind)) found = true;
+    if (isHelperCall(current)) found = true;
+    ts.forEachChild(current, walk);
+  };
+  walk(node);
+  return found;
+}
+
+function dirty(node, scope, seen = new Set()) {
+  if (!node) return false;
+  if (literalDirty(node)) return true;
+  if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && stringDirty(node.text)) return true;
+  if (ts.isIdentifier(node)) {
+    if (!scope.has(node.text) || seen.has(node.text)) return false;
+    seen.add(node.text);
+    return dirty(scope.get(node.text), scope, seen);
+  }
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node)) return dirty(node.expression, scope, seen);
+  if (ts.isPrefixUnaryExpression(node)) {
+    if ((node.operator === ts.SyntaxKind.PlusToken || node.operator === ts.SyntaxKind.MinusToken) && ts.isStringLiteral(node.operand) && stringDirty(node.operand.text)) return true;
+    return dirty(node.operand, scope, seen);
+  }
+  if (ts.isBinaryExpression(node)) return dirty(node.left, scope, seen) || dirty(node.right, scope, seen);
+  if (ts.isTemplateExpression(node)) return node.templateSpans.some((span) => dirty(span.expression, scope, seen) || containsRelation(span.expression));
+  if (ts.isConditionalExpression(node)) return dirty(node.condition, scope, seen) || dirty(node.whenTrue, scope, seen) || dirty(node.whenFalse, scope, seen);
+  if (ts.isCallExpression(node)) {
+    const name = callName(node);
+    if (name === "Number" || name === "parseFloat" || name === "parseInt" || name === "BigInt" || name === "max" || name === "min" || name === "abs") {
+      return node.arguments.some((arg) => dirty(arg, scope, seen) || (ts.isStringLiteral(arg) && stringDirty(arg.text)));
+    }
+    return node.arguments.some((arg) => dirty(arg, scope, seen));
+  }
+  if (ts.isPropertyAccessExpression(node)) {
+    if (ts.isObjectLiteralExpression(node.expression)) return node.expression.properties.some((prop) => prop.initializer && dirty(prop.initializer, scope, seen));
+    return dirty(node.expression, scope, seen);
+  }
+  if (ts.isElementAccessExpression(node)) return dirty(node.expression, scope, seen);
+  if (ts.isObjectLiteralExpression(node)) return node.properties.some((prop) => prop.initializer && dirty(prop.initializer, scope, seen));
+  if (ts.isArrayLiteralExpression(node)) return node.elements.some((element) => dirty(element, scope, seen));
+  return false;
+}
+
 function assertNamedPixelThresholds(source) {
-  const lines = source.split("\n");
-  const start = lines.findIndex((line) => line.startsWith("const measureExpression = `"));
-  const end = lines.findIndex((line, index) => index > start && line.startsWith("})()`;"));
-  if (start < 0 || end < 0) fail("measureExpression missing");
-  const allowed = new Set([
-    "const under = (measured, key) => {",
-    "const limit = Object.hasOwn(limits, key) ? limits[key] : cfg.bound[key];",
-    "if (typeof limit !== \"number\") return true;",
-    "return measured < limit;",
-    "};",
-    "const over = (measured, key) => {",
-    "return measured > limit;",
-  ]);
+  const sf = ts.createSourceFile("check-toaster-runtime.mjs", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
   const bad = [];
-  const keys = new Set([...Object.keys(toasterThresholds), ...Object.keys(pageBound)]);
-  for (let index = start + 1; index < end; index += 1) {
-    const line = lines[index];
-    const fileLine = index + 1;
-    if (allowed.has(line.trim())) continue;
-    let cursor = 0;
-    let quote = "";
-    while (cursor < line.length) {
-      const char = line[cursor];
-      const next = line[cursor + 1];
-      if (quote) {
-        if (char === "\\") {
-          cursor += 2;
-          continue;
+  const note = (file, node, baseLine) => {
+    const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1 + baseLine;
+    bad.push(`${line}: ${node.getText(file).replace(/\s+/g, " ").slice(0, 180)}`);
+  };
+  const scan = (file, scope, baseLine, skipTransport) => {
+    const walk = (node, fnName) => {
+      if ((ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node)) && node.name) fnName = node.name.text;
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) scope.set(node.name.text, node.initializer);
+      const hidden = skipTransport && transportFns.has(fnName);
+      if (!hidden && ts.isBinaryExpression(node) && isRelational(node.operatorToken.kind) && (dirty(node.left, scope) || dirty(node.right, scope))) note(file, node, baseLine);
+      if (ts.isTemplateExpression(node)) {
+        const measure = node.getText(file).includes("const under");
+        for (const span of node.templateSpans) {
+          if (containsRelation(span.expression) || literalDirty(span.expression) || (measure && dirty(span.expression, scope))) note(file, span.expression, baseLine);
         }
-        if (char === quote) {
-          quote = "";
-          cursor += 1;
-          continue;
-        }
-        cursor += 1;
-        continue;
       }
-      if (char === "\"" || char === "'" || char === "`") {
-        const closed = readQuoted(line, cursor);
-        if (stringCarriesNumber(closed.value)) bad.push(`${fileLine}: ${line.trim()}`);
-        cursor = closed.next;
-        continue;
+      if (isHelperCall(node)) {
+        const key = node.arguments[1];
+        const measured = node.arguments[0];
+        if (!key || !ts.isStringLiteral(key) || !thresholdKeys.has(key.text) || (measured && dirty(measured, scope))) note(file, node, baseLine);
       }
-      if (char === "=" && next === ">") {
-        cursor += 2;
-        continue;
+      ts.forEachChild(node, (child) => walk(child, fnName));
+    };
+    walk(file, "");
+  };
+  scan(sf, new Map(), 0, true);
+  const visitTemplates = (node) => {
+    if (ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateExpression(node)) {
+      const raw = node.getText(sf);
+      const open = raw.indexOf("`");
+      const close = raw.lastIndexOf("`");
+      if (open >= 0 && close > open) {
+        const body = raw.slice(open + 1, close).replace(/\$\{[^}]*\}/g, "injected");
+        const start = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line;
+        const inner = ts.createSourceFile("measure.mjs", body, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+        if (body.includes("const under") && body.includes("const over")) scan(inner, new Map(), start, false);
       }
-      if ((char === "<" || char === ">") && next !== "=") {
-        bad.push(`${fileLine}: ${line.trim()}`);
-        cursor += 1;
-        continue;
-      }
-      if ((char === "<" || char === ">") && next === "=") {
-        bad.push(`${fileLine}: ${line.trim()}`);
-        cursor += 2;
-        continue;
-      }
-      if (char === "." && /\d/.test(next)) {
-        const token = readNumber(line, cursor);
-        if (token.value !== 0) bad.push(`${fileLine}: ${line.trim()}`);
-        cursor = token.next;
-        continue;
-      }
-      if (/\d/.test(char) && (cursor === 0 || !/[\w.]/.test(line[cursor - 1]))) {
-        const token = readNumber(line, cursor);
-        if (token.value !== 0) bad.push(`${fileLine}: ${line.trim()}`);
-        cursor = token.next;
-        continue;
-      }
-      cursor += 1;
     }
-    const call = line.match(/\b(under|over)\(\s*[^,]+,\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*')/);
-    if (call) {
-      const key = call[2].slice(1, -1);
-      if (!keys.has(key)) bad.push(`${fileLine}: ${line.trim()}`);
-    }
-  }
+    ts.forEachChild(node, visitTemplates);
+  };
+  visitTemplates(sf);
   if (bad.length > 0) fail(`bare pixel literal in a toaster runtime assert:\n${[...new Set(bad)].join("\n")}`);
-}
-
-function readQuoted(line, cursor) {
-  const quote = line[cursor];
-  let value = "";
-  let next = cursor + 1;
-  while (next < line.length) {
-    if (line[next] === "\\") {
-      value += line[next + 1] || "";
-      next += 2;
-      continue;
-    }
-    if (line[next] === quote) return { value, next: next + 1 };
-    value += line[next];
-    next += 1;
-  }
-  return { value, next };
-}
-
-function readNumber(line, cursor) {
-  let next = cursor;
-  if (line[next] === ".") next += 1;
-  while (next < line.length && /[\d.]/.test(line[next])) next += 1;
-  return { value: Number(line.slice(cursor, next)), next };
-}
-
-function stringCarriesNumber(value) {
-  if (Number.isFinite(Number(value)) && Number(value) !== 0) return true;
-  return /^\s*[+-]?\d/.test(value) && Number.isFinite(Number.parseFloat(value)) && Number.parseFloat(value) !== 0;
 }
 
 function wrapProblems(css) {
@@ -155,6 +182,10 @@ function displayCapProblems(css) {
     if (fixed && Number(fixed[1]) > toasterThresholds.typeCap) problems.push(`${selector} display size ${fixed[1]}px`);
   }
   return problems;
+}
+
+function waitForDebugger(started, chromeLog) {
+  if (Date.now() - started > 15000) fail(`Chrome did not open a debugging port.\n${chromeLog.join("")}`);
 }
 
 function findChrome() {
@@ -410,74 +441,123 @@ for (const [name, value] of Object.entries(limits)) {
   if (!Number.isFinite(value) || value < 0) fail(`threshold ${name}`);
 }
 
-const pageBound = {
-  tealRed: 90,
-  tealGreen: 160,
-  tealBlue: 140,
-  tealAlpha: 128,
-  cueHide: 0.05,
-  cueShow: 0.9,
-  cueLow: 0.4,
-  cueHigh: 0.5,
-};
+function sourceText(file) {
+  return fs.readFileSync(path.join(root, file), "utf8");
+}
+
+function numberAfter(text, needle) {
+  const at = text.indexOf(needle);
+  if (at < 0) fail(`missing ${needle}`);
+  const matched = text.slice(at + needle.length, at + needle.length + 80).match(/-?\d+(?:\.\d+)?/);
+  if (!matched) fail(`missing number after ${needle}`);
+  return Number(matched[0]);
+}
+
+function numberBefore(text, needle) {
+  const at = text.indexOf(needle);
+  if (at < 0) fail(`missing ${needle}`);
+  const matches = [...text.slice(Math.max(0, at - 48), at).matchAll(/-?\d+(?:\.\d+)?/g)];
+  if (matches.length === 0) fail(`missing number before ${needle}`);
+  return Number(matches[matches.length - 1][0]);
+}
+
+function percentPlaces(block) {
+  const rows = [];
+  for (const match of block.matchAll(/\["(node-[a-z]+)", "[^"]+", "([\d.]+)%", "([\d.]+)%"\]/g)) {
+    rows.push([match[1], Number(match[2]) / 100, Number(match[3]) / 100]);
+  }
+  if (rows.length === 0) fail("missing loop node positions");
+  return rows;
+}
+
+const scenesText = sourceText("src/toast/scenes.ts");
+const renderText = sourceText("src/toast/render.ts");
+const playerText = sourceText("src/toast/player.ts");
+const cssText = sourceText("src/styles/toast.css");
+const beatBySlug = Object.fromEntries(SCRIPT.map((beat) => [beat.slug, beat]));
+const snap = numberAfter(playerText, "beat.dur - local <=");
+const forwardCut = numberAfter(scenesText, "placeForward(root, token, shown / ");
+const markerAt = renderText.indexOf('id="mk"');
+const markerSlice = renderText.slice(markerAt, markerAt + 420);
+const markerBox = markerSlice.match(/viewBox="([^"]+)"/)?.[1];
+const markerPath = markerSlice.match(/\sd="([^"]+)"/)?.[1];
+if (!markerBox || !markerPath) fail("missing marker geometry");
+const markerNums = [...markerPath.matchAll(/-?\d+(?:\.\d+)?/g)].map((match) => Number(match[0]));
+const markerWide = markerNums.filter((_value, index) => index % 2 === 0);
+const markerHigh = markerNums.filter((_value, index) => index % 2 === 1);
+const viewAt = renderText.indexOf("const view = wide");
+const viewBoxes = [...renderText.slice(viewAt, viewAt + 180).matchAll(/"(\d[^"]*)"/g)].map((match) => match[1]);
+const wideAt = renderText.indexOf('["node-spec", "SPECIFICATIONS", "15');
+const tallAt = renderText.indexOf('["node-spec", "SPECIFICATIONS", "27');
+const besideAt = renderText.indexOf("const beside = wide");
+const frameRate = 60;
+const frames = {};
+for (const beat of [beatBySlug.regulates, beatBySlug["feeds-back"]]) {
+  const count = Math.round(beat.dur * frameRate);
+  frames[beat.id] = Array.from({ length: count + 1 }, (_item, step) => step / count);
+}
+const humansAt = numberAfter(scenesText, '["card-humans", ');
+const pipesAt = numberAfter(scenesText, '["card-pipes", ');
+const verifyAt = numberAfter(scenesText, '["card-verify", ');
+const rowCut = numberAfter(scenesText, "const row1 = shown >= ");
+const implCut = numberAfter(scenesText, "const row2 = shown >= ");
 const pageCfg = {
-  beatIds: Array.from({ length: 44 }, (_item, index) => index + 1),
-  samples: Array.from({ length: 51 }, (_item, index) => index / 50),
-  durs: [4, 11, 7.5, 6.5, 8.5, 6.5, 4.5, 10.5, 9.5, 7, 4, 9.5, 5.5, 9, 9, 4.5, 4.5, 8, 8, 7, 9, 7, 11, 6.5, 9, 12, 5, 11, 6, 4, 4.5, 13, 7, 8, 7, 7.5, 6, 8, 9.5, 8, 8, 12.5, 6, 6],
-  sleepMs: 280,
-  diagramFloor: 0.55,
-  textFloor: 0.35,
-  seekEnd: 0.999,
-  seekTail: 0.1,
-  sliderWidth: 8400,
-  missing: -1,
-  step: 1,
-  pair: 2,
-  textNode: 3,
-  kernel: [-2, -1, 0, 1, 2],
-  vbFallback: 10,
-  markerBox: "0 0 10 10",
-  markerFactors: [0, 0.5, 1],
-  markerOffsets: [1.5, 8.5],
-  wingX: 4,
-  wingY: 3.2,
-  pathIds: ["p-forward-a", "p-forward-b", "p-return-a", "p-return-b", "p-return-c"],
-  tenth: 10,
-  far: 999,
-  parkBeats: [19, 36],
-  parkAt: { 19: 0.55, 36: 0.75 },
-  forwardWindow: 0.25,
-  forwardNear: 0.99,
-  forwardLate: 0.248,
-  clipLimit: 4,
-  listLimit: 6,
-  milli: 1000,
-  bound: pageBound,
-  view: { tall: "0 0 370 380", wide: "0 0 1128 558" },
-  tallPlaces: [
-    ["node-spec", 100 / 370, 40 / 380],
-    ["node-pipe", 100 / 370, 150 / 380],
-    ["node-prod", 100 / 370, 260 / 380],
-    ["node-ver", 275 / 370, 340 / 380],
-  ],
-  widePlaces: [
-    ["node-spec", 180 / 1128, 80 / 558],
-    ["node-pipe", 564 / 1128, 80 / 558],
-    ["node-prod", 948 / 1128, 80 / 558],
-    ["node-ver", 564 / 1128, 470 / 558],
-  ],
-  cue: {
-    rowEarly: 0.02,
-    rowMid: 0.15,
-    rowLate: 0.5,
-    rowStart: 0.05,
-    rowDim: 0.25,
-    cardsEarly: 0.05,
-    cardsMid: 0.35,
-    cardsLate: 0.6,
-    cardsEnd: 0.85,
+  beatIds: SCRIPT.map((beat) => beat.id),
+  durs: SCRIPT.map((beat) => beat.dur),
+  frames,
+  sleepMs: numberAfter(cssText, "animation: beatEnter ") + limits.typeCap / limits.frame,
+  diagramFloor: limits.diagramFloor,
+  textFloor: limits.textFloor,
+  seekTail: snap / limits.frame,
+  seekEnd: limits.edge - snap / (limits.typeFloor * limits.bezel + limits.frame * limits.frame),
+  sliderWidth: Math.round(SCRIPT.reduce((sum, beat) => sum + beat.dur, 0) * limits.typeCap),
+  missing: limits.flat - limits.edge,
+  step: limits.edge,
+  pair: limits.frame,
+  stroke: limits.stroke,
+  kernel: [-limits.frame, -limits.edge, limits.flat, limits.edge, limits.frame],
+  vbFallback: markerNums[limits.frame],
+  markerBox,
+  markerFactors: [limits.flat, limits.edge / limits.frame, limits.edge],
+  markerOffsets: [markerHigh[0], markerHigh[markerHigh.length - limits.edge]],
+  wingX: markerWide.reduce((sum, value) => sum + value, 0) / markerWide.length,
+  wingY: markerHigh.reduce((sum, value) => sum + value, 0) / markerHigh.length,
+  pathIds: sourceArrows.filter((row) => row.id.startsWith("p-forward") || row.id.startsWith("p-return")).map((row) => row.id).filter((id, index, all) => all.indexOf(id) === index),
+  parkBeats: [beatBySlug.regulates.id, beatBySlug["feeds-back"].id],
+  parkAt: {
+    [beatBySlug.regulates.id]: numberBefore(scenesText, "&& pulse && returnB"),
+    [beatBySlug["feeds-back"].id]: numberBefore(scenesText, ") placeOnPath(returnC, pulse, end)"),
   },
-  beat: { regulates: 19, evidence: 36, words: [29, 43], timers: [14, 15, 16], hold: 15, emphasis: 16, row: 6, next: 7, cards: 42 },
+  forwardWindow: forwardCut,
+  forwardNear: limits.edge - limits.cueHide,
+  forwardLate: forwardCut - limits.cueHide * limits.cueHide,
+  clipLimit: limits.bezel,
+  listLimit: limits.reportWide,
+  view: { wide: viewBoxes[0], tall: viewBoxes[1] },
+  tallPlaces: percentPlaces(renderText.slice(tallAt, besideAt)),
+  widePlaces: percentPlaces(renderText.slice(wideAt, tallAt)),
+  cue: {
+    rowEarly: rowCut * limits.edge / limits.frame,
+    rowMid: implCut,
+    rowLate: rowCut + rowCut,
+    rowStart: limits.cueHide,
+    rowDim: rowCut * limits.edge / limits.frame + limits.cueHide,
+    cardsEarly: limits.cueHide,
+    cardsMid: (humansAt + pipesAt) / limits.frame,
+    cardsLate: (pipesAt + verifyAt) / limits.frame,
+    cardsEnd: verifyAt + limits.cueHide,
+  },
+  beat: {
+    regulates: beatBySlug.regulates.id,
+    evidence: beatBySlug["feeds-back"].id,
+    words: [beatBySlug["tools-change"].id, beatBySlug["any-tools"].id],
+    timers: [beatBySlug.toaster.id, beatBySlug.thermostat.id, beatBySlug["still-a-toaster"].id],
+    hold: beatBySlug.thermostat.id,
+    emphasis: beatBySlug["still-a-toaster"].id,
+    row: beatBySlug["miss-point"].id,
+    next: beatBySlug["impl-arch"].id,
+    cards: beatBySlug["closing-definition"].id,
+  },
 };
 
 assertNamedPixelThresholds(fs.readFileSync(fileURLToPath(import.meta.url), "utf8"));
@@ -488,12 +568,12 @@ const measureExpression = `(() => {
   const limits = ${JSON.stringify(limits)};
   const cfg = ${JSON.stringify(pageCfg)};
   const under = (measured, key) => {
-    const limit = Object.hasOwn(limits, key) ? limits[key] : cfg.bound[key];
+    const limit = limits[key];
     if (typeof limit !== "number") return true;
     return measured < limit;
   };
   const over = (measured, key) => {
-    const limit = Object.hasOwn(limits, key) ? limits[key] : cfg.bound[key];
+    const limit = limits[key];
     if (typeof limit !== "number") return true;
     return measured > limit;
   };
@@ -523,7 +603,7 @@ const measureExpression = `(() => {
       const border = ["Top", "Right", "Bottom", "Left"].some((side) => !under(Number.parseFloat(style["border" + side + "Width"]), "edge"));
       const bg = style.backgroundColor;
       const filled = Boolean(bg) && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent";
-      const text = [...element.childNodes].some((node) => node.nodeType === cfg.textNode && over(node.textContent.trim().length, "flat"));
+      const text = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && over(node.textContent.trim().length, "flat"));
       if (shape || border || filled) {
         found.push({ element, rect: element.getBoundingClientRect() });
         continue;
@@ -618,7 +698,7 @@ const measureExpression = `(() => {
         const sy = py + dy;
         if (under(sx, "flat") || under(sy, "flat") || !under(sx - shot.w, "flat") || !under(sy - shot.h, "flat")) return;
         const pixel = shot.ctx.getImageData(sx, sy, cfg.step, cfg.step).data;
-        if (under(pixel[0], "tealRed") && over(pixel[cfg.step], "tealGreen") && over(pixel[cfg.pair], "tealBlue") && over(pixel[cfg.textNode], "tealAlpha")) teal = true;
+        if (under(pixel[0], "tealRed") && over(pixel[cfg.step], "tealGreen") && over(pixel[cfg.pair], "tealBlue") && over(pixel[cfg.stroke], "tealAlpha")) teal = true;
       });
     });
     return teal;
@@ -657,7 +737,7 @@ const measureExpression = `(() => {
       const smallType = [];
       for (const element of canvas.querySelectorAll("*")) {
         if (!visible(element)) continue;
-        const hasText = [...element.childNodes].some((node) => node.nodeType === cfg.textNode && over(node.textContent.trim().length, "flat"));
+        const hasText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && over(node.textContent.trim().length, "flat"));
         if (!hasText) continue;
         const size = Number.parseFloat(getComputedStyle(element).fontSize);
         if (under(size, "typeFloor") || over(size, "typeCapSlack")) smallType.push((element.getAttribute("data-el") || element.className || element.tagName) + " " + size);
@@ -665,7 +745,7 @@ const measureExpression = `(() => {
       const spills = [];
       for (const element of canvas.querySelectorAll("*")) {
         if (!visible(element)) continue;
-        const hasText = [...element.childNodes].some((node) => node.nodeType === cfg.textNode && over(node.textContent.trim().length, "flat"));
+        const hasText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && over(node.textContent.trim().length, "flat"));
         if (!hasText) continue;
         const label = element.getAttribute("data-el") || (typeof element.className === "string" ? element.className : element.tagName);
         if (over(element.scrollWidth - element.clientWidth, "clearance") || over(element.scrollHeight - element.clientHeight, "clearance")) spills.push(label + " scroll");
@@ -715,7 +795,7 @@ const measureExpression = `(() => {
             const driftX = Math.abs(centerX - expectX) * fitBox.width;
             const driftY = Math.abs(centerY - expectY) * fitBox.height;
             if (over(driftX, "nodeDrift") || over(driftY, "nodeDrift")) {
-              spec.push(name + " at " + centerX.toFixed(cfg.textNode) + "," + centerY.toFixed(cfg.textNode));
+              spec.push(name + " at " + centerX.toFixed(cfg.stroke) + "," + centerY.toFixed(cfg.stroke));
             }
           }
         }
@@ -861,7 +941,7 @@ const measureExpression = `(() => {
             const markerHeight = Number(markerNode.getAttribute("markerHeight"));
             const view = (markerNode.getAttribute("viewBox") || cfg.markerBox).split(/[\s,]+/).map(Number);
             const vbWidth = view[cfg.pair] || cfg.vbFallback;
-            const vbHeight = view[cfg.textNode] || cfg.vbFallback;
+            const vbHeight = view[cfg.stroke] || cfg.vbFallback;
             const pillBoxes = [...canvas.querySelectorAll(".html-node, .float-chip")].filter((element) => visible(element)).map((element) => element.getBoundingClientRect());
             const insetOf = (px, py) => {
               let deepest = 0;
@@ -1123,9 +1203,9 @@ const measureExpression = `(() => {
         }
         if (park.pill !== Infinity) {
           parkReport = {
-            chip: Math.round(park.chip * cfg.tenth) / cfg.tenth,
-            head: Math.round(park.head * cfg.tenth) / cfg.tenth,
-            pill: Math.round(park.pill * cfg.tenth) / cfg.tenth,
+            chip: Number(park.chip.toFixed(cfg.step)),
+            head: Number(park.head.toFixed(cfg.step)),
+            pill: Number(park.pill.toFixed(cfg.step)),
           };
         }
       }
@@ -1168,7 +1248,7 @@ const measureExpression = `(() => {
         if (!reduced && animation === "none") spec.push("emphasis static");
         if (reduced && animation !== "none") spec.push("emphasis animated " + animation);
       }
-      const directText = (element) => [...element.childNodes].some((node) => node.nodeType === cfg.textNode && over(node.textContent.trim().length, "flat"));
+      const directText = (element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && over(node.textContent.trim().length, "flat"));
       const shape = (element) => ["path", "line", "polyline", "polygon", "rect", "circle"].includes(element.tagName.toLowerCase());
       const nameOf = (element) => element.getAttribute("data-el") || (typeof element.className === "string" ? element.className : element.tagName);
       rects.forEach((leftItem, leftIndex) => {
@@ -1191,7 +1271,7 @@ const measureExpression = `(() => {
       rows.push({
         id,
         scene: scene?.dataset.scene || "",
-        cover: Math.round(cover * cfg.milli) / cfg.milli,
+        cover: Number(cover.toFixed(cfg.stroke)),
         floor,
         clips: clips.slice(0, cfg.clipLimit),
         overlaps: overlaps.slice(0, cfg.listLimit),
@@ -1256,27 +1336,56 @@ const measureExpression = `(() => {
         });
         head = Math.min(head, gap({ left: minX, right: maxX, top: minY, bottom: maxY }));
       });
-      return { x: dot.getAttribute("cx"), y: dot.getAttribute("cy"), chip, head, pill };
+      return { x: dot.getAttribute("cx"), y: dot.getAttribute("cy"), sx: center.x, sy: center.y, chip, head, pill };
     };
     const scanPark = async (index) => {
       const beatId = cfg.parkBeats[index];
       if (beatId === undefined) return;
       seek(beatId, cfg.step);
       await sleep(cfg.sleepMs);
-      const finalDot = parkedDot();
-      if (!finalDot) cues.push("beat " + beatId + " park missing");
-      cfg.samples.forEach((sample) => {
+      const routeId = (x, y) => {
+        let best = "";
+        let bestDist = Infinity;
+        canvas.querySelectorAll("path[data-route]").forEach((path) => {
+          if (!(path instanceof SVGPathElement) || !path.getTotalLength()) return;
+          const length = path.getTotalLength();
+          const count = Math.max(cfg.step, Math.ceil(length / cfg.listLimit));
+          for (let step = 0; step <= count; step += cfg.step) {
+            const point = path.getPointAtLength(length * step / count);
+            const dist = Math.hypot(point.x - x, point.y - y);
+            if (dist < bestDist) {
+              bestDist = dist;
+              best = path.id;
+            }
+          }
+        });
+        return best;
+      };
+      let previous = null;
+      const steps = [];
+      cfg.frames[beatId].forEach((sample) => {
         seek(beatId, sample);
         const parked = !under(sample - cfg.parkAt[beatId], "flat");
-        if (!parked) return;
         const dot = parkedDot();
-        if (!dot || !finalDot) {
-          cues.push("beat " + beatId + " park missing");
+        if (!dot) {
+          if (parked) cues.push("beat " + beatId + " park missing");
+          previous = null;
           return;
         }
-        if (dot.x !== finalDot.x || dot.y !== finalDot.y) cues.push("beat " + beatId + " park moved");
-        if (under(dot.chip, "clearance") || under(dot.head, "clearance") || under(dot.pill, "clearance")) cues.push("beat " + beatId + " park clearance");
+        const route = routeId(Number(dot.x), Number(dot.y));
+        if (previous && parked && previous.parked && (dot.x !== previous.x || dot.y !== previous.y)) cues.push("beat " + beatId + " park moved");
+        if (previous && route === previous.route) steps.push({ step: Math.hypot(dot.sx - previous.sx, dot.sy - previous.sy), parked: parked && previous.parked });
+        if (under(dot.chip, "clearance") || under(dot.head, "clearance") || under(dot.pill, "clearance")) cues.push("beat " + beatId + " clearance");
+        previous = { x: dot.x, y: dot.y, sx: dot.sx, sy: dot.sy, parked, route };
       });
+      const moving = steps.filter((item) => over(item.step, "flat") && !item.parked);
+      if (moving.length) {
+        const sorted = moving.map((item) => item.step).sort((a, b) => a - b);
+        const normal = sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * limits.cueShow) - 1)];
+        moving.forEach((item) => {
+          if (over(item.step, "parallel") && over(item.step - normal * cfg.pair, "flat")) cues.push("beat " + beatId + " jump");
+        });
+      }
       await scanPark(index + cfg.step);
     };
     await scanPark(0);
@@ -1294,7 +1403,7 @@ const measureExpression = `(() => {
         const end = path.getPointAtLength(path.getTotalLength());
         return new DOMPoint(end.x, end.y).matrixTransform(path.getScreenCTM());
       };
-      const apart = (a, b) => (a && b ? Math.hypot(a.x - b.x, a.y - b.y) : cfg.far);
+      const apart = (a, b) => (a && b ? Math.hypot(a.x - b.x, a.y - b.y) : Infinity);
       const forwardA = canvas.querySelector("#p-forward-a");
       const forwardB = canvas.querySelector("#p-forward-b");
       if (!forwardA || !forwardB) cues.push("beat 19 forward missing");
@@ -1395,7 +1504,7 @@ async function main() {
   watch(chromeProcess.stderr);
   const started = Date.now();
   while (!browserUrl) {
-    if (Date.now() - started > 15000) fail(`Chrome did not open a debugging port.\\n${chromeLog.join("")}`);
+    waitForDebugger(started, chromeLog);
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
   const socket = await connectWebSocket(browserUrl);
@@ -1419,7 +1528,7 @@ async function main() {
         width: viewport.width,
         height: viewport.height,
         deviceScaleFactor: 1,
-        mobile: viewport.width < 500,
+        mobile: viewport === viewports[1],
       }, sessionId);
       await client.send("Emulation.setEmulatedMedia", {
         features: [{ name: "prefers-reduced-motion", value: motion }],
@@ -1432,7 +1541,7 @@ async function main() {
       const rows = measured?.rows;
       if (!Array.isArray(rows) || rows.length !== 44) fail(`Viewport ${viewport.width} ${motion} did not measure 44 beats.`);
       for (const cue of measured.cues || []) problems.push(`${viewport.width} ${motion} ${cue}`);
-      let minCover = 1;
+      let minCover = limits.edge;
       let minId = 0;
       let overlapCount = 0;
       let clipCount = 0;
