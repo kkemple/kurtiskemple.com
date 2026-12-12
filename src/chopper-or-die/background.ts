@@ -158,6 +158,7 @@ import {
   wrappingLayers10,
   type WrapLayerName as Stage10WrapLayerName,
 } from "./stage-10";
+import * as s11 from "./stage11-alleghenies";
 
 const HORIZON = ART_HORIZON;
 
@@ -391,6 +392,7 @@ function propImage(
   snowy: boolean,
 ): PixelCanvas | undefined {
   if (stageId === 7) return propImage7(kind);
+  if (stageId === 11) return s11.propImage(kind);
   if (kind === "bb") return billboard();
   if (kind === "lamp") return lampPost();
   if (kind === "pole") return cablePole();
@@ -426,7 +428,9 @@ export function propSlotDrawBounds(
       ? 10
       : stageId === 2 && (kind === "pine" || kind === "oak")
         ? 1
-        : 1;
+        : stageId === 11 && kind === "pine"
+          ? 1
+          : 1;
   const y0 = base - img.height + bottom;
   return { x0: x, y0, x1: x + img.width, y1: y0 + img.height };
 }
@@ -937,6 +941,7 @@ export const FRAME_PROPS = {
   s4: FRAME_PROPS_S4,
   s8: FRAME_PROPS_S8,
   s7: FRAME_PROPS_S7,
+  s11: s11.FRAME_PROPS,
 };
 
 function propsForStage2(p: number): readonly PropSlot[] {
@@ -956,6 +961,7 @@ function propsForStage(
   if (stageId === 3) return propsForStage3(p, scroll);
   if (stageId === 6) return stage06.propsForStage(p, scroll);
   if (stageId === 7) return propsSlots7(p, scroll);
+  if (stageId === 11) return s11.propsForStage(p, scroll);
   const scrollS = scrollForParallaxBand(scroll, "gameplay");
   const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
   if (stageId === 1) {
@@ -986,6 +992,7 @@ function placedPropSlots(
 ): readonly PropSlot[] {
   if (stageId === 8) return placedPropSlots8(p, scroll);
   if (stageId === 7) return placedPropSlots7(p, scroll);
+  if (stageId === 11) return s11.placedPropSlots(p, scroll);
   const snowy = stageId === 2 && p >= 0.6;
   const exclude = stageExcludeBounds(stageId, p);
   return filterPropSlots(stageId, propsForStage(stageId, p, scroll), snowy, exclude);
@@ -1119,6 +1126,7 @@ function skyLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   if (stageId === 7) return skyStack7(p, scroll);
   if (stageId === 9) return skyLayer09(p, scroll);
   if (stageId === STAGE10_ID) return skyLayer10(p, scroll);
+  if (stageId === 11) return s11.skyLayer(p, scroll);
   return mk()[0];
 }
 
@@ -1133,6 +1141,7 @@ function midLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   if (stageId === 7) return mid7(scroll, p);
   if (stageId === 9) return mid09(scroll);
   if (stageId === STAGE10_ID) return midLayer10(p, scroll);
+  if (stageId === 11) return s11.midLayer(p, scroll);
   return mk()[0];
 }
 
@@ -1195,6 +1204,7 @@ function wrappingLayersForStage(stageId: number): readonly WrapLayerName[] {
   if (stageId === STAGE10_ID) {
     return wrappingLayers10() as readonly WrapLayerName[];
   }
+  if (stageId === 11) return [...s11.WRAP_LAYERS];
   return [];
 }
 
@@ -1266,6 +1276,15 @@ function wrappingLayerCanvas(
   if (stageId === 5) {
     return wrappingLayer5(
       layer as Stage05WrapLayer,
+      progress,
+      scroll,
+      seal,
+      offOverride,
+    );
+  }
+  if (stageId === 11) {
+    return s11.wrappingLayerCanvas(
+      layer as s11.WrapLayerName,
       progress,
       scroll,
       seal,
@@ -1590,6 +1609,7 @@ function heroLayer(stageId: number, p: number): PixelCanvas {
   if (stageId === 7) return hero7(p);
   if (stageId === 9) return hero09(p);
   if (stageId === STAGE10_ID) return heroLayer10(p);
+  if (stageId === 11) return s11.heroLayer(p);
   return mk()[0];
 }
 
@@ -1618,6 +1638,7 @@ function propsLayer(stageId: number, p: number, scroll: number): PixelCanvas {
     return props09(placedPropSlots09(p, scroll));
   }
   if (stageId === STAGE10_ID) return propsLayer10(p, scroll);
+  if (stageId === 11) return s11.propsLayer(p, scroll);
   return mk()[0];
 }
 
@@ -1632,6 +1653,7 @@ function fgLayer(stageId: number, scroll: number): PixelCanvas {
   if (stageId === 7) return wrappingLayer7("fg", 0, scroll);
   if (stageId === 9) return fg09(scroll);
   if (stageId === STAGE10_ID) return fgLayer10(scroll);
+  if (stageId === 11) return s11.fgLayer(scroll);
   return mk()[0];
 }
 
@@ -1886,6 +1908,10 @@ function composeStageBackground(
   }
   if (stageId === STAGE10_ID) {
     composeStage10Background(g, progress, scroll, VW, VH);
+    return;
+  }
+  if (stageId === 11) {
+    s11.composeBackground(g, progress, scroll);
   }
 }
 
@@ -1904,6 +1930,10 @@ function composeForegroundStrip(
   }
   if (stageId === 3) {
     composeFg3(g, scroll);
+    return;
+  }
+  if (stageId === 11) {
+    s11.composeForeground(g);
     return;
   }
   if (stageId === 4) {
