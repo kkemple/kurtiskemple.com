@@ -285,7 +285,7 @@ function renderLoop(kind: "regulates" | "evidence", layout: RenderOpts["layout"]
       ];
   const beside = wide
     ? { tighten: ["26.6%", "27%"], trigger: ["78%", "27%"], harden: ["59.9%", "27%"] }
-    : { tighten: ["73%", "18%"], trigger: ["27.03%", "calc(68.42% + 64px)"], harden: ["73%", "39.47%"] };
+    : { tighten: ["73%", "18%"], trigger: ["calc(27.03% + 152px)", "calc(68.42% - 32px)"], harden: ["73%", "39.47%"] };
   const markers = kind === "regulates"
     ? `<div data-rm-only class="rm-row"><span class="t-label">1 FAILURE</span><span class="t-label">2 EVIDENCE TO SPEC AND PIPELINE</span><span class="t-label">3 RETRY OK</span></div>`
     : "";

@@ -491,15 +491,19 @@ function firstClearFraction(root: HTMLElement, path: SVGPathElement, dot: SVGEle
   }
   const scale = Math.hypot(ctm.a, ctm.b) || 1;
   const step = Math.max(1, 4 / scale);
+  const loose = loopClearance(root);
+  const strict = loose + Number(dot.getAttribute("r")) * scale;
+  let first = -1;
   for (let dist = 0; dist <= end * length; dist += step) {
     placeOnPath(path, dot, dist / length);
-    if (pulseClears(root, dot, loopClearance(root))) {
+    if (first < 0 && pulseClears(root, dot, loose)) first = dist;
+    if (pulseClears(root, dot, strict)) {
       restore();
       return dist / length;
     }
   }
   restore();
-  return end;
+  return first < 0 ? end : first / length;
 }
 
 function samplePath(path: SVGPathElement, from: number, to: number): DOMPoint[] {
@@ -594,6 +598,108 @@ function liftClear(root: HTMLElement, dot: SVGElement, points: DOMPoint[], clear
   });
 }
 
+function projectBox(left: number, top: number, right: number, bottom: number, point: DOMPoint): DOMPoint {
+  const x = Math.min(Math.max(point.x, left), right);
+  const y = Math.min(Math.max(point.y, top), bottom);
+  const outside = point.x <= left || point.x >= right || point.y <= top || point.y >= bottom;
+  if (outside) return new DOMPoint(x, y);
+  const edges = [new DOMPoint(x, top), new DOMPoint(x, bottom), new DOMPoint(left, y), new DOMPoint(right, y)];
+  let best = edges[0];
+  let bestDist = Infinity;
+  for (const edge of edges) {
+    const dist = Math.hypot(edge.x - point.x, edge.y - point.y);
+    if (dist < bestDist) {
+      best = edge;
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+
+function loopAt(left: number, top: number, width: number, height: number, distance: number): DOMPoint {
+  const span = width + height;
+  const loop = span * 2;
+  const along = ((distance % loop) + loop) % loop;
+  if (along <= width) return new DOMPoint(left + along, top);
+  if (along <= span) return new DOMPoint(left + width, top + (along - width));
+  if (along <= span + width) return new DOMPoint(left + width - (along - span), top + height);
+  return new DOMPoint(left, top + height - (along - span - width));
+}
+
+function loopOf(left: number, top: number, width: number, height: number, point: DOMPoint): number {
+  if (point.y <= top) return point.x - left;
+  if (point.x >= left + width) return width + (point.y - top);
+  if (point.y >= top + height) return width + height + (left + width - point.x);
+  return width + height + width + (top + height - point.y);
+}
+
+function skirt(
+  root: HTMLElement,
+  fromPath: SVGPathElement,
+  from: number,
+  toPath: SVGPathElement,
+  to: number,
+  dot: SVGElement,
+): DOMPoint[] {
+  const pill = q(root, "node-ver");
+  const fromCtm = fromPath.getScreenCTM();
+  const toCtm = toPath.getScreenCTM();
+  if (!pill || !fromCtm || !toCtm) return [];
+  const fromLength = fromPath.getTotalLength();
+  const toLength = toPath.getTotalLength();
+  const fromUser = fromPath.getPointAtLength(fromLength * clamp01(from));
+  const toUser = toPath.getPointAtLength(toLength * clamp01(to));
+  const fromScreen = new DOMPoint(fromUser.x, fromUser.y).matrixTransform(fromCtm);
+  const toScreen = new DOMPoint(toUser.x, toUser.y).matrixTransform(toCtm);
+  const rect = pill.getBoundingClientRect();
+  const scale = Math.hypot(fromCtm.a, fromCtm.b) || 1;
+  const radius = Number(dot.getAttribute("r")) * scale;
+  const reach = radius + loopClearance(root);
+  let leftEdge = rect.left;
+  let topEdge = rect.top;
+  let rightEdge = rect.right;
+  let bottomEdge = rect.bottom;
+  const svgRoot = dot.ownerSVGElement;
+  if (svgRoot) {
+    for (const path of svgRoot.querySelectorAll("path[data-route]")) {
+      if (!(path instanceof SVGPathElement)) continue;
+      const head = arrowheadRect(path);
+      if (!head) continue;
+      const gapX = Math.max(head.left - rect.right, rect.left - head.right, 0);
+      const gapY = Math.max(head.top - rect.bottom, rect.top - head.bottom, 0);
+      if (Math.hypot(gapX, gapY) > reach) continue;
+      leftEdge = Math.min(leftEdge, head.left);
+      topEdge = Math.min(topEdge, head.top);
+      rightEdge = Math.max(rightEdge, head.right);
+      bottomEdge = Math.max(bottomEdge, head.bottom);
+    }
+  }
+  const pad = reach + scale * 2;
+  const left = leftEdge - pad;
+  const top = topEdge - pad;
+  const width = rightEdge - leftEdge + pad * 2;
+  const height = bottomEdge - topEdge + pad * 2;
+  const loop = (width + height) * 2;
+  const fromHit = projectBox(left, top, left + width, top + height, fromScreen);
+  const toHit = projectBox(left, top, left + width, top + height, toScreen);
+  const fromAt = loopOf(left, top, width, height, fromHit);
+  const toAt = loopOf(left, top, width, height, toHit);
+  const forward = (toAt - fromAt + loop) % loop;
+  const back = (fromAt - toAt + loop) % loop;
+  const clockwise = forward <= back;
+  const travel = clockwise ? forward : back;
+  const inverse = fromCtm.inverse();
+  const points: DOMPoint[] = [];
+  const count = Math.max(1, Math.ceil(travel / Math.max(scale, 1)));
+  for (let index = 0; index <= count; index += 1) {
+    const along = clockwise ? fromAt + (travel * index) / count : fromAt - (travel * index) / count;
+    const screen = loopAt(left, top, width, height, along);
+    const user = new DOMPoint(screen.x, screen.y).matrixTransform(inverse);
+    points.push(new DOMPoint(user.x, user.y));
+  }
+  return points;
+}
+
 function ring(root: HTMLElement, name: string, color: string | null): void {
   const node = q(root, name);
   if (!node) return;
@@ -641,8 +747,12 @@ const updateRegulates: SceneUpdater = (root, t, opts) => {
     const endB = parkedFraction(root, returnB, pulse, names);
     const startB = firstClearFraction(root, returnB, pulse, names, endB);
     const u = (shown - 0.35) / 0.2;
-    if (u < 0.5) placeOnPath(returnA, pulse, startA + (u / 0.5) * (endA - startA));
-    else placeOnPath(returnB, pulse, startB + ((u - 0.5) / 0.5) * (endB - startB));
+    const points = [
+      ...samplePath(returnA, startA, endA),
+      ...skirt(root, returnA, endA, returnB, startB, pulse),
+      ...samplePath(returnB, startB, endB),
+    ];
+    placeAlong(pulse, points, u);
     placeOnPath(returnC, pulseC, u);
   } else if (shown >= 0.55 && pulse && returnB) {
     setHidden(pulse, false);

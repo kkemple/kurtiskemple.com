@@ -71,6 +71,113 @@ function containsRelation(node) {
   return found;
 }
 
+function propertyInitializer(initializer, key) {
+  if (!initializer || !ts.isObjectLiteralExpression(initializer)) return undefined;
+  for (const prop of initializer.properties) {
+    if (!ts.isPropertyAssignment(prop) || !prop.name) continue;
+    const text = ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : "";
+    if (text === key) return prop.initializer;
+  }
+  return undefined;
+}
+
+function bindPattern(pattern, initializer, scope) {
+  if (!pattern) return;
+  if (ts.isIdentifier(pattern)) {
+    if (initializer) scope.set(pattern.text, initializer);
+    return;
+  }
+  if (ts.isObjectBindingPattern(pattern)) {
+    for (const el of pattern.elements) {
+      if (!ts.isBindingElement(el) || el.dotDotDotToken) continue;
+      const keyNode = el.propertyName ?? el.name;
+      const key = ts.isIdentifier(keyNode) || ts.isStringLiteral(keyNode) ? keyNode.text : "";
+      const fromInit = propertyInitializer(initializer, key);
+      if (el.initializer && ts.isIdentifier(el.name)) scope.set(el.name.text, el.initializer);
+      else if (ts.isIdentifier(el.name)) {
+        if (fromInit) scope.set(el.name.text, fromInit);
+      } else bindPattern(el.name, el.initializer ?? fromInit, scope);
+    }
+    return;
+  }
+  if (ts.isArrayBindingPattern(pattern)) {
+    pattern.elements.forEach((el, index) => {
+      if (!ts.isBindingElement(el) || el.dotDotDotToken) return;
+      if (el.initializer && ts.isIdentifier(el.name)) scope.set(el.name.text, el.initializer);
+      else if (!ts.isIdentifier(el.name)) bindPattern(el.name, undefined, scope);
+      else if (initializer && ts.isArrayLiteralExpression(initializer)) {
+        const item = initializer.elements[index];
+        if (item) scope.set(el.name.text, item);
+      }
+    });
+  }
+}
+
+function blockReturnsDirty(block, scope, seen) {
+  const local = new Map(scope);
+  let found = false;
+  const walk = (node) => {
+    if (ts.isVariableDeclaration(node)) bindPattern(node.name, node.initializer, local);
+    if (ts.isFunctionDeclaration(node) && node.name) local.set(node.name.text, node);
+    if (ts.isReturnStatement(node) && node.expression && dirty(node.expression, local, seen)) found = true;
+    ts.forEachChild(node, walk);
+  };
+  walk(block);
+  return found;
+}
+
+function returnsDirty(node, scope, seen) {
+  if (!node) return false;
+  if (ts.isArrowFunction(node)) {
+    if (ts.isBlock(node.body)) return blockReturnsDirty(node.body, scope, seen);
+    return dirty(node.body, scope, seen);
+  }
+  if ((ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node)) && node.body) return blockReturnsDirty(node.body, scope, seen);
+  return dirty(node, scope, seen);
+}
+
+function resolveModule(specifier) {
+  if (!specifier.startsWith(".")) return "";
+  const base = path.resolve(path.dirname(fileURLToPath(import.meta.url)), specifier);
+  for (const candidate of [base, `${base}.ts`, `${base}.mjs`, `${base}.js`]) {
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+  }
+  return "";
+}
+
+const exportCache = new Map();
+
+function exportedNode(specifier, name) {
+  const file = resolveModule(specifier);
+  if (!file) return undefined;
+  const key = `${file}:${name}`;
+  if (exportCache.has(key)) return exportCache.get(key);
+  exportCache.set(key, undefined);
+  const source = fs.readFileSync(file, "utf8");
+  const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  let found;
+  const visit = (node) => {
+    if (found) return;
+    if (ts.isFunctionDeclaration(node) && node.name?.text === name && node.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.ExportKeyword)) found = node;
+    if (ts.isVariableStatement(node) && node.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.ExportKeyword)) {
+      for (const decl of node.declarationList.declarations) {
+        if (ts.isIdentifier(decl.name) && decl.name.text === name) found = decl.initializer;
+      }
+    }
+    if (ts.isExportDeclaration(node) && node.exportClause && ts.isNamedExports(node.exportClause)) {
+      for (const el of node.exportClause.elements) {
+        if ((el.propertyName?.text ?? el.name.text) === name && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+          found = exportedNode(path.join(path.dirname(specifier), node.moduleSpecifier.text), el.name.text);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parsed);
+  exportCache.set(key, found);
+  return found;
+}
+
 function dirty(node, scope, seen = new Set()) {
   if (!node) return false;
   if (literalDirty(node)) return true;
@@ -88,21 +195,101 @@ function dirty(node, scope, seen = new Set()) {
   if (ts.isBinaryExpression(node)) return dirty(node.left, scope, seen) || dirty(node.right, scope, seen);
   if (ts.isTemplateExpression(node)) return node.templateSpans.some((span) => dirty(span.expression, scope, seen) || containsRelation(span.expression));
   if (ts.isConditionalExpression(node)) return dirty(node.condition, scope, seen) || dirty(node.whenTrue, scope, seen) || dirty(node.whenFalse, scope, seen);
+  if (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node)) return returnsDirty(node, scope, seen);
   if (ts.isCallExpression(node)) {
     const name = callName(node);
     if (name === "Number" || name === "parseFloat" || name === "parseInt" || name === "BigInt" || name === "max" || name === "min" || name === "abs") {
       return node.arguments.some((arg) => dirty(arg, scope, seen) || (ts.isStringLiteral(arg) && stringDirty(arg.text)));
     }
-    return node.arguments.some((arg) => dirty(arg, scope, seen));
+    if (node.arguments.some((arg) => dirty(arg, scope, seen))) return true;
+    const callee = node.expression;
+    if (ts.isIdentifier(callee) && scope.has(callee.text) && !seen.has(callee.text)) {
+      seen.add(callee.text);
+      if (returnsDirty(scope.get(callee.text), scope, seen)) return true;
+    }
+    return false;
   }
   if (ts.isPropertyAccessExpression(node)) {
-    if (ts.isObjectLiteralExpression(node.expression)) return node.expression.properties.some((prop) => prop.initializer && dirty(prop.initializer, scope, seen));
-    return dirty(node.expression, scope, seen);
+    const object = ts.isIdentifier(node.expression) && scope.has(node.expression.text) ? scope.get(node.expression.text) : node.expression;
+    if (object && ts.isObjectLiteralExpression(object)) {
+      const init = propertyInitializer(object, node.name.text);
+      return init ? dirty(init, scope, seen) : false;
+    }
+    return false;
   }
   if (ts.isElementAccessExpression(node)) return dirty(node.expression, scope, seen);
-  if (ts.isObjectLiteralExpression(node)) return node.properties.some((prop) => prop.initializer && dirty(prop.initializer, scope, seen));
-  if (ts.isArrayLiteralExpression(node)) return node.elements.some((element) => dirty(element, scope, seen));
   return false;
+}
+
+function readBalanced(text, open) {
+  let depth = 0;
+  let quote = "";
+  for (let index = open; index < text.length; index += 1) {
+    const char = text[index];
+    if (quote) {
+      if (char === "\\") {
+        index += 1;
+        continue;
+      }
+      if (char === quote) quote = "";
+      continue;
+    }
+    if (char === "'" || char === "\"" || char === "`") {
+      quote = char;
+      continue;
+    }
+    if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) return { text: text.slice(open + 1, index), end: index + 1 };
+    }
+  }
+  return null;
+}
+
+function escapedBodies(text) {
+  const bodies = [];
+  const mark = "${".length;
+  for (let index = 0; index + mark <= text.length; index += 1) {
+    if (text[index] !== "$" || text[index + mark - 1] !== "{") continue;
+    let slashes = 0;
+    let cursor = index - 1;
+    while (cursor >= 0 && text[cursor] === "\\") {
+      slashes += 1;
+      cursor -= 1;
+    }
+    if (slashes % 2 === 0) continue;
+    const body = readBalanced(text, index + 1);
+    if (!body) continue;
+    const line = text.slice(0, index).split("\n").length;
+    bodies.push({ text: body.text, line });
+    index = body.end - 1;
+  }
+  return bodies;
+}
+
+function blankUnescaped(text) {
+  let out = "";
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === "$" && text[index + 1] === "{") {
+      let slashes = 0;
+      let cursor = index - 1;
+      while (cursor >= 0 && text[cursor] === "\\") {
+        slashes += 1;
+        cursor -= 1;
+      }
+      if (slashes % 2 === 0) {
+        const body = readBalanced(text, index + 1);
+        if (body) {
+          out += "injected";
+          index = body.end - 1;
+          continue;
+        }
+      }
+    }
+    out += text[index];
+  }
+  return out;
 }
 
 function assertNamedPixelThresholds(source) {
@@ -112,38 +299,66 @@ function assertNamedPixelThresholds(source) {
     const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1 + baseLine;
     bad.push(`${line}: ${node.getText(file).replace(/\s+/g, " ").slice(0, 180)}`);
   };
-  const scan = (file, scope, baseLine, skipTransport) => {
+  const scope = new Map();
+  for (const stmt of sf.statements) {
+    if (ts.isFunctionDeclaration(stmt) && stmt.name) scope.set(stmt.name.text, stmt);
+    if (ts.isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) bindPattern(decl.name, decl.initializer, scope);
+    }
+    if (ts.isImportDeclaration(stmt) && stmt.importClause && ts.isStringLiteral(stmt.moduleSpecifier) && stmt.importClause.namedBindings && ts.isNamedImports(stmt.importClause.namedBindings)) {
+      for (const el of stmt.importClause.namedBindings.elements) {
+        const exported = exportedNode(stmt.moduleSpecifier.text, el.propertyName?.text ?? el.name.text);
+        if (exported) scope.set(el.name.text, exported);
+      }
+    }
+  }
+  const scan = (file, local, baseLine, skipTransport) => {
     const walk = (node, fnName) => {
       if ((ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node)) && node.name) fnName = node.name.text;
-      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) scope.set(node.name.text, node.initializer);
       const hidden = skipTransport && transportFns.has(fnName);
-      if (!hidden && ts.isBinaryExpression(node) && isRelational(node.operatorToken.kind) && (dirty(node.left, scope) || dirty(node.right, scope))) note(file, node, baseLine);
+      if (!hidden && ts.isBinaryExpression(node) && isRelational(node.operatorToken.kind) && (dirty(node.left, local) || dirty(node.right, local))) note(file, node, baseLine);
       if (ts.isTemplateExpression(node)) {
         const measure = node.getText(file).includes("const under");
         for (const span of node.templateSpans) {
-          if (containsRelation(span.expression) || literalDirty(span.expression) || (measure && dirty(span.expression, scope))) note(file, span.expression, baseLine);
+          if (containsRelation(span.expression) || literalDirty(span.expression) || (measure && dirty(span.expression, local))) note(file, span.expression, baseLine);
         }
       }
       if (isHelperCall(node)) {
         const key = node.arguments[1];
         const measured = node.arguments[0];
-        if (!key || !ts.isStringLiteral(key) || !thresholdKeys.has(key.text) || (measured && dirty(measured, scope))) note(file, node, baseLine);
+        if (!key || !ts.isStringLiteral(key) || !thresholdKeys.has(key.text) || (measured && dirty(measured, local))) note(file, node, baseLine);
       }
       ts.forEachChild(node, (child) => walk(child, fnName));
     };
     walk(file, "");
   };
-  scan(sf, new Map(), 0, true);
+  const scanExpression = (text, local, baseLine) => {
+    const parsed = ts.createSourceFile("expr.mjs", `void (${text});`, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+    scan(parsed, local, baseLine, false);
+    for (const body of escapedBodies(text)) scanExpression(body.text, local, baseLine + body.line - 1);
+  };
+  scan(sf, scope, 0, true);
   const visitTemplates = (node) => {
     if (ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateExpression(node)) {
       const raw = node.getText(sf);
       const open = raw.indexOf("`");
       const close = raw.lastIndexOf("`");
       if (open >= 0 && close > open) {
-        const body = raw.slice(open + 1, close).replace(/\$\{[^}]*\}/g, "injected");
+        const inside = raw.slice(open + 1, close);
         const start = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line;
+        for (const body of escapedBodies(inside)) scanExpression(body.text, scope, start + body.line - 1);
+        const body = blankUnescaped(inside);
         const inner = ts.createSourceFile("measure.mjs", body, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
-        if (body.includes("const under") && body.includes("const over")) scan(inner, new Map(), start, false);
+        if (body.includes("const under") && body.includes("const over")) {
+          const innerScope = new Map(scope);
+          const collectInner = (current) => {
+            if (ts.isFunctionDeclaration(current) && current.name) innerScope.set(current.name.text, current);
+            if (ts.isVariableDeclaration(current)) bindPattern(current.name, current.initializer, innerScope);
+            ts.forEachChild(current, collectInner);
+          };
+          collectInner(inner);
+          scan(inner, innerScope, start, false);
+        }
       }
     }
     ts.forEachChild(node, visitTemplates);
@@ -494,7 +709,7 @@ const frameRate = 60;
 const frames = {};
 for (const beat of [beatBySlug.regulates, beatBySlug["feeds-back"]]) {
   const count = Math.round(beat.dur * frameRate);
-  frames[beat.id] = Array.from({ length: count + 1 }, (_item, step) => step / count);
+  frames[beat.id] = Array.from({ length: count + 1 }, (_item, step) => step);
 }
 const humansAt = numberAfter(scenesText, '["card-humans", ');
 const pipesAt = numberAfter(scenesText, '["card-pipes", ');
@@ -511,6 +726,8 @@ const pageCfg = {
   seekTail: snap / limits.frame,
   seekEnd: limits.edge - snap / (limits.typeFloor * limits.bezel + limits.frame * limits.frame),
   sliderWidth: Math.round(SCRIPT.reduce((sum, beat) => sum + beat.dur, 0) * limits.typeCap),
+  frameSlider: Math.round(SCRIPT.reduce((sum, beat) => sum + beat.dur, 0) * frameRate * limits.bezel),
+  frameHalf: limits.edge / limits.frame,
   missing: limits.flat - limits.edge,
   step: limits.edge,
   pair: limits.frame,
@@ -627,12 +844,12 @@ const measureExpression = `(() => {
   };
   const total = cfg.durs.reduce((sum, dur) => sum + dur, 0);
   const slider = document.querySelector("#timeline-bar");
-  const seek = (id, t) => {
+  const seek = (id, t, width = cfg.sliderWidth) => {
     const previous = slider.getAttribute("style");
     slider.style.position = "fixed";
     slider.style.left = "0px";
     slider.style.top = "0px";
-    slider.style.width = String(cfg.sliderWidth) + "px";
+    slider.style.width = String(width) + "px";
     let start = 0;
     let before = true;
     cfg.beatIds.forEach((beat) => {
@@ -1085,7 +1302,6 @@ const measureExpression = `(() => {
           const element = canvas.querySelector("[data-el='" + name + "']");
           return [name, element ? element.getBoundingClientRect() : null];
         });
-        const mid = (rect) => ({ x: rect.left + rect.width / cfg.pair, y: rect.top + rect.height / cfg.pair });
         const edgeGap = (a, b) => {
           const dx = Math.max(a.left - b.right, b.left - a.right, 0);
           const dy = Math.max(a.top - b.bottom, b.top - a.bottom, 0);
@@ -1095,19 +1311,17 @@ const measureExpression = `(() => {
           const chip = canvas.querySelector("[data-el='" + chipName + "']");
           if (!chip || !visible(chip)) continue;
           const chipBox = chip.getBoundingClientRect();
-          const chipMid = mid(chipBox);
           let nearest = "";
           let nearestDist = Infinity;
           let ownerGap = Infinity;
           for (const [name, box] of nodeBoxes) {
             if (!box) continue;
-            const nodeMid = mid(box);
-            const dist = Math.hypot(chipMid.x - nodeMid.x, chipMid.y - nodeMid.y);
+            const dist = edgeGap(chipBox, box);
             if (under(dist - nearestDist, "flat")) {
               nearestDist = dist;
               nearest = name;
             }
-            if (name === owner) ownerGap = edgeGap(chipBox, box);
+            if (name === owner) ownerGap = dist;
           }
           if (nearest !== owner) spec.push(chipName + " nearest " + nearest);
           if (over(ownerGap, "chipGap")) spec.push(chipName + " gap " + Math.round(ownerGap));
@@ -1338,45 +1552,62 @@ const measureExpression = `(() => {
       });
       return { x: dot.getAttribute("cx"), y: dot.getAttribute("cy"), sx: center.x, sy: center.y, chip, head, pill };
     };
+    const segmentHits = (x1, y1, x2, y2, rect) => {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      let u1 = limits.flat;
+      let u2 = limits.edge;
+      const p = [-dx, dx, -dy, dy];
+      const q = [x1 - rect.left, rect.right - x1, y1 - rect.top, rect.bottom - y1];
+      for (let index = 0; index < p.length; index += cfg.step) {
+        if (p[index] === 0) {
+          if (under(q[index], "flat")) return false;
+        } else {
+          const t = q[index] / p[index];
+          if (under(p[index], "flat")) {
+            if (over(t - u1, "flat")) u1 = t;
+          } else if (under(t - u2, "flat")) u2 = t;
+        }
+        if (over(u1 - u2, "flat")) return false;
+      }
+      return !over(u1, "edge") && !under(u2, "flat");
+    };
     const scanPark = async (index) => {
       const beatId = cfg.parkBeats[index];
       if (beatId === undefined) return;
       seek(beatId, cfg.step);
       await sleep(cfg.sleepMs);
-      const routeId = (x, y) => {
-        let best = "";
-        let bestDist = Infinity;
-        canvas.querySelectorAll("path[data-route]").forEach((path) => {
-          if (!(path instanceof SVGPathElement) || !path.getTotalLength()) return;
-          const length = path.getTotalLength();
-          const count = Math.max(cfg.step, Math.ceil(length / cfg.listLimit));
-          for (let step = 0; step <= count; step += cfg.step) {
-            const point = path.getPointAtLength(length * step / count);
-            const dist = Math.hypot(point.x - x, point.y - y);
-            if (dist < bestDist) {
-              bestDist = dist;
-              best = path.id;
-            }
-          }
-        });
-        return best;
-      };
+      const frames = cfg.frames[beatId];
+      const last = frames[frames.length - cfg.step];
       let previous = null;
+      let crossed = false;
       const steps = [];
-      cfg.frames[beatId].forEach((sample) => {
-        seek(beatId, sample);
-        const parked = !under(sample - cfg.parkAt[beatId], "flat");
+      frames.forEach((frame) => {
+        seek(beatId, frame === last ? cfg.step : (frame + cfg.frameHalf) / last, cfg.frameSlider);
+        const parked = !under(frame / frames.length - cfg.parkAt[beatId], "flat");
         const dot = parkedDot();
         if (!dot) {
           if (parked) cues.push("beat " + beatId + " park missing");
           previous = null;
           return;
         }
-        const route = routeId(Number(dot.x), Number(dot.y));
         if (previous && parked && previous.parked && (dot.x !== previous.x || dot.y !== previous.y)) cues.push("beat " + beatId + " park moved");
-        if (previous && route === previous.route) steps.push({ step: Math.hypot(dot.sx - previous.sx, dot.sy - previous.sy), parked: parked && previous.parked });
+        if (previous) {
+          steps.push({ step: Math.hypot(dot.sx - previous.sx, dot.sy - previous.sy), parked: parked && previous.parked });
+          if (!crossed) {
+            let hit = false;
+            canvas.querySelectorAll(".html-node").forEach((node) => {
+              if (!visible(node) || hit) return;
+              if (segmentHits(previous.sx, previous.sy, dot.sx, dot.sy, node.getBoundingClientRect())) hit = true;
+            });
+            if (hit) {
+              crossed = true;
+              cues.push("beat " + beatId + " cross");
+            }
+          }
+        }
         if (under(dot.chip, "clearance") || under(dot.head, "clearance") || under(dot.pill, "clearance")) cues.push("beat " + beatId + " clearance");
-        previous = { x: dot.x, y: dot.y, sx: dot.sx, sy: dot.sy, parked, route };
+        previous = { x: dot.x, y: dot.y, sx: dot.sx, sy: dot.sy, parked };
       });
       const moving = steps.filter((item) => over(item.step, "flat") && !item.parked);
       if (moving.length) {
