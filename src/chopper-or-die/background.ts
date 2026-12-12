@@ -159,6 +159,20 @@ import {
   type WrapLayerName as Stage10WrapLayerName,
 } from "./stage-10";
 import * as s11 from "./stage11-alleghenies";
+import {
+  STAGE_ID as S12_ID,
+  composeS12Background,
+  composeS12Foreground,
+  fg12,
+  hero12,
+  mid12,
+  props12,
+  propsSlots12,
+  skyStack12,
+  wrappingLayerCanvas12,
+  wrappingLayers12,
+  type WrapLayerName as S12WrapLayerName,
+} from "./stages/s12";
 
 const HORIZON = ART_HORIZON;
 
@@ -1127,6 +1141,7 @@ function skyLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   if (stageId === 9) return skyLayer09(p, scroll);
   if (stageId === STAGE10_ID) return skyLayer10(p, scroll);
   if (stageId === 11) return s11.skyLayer(p, scroll);
+  if (stageId === S12_ID) return skyStack12(p, scroll);
   return mk()[0];
 }
 
@@ -1142,10 +1157,11 @@ function midLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   if (stageId === 9) return mid09(scroll);
   if (stageId === STAGE10_ID) return midLayer10(p, scroll);
   if (stageId === 11) return s11.midLayer(p, scroll);
+  if (stageId === S12_ID) return mid12(scroll, p);
   return mk()[0];
 }
 
-type WrapLayerName = "sky" | "clouds" | "fog" | "mid" | "fg" | "props";
+type WrapLayerName = "sky" | "clouds" | "fog" | "mid" | "fg" | "props" | S12WrapLayerName;
 
 function edgeColumnMismatchFrac(canvas: PixelCanvas): number {
   const g = canvas.getContext("2d", { willReadFrequently: true });
@@ -1205,6 +1221,7 @@ function wrappingLayersForStage(stageId: number): readonly WrapLayerName[] {
     return wrappingLayers10() as readonly WrapLayerName[];
   }
   if (stageId === 11) return [...s11.WRAP_LAYERS];
+  if (stageId === S12_ID) return wrappingLayers12();
   return [];
 }
 
@@ -1276,6 +1293,15 @@ function wrappingLayerCanvas(
   if (stageId === 5) {
     return wrappingLayer5(
       layer as Stage05WrapLayer,
+      progress,
+      scroll,
+      seal,
+      offOverride,
+    );
+  }
+  if (stageId === S12_ID) {
+    return wrappingLayerCanvas12(
+      layer as S12WrapLayerName,
       progress,
       scroll,
       seal,
@@ -1610,6 +1636,7 @@ function heroLayer(stageId: number, p: number): PixelCanvas {
   if (stageId === 9) return hero09(p);
   if (stageId === STAGE10_ID) return heroLayer10(p);
   if (stageId === 11) return s11.heroLayer(p);
+  if (stageId === S12_ID) return hero12(p);
   return mk()[0];
 }
 
@@ -1639,6 +1666,9 @@ function propsLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   }
   if (stageId === STAGE10_ID) return propsLayer10(p, scroll);
   if (stageId === 11) return s11.propsLayer(p, scroll);
+  if (stageId === S12_ID) {
+    return props12(propsSlots12(p, scroll));
+  }
   return mk()[0];
 }
 
@@ -1654,6 +1684,7 @@ function fgLayer(stageId: number, scroll: number): PixelCanvas {
   if (stageId === 9) return fg09(scroll);
   if (stageId === STAGE10_ID) return fgLayer10(scroll);
   if (stageId === 11) return s11.fgLayer(scroll);
+  if (stageId === S12_ID) return fg12(scroll);
   return mk()[0];
 }
 
@@ -1912,6 +1943,10 @@ function composeStageBackground(
   }
   if (stageId === 11) {
     s11.composeBackground(g, progress, scroll);
+    return;
+  }
+  if (stageId === S12_ID) {
+    composeS12Background(g, progress, scroll);
   }
 }
 
@@ -1962,6 +1997,10 @@ function composeForegroundStrip(
   }
   if (stageId === STAGE10_ID) {
     composeStage10Foreground(g, scroll, VW, VH);
+    return;
+  }
+  if (stageId === S12_ID) {
+    composeS12Foreground(g, scroll);
   }
 }
 
