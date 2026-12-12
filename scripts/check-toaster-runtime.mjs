@@ -15,6 +15,35 @@ function fail(message) {
   process.exit(1);
 }
 
+function assertNamedPixelThresholds(source) {
+  const lines = source.split("\n");
+  const start = lines.findIndex((line) => line.startsWith("const measureExpression = `"));
+  const end = lines.findIndex((line, index) => index > start && line.startsWith("})()`;"));
+  if (start < 0 || end < 0) fail("measureExpression missing");
+  const bodyLines = lines.slice(start, end + 1);
+  const bad = [];
+  for (let index = 0; index < bodyLines.length; index += 1) {
+    const line = bodyLines[index];
+    if (line.trim().startsWith("for (")) continue;
+    if (line.includes("pixel[")) continue;
+    const stripped = line.replace(/"(?:\\.|[^"])*"|'(?:\\.|[^'])*'/g, "\"\"");
+    const compares = [
+      ...stripped.matchAll(/(?:<=|>=|<|>)\s*(-?\d+(?:\.\d+)?)(?![\w.])/g),
+      ...stripped.matchAll(/(?<![\w.])(-?\d+(?:\.\d+)?)\s*(?:<=|>=|<|>)/g),
+    ];
+    for (const match of compares) {
+      const value = Math.abs(Number(match[1]));
+      if (value >= 1) bad.push(`${index + 1}: ${line.trim()}`);
+    }
+    for (const match of stripped.matchAll(/\.(?:left|right|top|bottom|width|height)\s*[+-]\s*(\d+(?:\.\d+)?)/g)) {
+      if (Number(match[1]) >= 1) bad.push(`${index + 1}: ${line.trim()}`);
+    }
+  }
+  if (bad.length > 0) fail(`bare pixel literal in a toaster runtime assert:\n${[...new Set(bad)].join("\n")}`);
+}
+
+assertNamedPixelThresholds(fs.readFileSync(fileURLToPath(import.meta.url), "utf8"));
+
 function wrapProblems(css) {
   const problems = [];
   const banned = [
@@ -40,9 +69,9 @@ function displayCapProblems(css) {
     if (!size) continue;
     const value = size[1].trim();
     const clampMax = value.match(/clamp\(\s*[\d.]+px\s*,\s*[^,]+,\s*([\d.]+)px\s*\)/);
-    if (clampMax && Number(clampMax[1]) > 72) problems.push(`${selector} display cap ${clampMax[1]}px`);
+    if (clampMax && Number(clampMax[1]) > toasterThresholds.typeCap) problems.push(`${selector} display cap ${clampMax[1]}px`);
     const fixed = value.match(/^([\d.]+)px$/);
-    if (fixed && Number(fixed[1]) > 72) problems.push(`${selector} display size ${fixed[1]}px`);
+    if (fixed && Number(fixed[1]) > toasterThresholds.typeCap) problems.push(`${selector} display size ${fixed[1]}px`);
   }
   return problems;
 }
@@ -295,13 +324,7 @@ for (const row of sourceArrows) {
   if (!row.route.startsWith("M ")) fail(`${row.id} route ${row.route}`);
 }
 
-const limits = {
-  nodeDrift: toasterThresholds.nodeDrift.px,
-  parallel: toasterThresholds.parallel.px,
-  chipGap: toasterThresholds.chipGap.px,
-  clearance: toasterThresholds.clearance.px,
-  centering: toasterThresholds.centering.px,
-};
+const limits = toasterThresholds;
 for (const [name, value] of Object.entries(limits)) {
   if (!Number.isFinite(value) || value <= 0) fail(`threshold ${name}`);
 }
@@ -322,7 +345,7 @@ const measureExpression = `(() => {
       if (!element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
     }
     const rect = element.getBoundingClientRect();
-    return rect.width >= 1 && rect.height >= 1;
+    return rect.width >= limits.edge && rect.height >= limits.edge;
   };
   const shells = new Set(["scene", "scene-art", "board", "finale-wrap", "diagram-frame", "loop-square", "chart-frame", "thermo-board"]);
   const paintedOf = () => {
@@ -333,7 +356,7 @@ const measureExpression = `(() => {
       const tag = element.tagName.toLowerCase();
       const shape = ["path", "line", "polyline", "polygon", "rect", "circle", "ellipse"].includes(tag);
       const style = getComputedStyle(element);
-      const border = ["Top", "Right", "Bottom", "Left"].some((side) => Number.parseFloat(style["border" + side + "Width"]) >= 1);
+      const border = ["Top", "Right", "Bottom", "Left"].some((side) => Number.parseFloat(style["border" + side + "Width"]) >= limits.edge);
       const bg = style.backgroundColor;
       const filled = Boolean(bg) && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent";
       const text = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim().length > 0);
@@ -345,7 +368,7 @@ const measureExpression = `(() => {
       const range = document.createRange();
       range.selectNodeContents(element);
       const rect = range.getBoundingClientRect();
-      if (rect.width >= 1 && rect.height >= 1) found.push({ element, rect });
+      if (rect.width >= limits.edge && rect.height >= limits.edge) found.push({ element, rect });
     }
     return found;
   };
@@ -455,7 +478,7 @@ const measureExpression = `(() => {
         minY = Math.min(minY, rect.top);
         maxX = Math.max(maxX, rect.right);
         maxY = Math.max(maxY, rect.bottom);
-        if (rect.left < box.left - 1 || rect.top < box.top - 1 || rect.right > box.right + 1 || rect.bottom > box.bottom + 1) {
+        if (rect.left < box.left - limits.edge || rect.top < box.top - limits.edge || rect.right > box.right + limits.edge || rect.bottom > box.bottom + limits.edge) {
           clips.push((item.element.getAttribute("data-el") || item.element.className || item.element.tagName) + "");
         }
       }
@@ -469,7 +492,7 @@ const measureExpression = `(() => {
         const hasText = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim().length > 0);
         if (!hasText) continue;
         const size = Number.parseFloat(getComputedStyle(element).fontSize);
-        if (size < 12 || size > 72.5) smallType.push((element.getAttribute("data-el") || element.className || element.tagName) + " " + size);
+        if (size < limits.typeFloor || size > limits.typeCapSlack) smallType.push((element.getAttribute("data-el") || element.className || element.tagName) + " " + size);
       }
       const spills = [];
       for (const element of canvas.querySelectorAll("*")) {
@@ -482,24 +505,25 @@ const measureExpression = `(() => {
         range.selectNodeContents(element);
         const text = range.getBoundingClientRect();
         const bounds = element.getBoundingClientRect();
-        if (text.width > 0 && (text.left < bounds.left - limits.clearance || text.right > bounds.right + limits.clearance || text.top < bounds.top - limits.clearance || text.bottom > bounds.bottom + limits.clearance)) {
+        if (text.width > limits.segmentInset && (text.left < bounds.left - limits.clearance || text.right > bounds.right + limits.clearance || text.top < bounds.top - limits.clearance || text.bottom > bounds.bottom + limits.clearance)) {
           spills.push(label + " bbox");
         }
       }
       const spec = [];
+      let parkReport = null;
       const variant = scene?.dataset.variant || "";
       if (variant === "tall" && (id === 14 || id === 15 || id === 16)) {
         const timer = canvas.querySelector("[data-el='timer']");
         const timerSize = timer ? Number.parseFloat(getComputedStyle(timer).fontSize) : 0;
-        if (timerSize < 20) spec.push("timer " + timerSize);
+        if (timerSize < limits.timerFloor) spec.push("timer " + timerSize);
       }
       if (variant === "tall" && id === 15) {
         const error = canvas.querySelector("[data-el='error']");
         const steps = canvas.querySelector(".step-row");
         const holding = canvas.querySelector("[data-el='holding']");
-        if (!error || getComputedStyle(error).display === "none" || error.getBoundingClientRect().height < 1) spec.push("error hidden");
-        if (!steps || getComputedStyle(steps).display === "none" || steps.getBoundingClientRect().height < 1) spec.push("step-row hidden");
-        if (!holding || getComputedStyle(holding).display === "none" || holding.getBoundingClientRect().height < 1) spec.push("holding hidden");
+        if (!error || getComputedStyle(error).display === "none" || error.getBoundingClientRect().height < limits.edge) spec.push("error hidden");
+        if (!steps || getComputedStyle(steps).display === "none" || steps.getBoundingClientRect().height < limits.edge) spec.push("step-row hidden");
+        if (!holding || getComputedStyle(holding).display === "none" || holding.getBoundingClientRect().height < limits.edge) spec.push("holding hidden");
       }
       if ((variant === "tall" || variant === "wide") && (id === 19 || id === 36)) {
         const svg = canvas.querySelector(".diagram-frame svg");
@@ -521,7 +545,7 @@ const measureExpression = `(() => {
               ["node-prod", 948 / 1128, 80 / 558],
               ["node-ver", 564 / 1128, 470 / 558],
             ];
-        if (!fitBox || fitBox.width < 1) spec.push("loop-fit missing");
+        if (!fitBox || fitBox.width < limits.edge) spec.push("loop-fit missing");
         else {
           for (const [name, expectX, expectY] of places) {
             const node = canvas.querySelector("[data-el='" + name + "']");
@@ -596,13 +620,13 @@ const measureExpression = `(() => {
         const segmentCrosses = (a, b, rect) => {
           const horizontal = Math.abs(a.y - b.y) <= Math.abs(a.x - b.x);
           if (horizontal) {
-            if (a.y <= rect.top + 0.5 || a.y >= rect.bottom - 0.5) return false;
+            if (a.y <= rect.top + limits.segmentInset || a.y >= rect.bottom - limits.segmentInset) return false;
             const overlap = Math.min(Math.max(a.x, b.x), rect.right) - Math.max(Math.min(a.x, b.x), rect.left);
-            return overlap > 1;
+            return overlap > limits.edge;
           }
-          if (a.x <= rect.left + 0.5 || a.x >= rect.right - 0.5) return false;
+          if (a.x <= rect.left + limits.segmentInset || a.x >= rect.right - limits.segmentInset) return false;
           const overlap = Math.min(Math.max(a.y, b.y), rect.bottom) - Math.max(Math.min(a.y, b.y), rect.top);
-          return overlap > 1;
+          return overlap > limits.edge;
         };
         const drawn = [];
         for (const [pathId, target] of arrows) {
@@ -626,9 +650,9 @@ const measureExpression = `(() => {
           const edge = row ? row.edge : edgeAttr;
           if (!at) spec.push(pathId + " off-axis");
           else if (edge === "left" || edge === "right") {
-            if (at.y < box.top - 1 || at.y > box.bottom + 1 || (edge === "left" && at.x > box.left + 1) || (edge === "right" && at.x < box.right - 1)) spec.push(pathId + " off-axis");
+            if (at.y < box.top - limits.edge || at.y > box.bottom + limits.edge || (edge === "left" && at.x > box.left + limits.edge) || (edge === "right" && at.x < box.right - limits.edge)) spec.push(pathId + " off-axis");
           } else if (edge === "top" || edge === "bottom") {
-            if (at.x < box.left - 1 || at.x > box.right + 1 || (edge === "top" && at.y > box.top + 1) || (edge === "bottom" && at.y < box.bottom - 1)) spec.push(pathId + " off-axis");
+            if (at.x < box.left - limits.edge || at.x > box.right + limits.edge || (edge === "top" && at.y > box.top + limits.edge) || (edge === "bottom" && at.y < box.bottom - limits.edge)) spec.push(pathId + " off-axis");
           } else spec.push(pathId + " off-axis");
           const live = (path.getAttribute("d") || "").trim();
           const route = row ? row.route : "";
@@ -642,7 +666,7 @@ const measureExpression = `(() => {
             const y2 = command === "V" ? finalValue : waypoint.y;
             const start = screenOf(path, waypoint.x, waypoint.y);
             const tip = screenOf(path, x2, y2);
-            if (Math.abs(start.x - tip.x) > 1.5 && Math.abs(start.y - tip.y) > 1.5) spec.push(pathId + " diagonal");
+            if (Math.abs(start.x - tip.x) > limits.diagonal && Math.abs(start.y - tip.y) > limits.diagonal) spec.push(pathId + " diagonal");
             for (const element of canvas.querySelectorAll(".html-node, .float-chip")) {
               if (!visible(element)) continue;
               const name = element.getAttribute("data-el") || "";
@@ -650,14 +674,14 @@ const measureExpression = `(() => {
               if (segmentCrosses(start, tip, element.getBoundingClientRect())) spec.push(pathId + " crosses " + name);
             }
           }
-          if (length < 1) continue;
+          if (length < limits.edge) continue;
           const end = path.getPointAtLength(length);
           const before = path.getPointAtLength(Math.max(0, length - 1));
           const point = screenOf(path, end.x, end.y);
           const prior = screenOf(path, before.x, before.y);
           const where = boundary(point, box);
-          if (where.inside && where.distance > 1) spec.push(pathId + " ends inside " + target);
-          if (!where.inside && where.distance > 1) spec.push(pathId + " ends " + where.distance.toFixed(1) + "px off " + target);
+          if (where.inside && where.distance > limits.edge) spec.push(pathId + " ends inside " + target);
+          if (!where.inside && where.distance > limits.edge) spec.push(pathId + " ends " + where.distance.toFixed(1) + "px off " + target);
           const dirX = point.x - prior.x;
           const dirY = point.y - prior.y;
           const intoX = box.left + box.width / 2 - point.x;
@@ -698,7 +722,7 @@ const measureExpression = `(() => {
                 markerCovered = Math.max(markerCovered, insetOf(sample.x, sample.y));
               }
             }
-            if (markerCovered > 2) spec.push(pathId + " marker covered");
+            if (markerCovered > limits.markerCovered) spec.push(pathId + " marker covered");
             const along = ((4 - refX) / vbWidth) * markerWidth;
             const across = ((3.2 - refY) / vbHeight) * markerHeight;
             const wing = screenOf(path, end.x + unitX * along - unitY * across, end.y + unitY * along + unitX * across);
@@ -776,7 +800,7 @@ const measureExpression = `(() => {
           const range = document.createRange();
           range.selectNodeContents(element);
           const rect = range.getBoundingClientRect();
-          if (rect.width < 1 || rect.height < 1) continue;
+          if (rect.width < limits.edge || rect.height < limits.edge) continue;
           textBoxes.push(["rm-row", rect]);
         }
         const crossed = new Set();
@@ -849,9 +873,9 @@ const measureExpression = `(() => {
         }
         for (const node of canvas.querySelectorAll(".html-node")) {
           const rect = node.getBoundingClientRect();
-          if (rect.width < 150 || rect.height < 56) spec.push((node.getAttribute("data-el") || "pill") + " size " + Math.round(rect.width) + "x" + Math.round(rect.height));
+          if (rect.width < limits.pillMinWidth || rect.height < limits.pillMinHeight) spec.push((node.getAttribute("data-el") || "pill") + " size " + Math.round(rect.width) + "x" + Math.round(rect.height));
           const pad = Number.parseFloat(getComputedStyle(node).paddingTop);
-          if (pad < 7.5) spec.push((node.getAttribute("data-el") || "pill") + " pad " + pad);
+          if (pad < limits.padMin) spec.push((node.getAttribute("data-el") || "pill") + " pad " + pad);
           const holder = node.querySelector("[data-el='prod-label']") || node;
           const saved = holder.textContent;
           holder.textContent = "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
@@ -887,7 +911,7 @@ const measureExpression = `(() => {
           const length = path.getTotalLength();
           const ctm = path.getScreenCTM();
           const marker = path.ownerSVGElement ? path.ownerSVGElement.querySelector("marker") : null;
-          if (!ctm || !marker || length < 1) return null;
+          if (!ctm || !marker || length < limits.edge) return null;
           const markerWidth = Number(marker.getAttribute("markerWidth"));
           const markerHeight = Number(marker.getAttribute("markerHeight"));
           const end = path.getPointAtLength(length);
@@ -908,6 +932,7 @@ const measureExpression = `(() => {
           }
           return { left: minX, right: maxX, top: minY, bottom: maxY };
         };
+        const park = { chip: Infinity, head: Infinity, pill: Infinity };
         for (const name of ["pulse", "pulse-c"]) {
           const dot = canvas.querySelector("[data-el='" + name + "']");
           if (!dot || !visible(dot) || !dot.getScreenCTM()) continue;
@@ -918,14 +943,29 @@ const measureExpression = `(() => {
           for (const pill of canvas.querySelectorAll(".html-node")) {
             if (!visible(pill)) continue;
             const gap = gapTo(cx, cy, radius, pill.getBoundingClientRect());
+            park.pill = Math.min(park.pill, gap);
             if (gap < limits.clearance) spec.push(name + " pill " + (pill.getAttribute("data-el") || "node") + " " + gap.toFixed(1));
+          }
+          for (const chip of canvas.querySelectorAll(".float-chip")) {
+            if (!visible(chip)) continue;
+            const gap = gapTo(cx, cy, radius, chip.getBoundingClientRect());
+            park.chip = Math.min(park.chip, gap);
+            if (gap < limits.clearance) spec.push(name + " chip " + (chip.getAttribute("data-el") || "chip") + " " + gap.toFixed(1));
           }
           for (const path of canvas.querySelectorAll("path[data-route]")) {
             const head = headRect(path);
             if (!head) continue;
             const gap = gapTo(cx, cy, radius, head);
+            park.head = Math.min(park.head, gap);
             if (gap < limits.clearance) spec.push(name + " head " + path.id + " " + gap.toFixed(1));
           }
+        }
+        if (park.pill < Infinity) {
+          parkReport = {
+            chip: Math.round(park.chip * 10) / 10,
+            head: Math.round(park.head * 10) / 10,
+            pill: Math.round(park.pill * 10) / 10,
+          };
         }
       }
       const wordCards = [...canvas.querySelectorAll(".word-card, .bracket-card")].filter((element) => visible(element));
@@ -943,7 +983,7 @@ const measureExpression = `(() => {
         for (const child of card.children) {
           if (!visible(child)) continue;
           const rect = child.getBoundingClientRect();
-          if (rect.height < 1) continue;
+          if (rect.height < limits.edge) continue;
           top = Math.min(top, rect.top);
           bottom = Math.max(bottom, rect.bottom);
         }
@@ -955,13 +995,13 @@ const measureExpression = `(() => {
       const caption = document.querySelector("#vo-text");
       if (caption) {
         const voice = caption.getBoundingClientRect();
-        const crosses = voice.width > 1 && voice.height > 1 && voice.left < box.right - 1 && voice.right > box.left + 1 && voice.top < box.bottom - 1 && voice.bottom > box.top + 1;
+        const crosses = voice.width > limits.edge && voice.height > limits.edge && voice.left < box.right - limits.edge && voice.right > box.left + limits.edge && voice.top < box.bottom - limits.edge && voice.bottom > box.top + limits.edge;
         if (crosses) spec.push("vo intersects canvas");
       }
       if (id === 16) {
         const ring = canvas.querySelector(".emphasis");
         const style = ring ? getComputedStyle(ring) : null;
-        const shown = Boolean(ring) && style && style.display !== "none" && ring.getBoundingClientRect().width > 1 && ring.getBoundingClientRect().height > 1;
+        const shown = Boolean(ring) && style && style.display !== "none" && ring.getBoundingClientRect().width > limits.edge && ring.getBoundingClientRect().height > limits.edge;
         if (!shown) spec.push("emphasis hidden");
         const animation = style ? style.animationName : "missing";
         if (!reduced && animation === "none") spec.push("emphasis static");
@@ -984,7 +1024,7 @@ const measureExpression = `(() => {
           if (!directText(a.element) && !directText(b.element)) continue;
           const width = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
           const height = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
-          if (width > 2 && height > 2) overlaps.push(nameOf(a.element) + " x " + nameOf(b.element));
+          if (width > limits.overlap && height > limits.overlap) overlaps.push(nameOf(a.element) + " x " + nameOf(b.element));
         }
       }
       rows.push({
@@ -997,6 +1037,7 @@ const measureExpression = `(() => {
         smallType: smallType.slice(0, 4),
         spills: spills.slice(0, 6),
         spec,
+        park: parkReport,
         canvas: { w: Math.round(box.width), h: Math.round(box.height) },
         union: {
           w: Math.round(painted.length ? maxX - minX : 0),
@@ -1035,10 +1076,10 @@ const measureExpression = `(() => {
           const endB = pathEnd("p-forward-b");
           seek(19, 0.25 * fraction * 0.99);
           const early = tokenPoint();
-          if (apart(early, endA) > 12) cues.push("beat 19 token missed forward-a " + apart(early, endA).toFixed(1));
+          if (apart(early, endA) > limits.tokenReach) cues.push("beat 19 token missed forward-a " + apart(early, endA).toFixed(1));
           seek(19, 0.248);
           const late = tokenPoint();
-          if (apart(late, endB) > 12) cues.push("beat 19 token missed forward-b " + apart(late, endB).toFixed(1));
+          if (apart(late, endB) > limits.tokenReach) cues.push("beat 19 token missed forward-b " + apart(late, endB).toFixed(1));
           if (apart(early, endA) > apart(late, endA) && apart(late, endB) > apart(early, endB)) cues.push("beat 19 token order");
         }
       }
@@ -1174,6 +1215,7 @@ async function main() {
         if (row.smallType?.length) problems.push(`${viewport.width} ${motion} beat ${row.id} font ${row.smallType.join(", ")}`);
         if (row.spills?.length) problems.push(`${viewport.width} ${motion} beat ${row.id} spill ${row.spills.join(", ")}`);
         if (row.spec?.length) problems.push(`${viewport.width} ${motion} beat ${row.id} spec ${row.spec.join(", ")}`);
+        if (row.park) summaries.push(`${viewport.width} ${motion} beat ${row.id} park chip ${row.park.chip} head ${row.park.head} pill ${row.park.pill}`);
       }
       summaries.push(`${viewport.width}x${viewport.height} ${motion} beats 44 min ${minCover} at beat ${minId} overlaps ${overlapCount} clips ${clipCount} smallType ${smallCount}`);
       if (viewport.width === 1440 || viewport.width === 390) {

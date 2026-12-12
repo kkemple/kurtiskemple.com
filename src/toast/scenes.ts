@@ -422,9 +422,11 @@ function arrowheadRect(path: SVGPathElement): DOMRect | null {
 function pulseClears(root: HTMLElement, dot: SVGElement, clearance: number): boolean {
   const circle = circleBox(dot);
   if (!circle) return false;
-  for (const pill of root.querySelectorAll(".html-node")) {
+  for (const pill of root.querySelectorAll(".html-node, .float-chip")) {
     if (!(pill instanceof HTMLElement) || pill.hidden) continue;
-    if (gapToRect(circle.cx, circle.cy, circle.radius, pill.getBoundingClientRect()) < clearance) return false;
+    const rect = pill.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) continue;
+    if (gapToRect(circle.cx, circle.cy, circle.radius, rect) < clearance) return false;
   }
   const svgRoot = dot.ownerSVGElement;
   if (!svgRoot) return false;

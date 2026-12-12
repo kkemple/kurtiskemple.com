@@ -10,8 +10,8 @@ function fail(message) {
   process.exit(1);
 }
 
-for (const [name, row] of Object.entries(toasterThresholds)) {
-  if (!Number.isFinite(row.px) || row.px <= 0) fail(`threshold ${name}`);
+for (const [name, value] of Object.entries(toasterThresholds)) {
+  if (!Number.isFinite(value) || value <= 0) fail(`threshold ${name}`);
 }
 
 function formatTime(sec) {
