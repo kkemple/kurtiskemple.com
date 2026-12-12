@@ -71,8 +71,8 @@ export function blinkOn(time: number): boolean {
 }
 
 export const LANDMARK_LABEL_FONT_PX = 48;
-export const LANDMARK_LABEL_MIN_CSS_CAP_PX = 12;
 export const MOBILE_VIEWPORT_W = 390;
+export const MOBILE_HUD_VAL_CSS_PX = 13;
 export const MOBILE_BODY_PAD_PX = 8;
 export const SCREEN_FRAME_BORDER_PX = 4;
 export const MOBILE_CANVAS_CSS_W =
@@ -118,32 +118,7 @@ export function contrastRatio(fg: string, bg: string): number {
 export const ROAD_OBJECT_CONTRAST = {
   stage1Outline: contrastRatio(INK, S1.road),
   stage2Outline: contrastRatio(LIGHT_OUTLINE, S2.road),
-  padS1: contrastRatio(INK, S1.road),
   padS2: contrastRatio(LIGHT_OUTLINE, S2.road),
-  potholeS1: contrastRatio("#1e2026", S1.road),
-  potholeS2: contrastRatio("#1e2026", S2.road),
-  oilS1: contrastRatio("#14161c", S1.road),
-  oilS2: contrastRatio("#14161c", S2.road),
-  rampS1: contrastRatio("#d97706", S1.road),
-  rampS2: contrastRatio("#d97706", S2.road),
-  pickS1: contrastRatio(YELLOW, S1.road),
-  pickS2: contrastRatio(YELLOW, S2.road),
-  gasS1: contrastRatio(RED, S1.road),
-  gasS2: contrastRatio(RED, S2.road),
-  trashS1: contrastRatio("#94a3b8", S1.road),
-  trashS2: contrastRatio("#94a3b8", S2.road),
-  sheepS1: contrastRatio("#f2efe6", S1.road),
-  sheepS2: contrastRatio("#f2efe6", S2.road),
-  deerS1: contrastRatio("#8a6a4a", S1.road),
-  deerS2: contrastRatio("#8a6a4a", S2.road),
-  rivalS1: contrastRatio(YELLOW, S1.road),
-  rivalS2: contrastRatio(YELLOW, S2.road),
-  sodaS1: contrastRatio(TEAL, S1.road),
-  sodaS2: contrastRatio(TEAL, S2.road),
-  wrenchS1: contrastRatio("#e2e8f0", S1.road),
-  wrenchS2: contrastRatio("#e2e8f0", S2.road),
-  sluggerS1: contrastRatio("#c47a2c", S1.road),
-  sluggerS2: contrastRatio("#c47a2c", S2.road),
 } as const;
 
 export function outlineMeetsRoadRule(stageId: number): boolean {

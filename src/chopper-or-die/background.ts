@@ -681,6 +681,54 @@ function midLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   return mk()[0];
 }
 
+export function measureWrapSeamMismatch(
+  stageId: number,
+  progress = 0.4,
+): number {
+  const tile = midLayer(stageId, progress, 0);
+  const g = tile.getContext("2d", { willReadFrequently: true });
+  if (!g) throw new Error("2d context unavailable");
+  const { width: w, height: h } = tile;
+  if (w < 2 || h < 1) return 1;
+  const left = g.getImageData(0, 0, 1, h).data;
+  const right = g.getImageData(w - 1, 0, 1, h).data;
+  let edgeBad = 0;
+  for (let y = 0; y < h; y += 1) {
+    const i = y * 4;
+    const dr = Math.abs(left[i]! - right[i]!);
+    const dg = Math.abs(left[i + 1]! - right[i + 1]!);
+    const db = Math.abs(left[i + 2]! - right[i + 2]!);
+    const da = Math.abs(left[i + 3]! - right[i + 3]!);
+    if (dr > 8 || dg > 8 || db > 8 || da > 8) edgeBad += 1;
+  }
+  const edgeFrac = edgeBad / h;
+  const period = (ART_W * 2) / PARALLAX.mid;
+  const targetOff = Math.floor(ART_W * 0.25);
+  const scrollForOff = (2 * targetOff) / PARALLAX.mid;
+  const a = midLayer(stageId, progress, scrollForOff);
+  const b = midLayer(stageId, progress, scrollForOff + period);
+  const ga = a.getContext("2d", { willReadFrequently: true });
+  const gb = b.getContext("2d", { willReadFrequently: true });
+  if (!ga || !gb) throw new Error("2d context unavailable");
+  const ia = ga.getImageData(0, 0, a.width, a.height).data;
+  const ib = gb.getImageData(0, 0, b.width, b.height).data;
+  let cycleBad = 0;
+  const n = Math.min(ia.length, ib.length) / 4;
+  for (let p = 0; p < n; p += 1) {
+    const i = p * 4;
+    if (
+      Math.abs(ia[i]! - ib[i]!) > 8 ||
+      Math.abs(ia[i + 1]! - ib[i + 1]!) > 8 ||
+      Math.abs(ia[i + 2]! - ib[i + 2]!) > 8 ||
+      Math.abs(ia[i + 3]! - ib[i + 3]!) > 8
+    ) {
+      cycleBad += 1;
+    }
+  }
+  const cycleFrac = cycleBad / n;
+  return Math.max(edgeFrac, cycleFrac);
+}
+
 function heroLayer(stageId: number, p: number): PixelCanvas {
   if (stageId === 1) return hero1(p);
   if (stageId === 2) return hero2(p);

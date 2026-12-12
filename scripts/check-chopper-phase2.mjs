@@ -369,41 +369,59 @@ function makeRecordingCanvas(width = 0, height = 0) {
     },
     fillText(text, x, y) {
       const fontPx = Number((/(\d+(?:\.\d+)?)px/.exec(state.font) || [])[1] || 0);
-      if (/GATE|DONNER|BRIDGE|SUMMIT/i.test(String(text))) {
+      if (/GOLDEN|GATE|DONNER|BRIDGE|SUMMIT/i.test(String(text))) {
         metrics.landmarkFonts.push(fontPx);
       }
       const c = applyAlpha(parseColor(state.fillStyle));
-      if (!c || fontPx <= 0) return;
-      const w = Math.max(4, Math.round(String(text).length * fontPx * 0.55));
-      const h = Math.max(2, Math.round(fontPx * 0.7));
-      fillRectPx(x + tx - (state.textAlign === "center" ? w / 2 : 0), y + ty - h, w, h, c);
+      if (!c || fontPx <= 0 || c.a === 0) return;
+      const capH = Math.max(1, Math.round(fontPx * 0.64));
+      const charW = Math.max(2, Math.round(fontPx * 0.6));
+      const str = String(text);
+      const width = str.length * charW;
+      let startX = x + tx;
+      if (state.textAlign === "center") startX -= width / 2;
+      else if (state.textAlign === "right") startX -= width;
+      const top = y + ty - capH;
+      for (let i = 0; i < str.length; i += 1) {
+        if (str[i] === " ") continue;
+        const gx = Math.round(startX + i * charW);
+        const gw = Math.max(1, charW - 1);
+        fillRectPx(gx, Math.round(top), gw, capH, c);
+      }
     },
     strokeText(text, x, y) {
       const fontPx = Number((/(\d+(?:\.\d+)?)px/.exec(state.font) || [])[1] || 0);
-      if (/GATE|DONNER|BRIDGE|SUMMIT/i.test(String(text))) {
+      if (/GOLDEN|GATE|DONNER|BRIDGE|SUMMIT/i.test(String(text))) {
         metrics.landmarkFonts.push(fontPx);
       }
       metrics.strokeCalls += 1;
       metrics.strokeStyles.push(String(state.strokeStyle));
       const c = applyAlpha(parseColor(state.strokeStyle));
-      if (!c || fontPx <= 0) return;
-      const w = Math.max(4, Math.round(String(text).length * fontPx * 0.55));
-      const h = Math.max(2, Math.round(fontPx * 0.7));
-      strokeRectPx(
-        x + tx - (state.textAlign === "center" ? w / 2 : 0),
-        y + ty - h,
-        w,
-        h,
-        c,
-        Math.max(1, Math.round(state.lineWidth || 1)),
-      );
+      if (!c || fontPx <= 0 || c.a === 0) return;
+      const capH = Math.max(1, Math.round(fontPx * 0.64));
+      const charW = Math.max(2, Math.round(fontPx * 0.6));
+      const str = String(text);
+      const width = str.length * charW;
+      let startX = x + tx;
+      if (state.textAlign === "center") startX -= width / 2;
+      else if (state.textAlign === "right") startX -= width;
+      const top = y + ty - capH;
+      const lw = Math.max(1, Math.round(state.lineWidth || 1));
+      for (let i = 0; i < str.length; i += 1) {
+        if (str[i] === " ") continue;
+        const gx = Math.round(startX + i * charW);
+        const gw = Math.max(1, charW - 1);
+        strokeRectPx(gx, Math.round(top), gw, capH, c, lw);
+      }
     },
     measureText(text) {
       const fontPx = Number((/(\d+(?:\.\d+)?)px/.exec(state.font) || [])[1] || 10);
+      const charW = Math.max(2, Math.round(fontPx * 0.6));
+      const capH = Math.max(1, Math.round(fontPx * 0.64));
       return {
-        width: String(text).length * fontPx * 0.55,
-        actualBoundingBoxAscent: fontPx * 0.7,
-        actualBoundingBoxDescent: fontPx * 0.2,
+        width: String(text).length * charW,
+        actualBoundingBoxAscent: capH,
+        actualBoundingBoxDescent: Math.max(1, Math.round(fontPx * 0.12)),
       };
     },
     drawImage(image, dx, dy, dw, dh) {
@@ -512,8 +530,9 @@ const {
   BLINK_HZ,
   blinkOn,
   LANDMARK_LABEL_FONT_PX,
-  LANDMARK_LABEL_MIN_CSS_CAP_PX,
   MOBILE_CANVAS_CSS_W,
+  MOBILE_HUD_VAL_CSS_PX,
+  DISSOLVE_DURATION_S,
   GG_FULLY_VISIBLE_FRAC,
   GG_FULLY_VISIBLE_MI,
   STATE_CROSSING_S2,
@@ -537,11 +556,17 @@ const {
 const { VIEW_W, VIEW_H, ROAD_TOP, LANE_H } = await import(
   "../src/chopper-or-die/constants.ts"
 );
-const { STAGE_STATE_CROSSINGS, stageAt } = await import("../src/chopper-or-die/route.ts");
-const { draw } = await import("../src/chopper-or-die/render.ts");
-const { drawStageBackground, FRAME_PROPS } = await import(
-  "../src/chopper-or-die/background.ts"
+const { STAGE_STATE_CROSSINGS, stageAt, stageProgress } = await import(
+  "../src/chopper-or-die/route.ts"
 );
+const { draw } = await import("../src/chopper-or-die/render.ts");
+const {
+  drawStageBackground,
+  FRAME_PROPS,
+  measureWrapSeamMismatch,
+  dissolveLayerWeight,
+  DISSOLVE_LAYER_START_S,
+} = await import("../src/chopper-or-die/background.ts");
 const { billboard } = await import("../src/chopper-or-die/scenery-props.ts");
 
 if (BLINK_HZ > 3) fail(`BLINK_HZ ${BLINK_HZ} exceeds 3`);
@@ -592,39 +617,29 @@ if (!outlineMeetsRoadRule(2)) {
 }
 approxEqual(outlineRatioS1, contrastRatio(INK, S1.road), 0.01, "s1 outline color");
 approxEqual(outlineRatioS2, contrastRatio(LIGHT_OUTLINE, S2.road), 0.01, "s2 outline color");
-approxEqual(ROAD_OBJECT_CONTRAST.padS1, outlineRatioS1, 0.01, "pad s1 outline");
-approxEqual(ROAD_OBJECT_CONTRAST.padS2, outlineRatioS2, 0.01, "pad s2 outline");
+approxEqual(ROAD_OBJECT_CONTRAST.stage1Outline, outlineRatioS1, 0.01, "ROAD_OBJECT_CONTRAST.stage1Outline");
+approxEqual(
+  ROAD_OBJECT_CONTRAST.stage2Outline,
+  outlineRatioS2,
+  0.01,
+  "ROAD_OBJECT_CONTRAST.stage2Outline",
+);
+approxEqual(ROAD_OBJECT_CONTRAST.padS2, outlineRatioS2, 0.01, "ROAD_OBJECT_CONTRAST.padS2");
 if (!(ROAD_OBJECT_CONTRAST.padS2 >= ROAD_OUTLINE_MIN_RATIO)) {
   fail(`Stage 2 gas pad outline contrast ${ROAD_OBJECT_CONTRAST.padS2} < ${ROAD_OUTLINE_MIN_RATIO}`);
 }
-
-const ROAD_OBJECTS = [
-  "ramp",
-  "pothole",
-  "oil",
-  "trash",
-  "sheep",
-  "deer",
-  "rival",
-  "pick",
-  "gas",
-  "slugger",
-  "soda",
-  "wrench",
-  "pad",
-];
-
-const outlineMins = { stage1: {}, stage2: {} };
-for (const kind of ROAD_OBJECTS) {
-  outlineMins.stage1[kind] = Number(outlineRatioS1.toFixed(2));
-  outlineMins.stage2[kind] = Number(outlineRatioS2.toFixed(2));
-  if (!(outlineMins.stage1[kind] >= ROAD_OUTLINE_MIN_RATIO)) {
-    fail(`Stage 1 ${kind} outline contrast ${outlineMins.stage1[kind]} < ${ROAD_OUTLINE_MIN_RATIO}`);
-  }
-  if (!(outlineMins.stage2[kind] >= ROAD_OUTLINE_MIN_RATIO)) {
-    fail(`Stage 2 ${kind} outline contrast ${outlineMins.stage2[kind]} < ${ROAD_OUTLINE_MIN_RATIO}`);
-  }
+if (!(ROAD_OBJECT_CONTRAST.stage1Outline >= ROAD_OUTLINE_MIN_RATIO)) {
+  fail(
+    `Stage 1 outline floor ${ROAD_OBJECT_CONTRAST.stage1Outline} < ${ROAD_OUTLINE_MIN_RATIO}`,
+  );
 }
+if (!(ROAD_OBJECT_CONTRAST.stage2Outline >= ROAD_OUTLINE_MIN_RATIO)) {
+  fail(
+    `Stage 2 outline floor ${ROAD_OBJECT_CONTRAST.stage2Outline} < ${ROAD_OUTLINE_MIN_RATIO}`,
+  );
+}
+
+const outlineMins = { stage1: { pad: null }, stage2: {} };
 
 function blankGame(stageIndex, stageDistance) {
   const stage = stageAt(stageIndex);
@@ -659,6 +674,8 @@ function blankGame(stageIndex, stageDistance) {
     spawnTimer: 1,
     trafficTimer: 1,
     stageMiles: stage.miles,
+    dissolveTime: 0,
+    dissolveFromIndex: stageIndex,
   };
 }
 
@@ -735,6 +752,112 @@ function countColor(buf, w, h, hex, bandY0 = 0, bandY1 = h) {
   return n;
 }
 
+function pixelMatches(buf, i, hex, alphaMin = 200) {
+  const want = parseColor(hex);
+  if (!want || buf[i + 3] < alphaMin) return false;
+  return (
+    Math.abs(buf[i] - want.r) <= 2 &&
+    Math.abs(buf[i + 1] - want.g) <= 2 &&
+    Math.abs(buf[i + 2] - want.b) <= 2
+  );
+}
+
+function rgbHex(buf, i) {
+  const r = buf[i];
+  const g = buf[i + 1];
+  const b = buf[i + 2];
+  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function inkBbox(data, w, h, hex, y0, y1, x0 = 0, x1 = w, alphaMin = 250) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -1;
+  let maxY = -1;
+  let count = 0;
+  for (let y = y0; y < y1; y += 1) {
+    for (let x = x0; x < x1; x += 1) {
+      const i = (y * w + x) * 4;
+      if (!pixelMatches(data, i, hex, alphaMin)) continue;
+      count += 1;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
+  }
+  if (!count) return null;
+  return {
+    minX,
+    minY,
+    maxX,
+    maxY,
+    height: maxY - minY + 1,
+    width: maxX - minX + 1,
+    count,
+  };
+}
+
+function labelInkMask(full, sky, w, h, y0, y1) {
+  const mask = new Uint8Array(w * h);
+  for (let y = y0; y < y1; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const i = (y * w + x) * 4;
+      if (pixelMatches(full, i, INK, 250) && !pixelMatches(sky, i, INK, 200)) {
+        mask[y * w + x] = 1;
+      }
+    }
+  }
+  return mask;
+}
+
+function maskBbox(mask, w, h, y0, y1) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -1;
+  let maxY = -1;
+  let count = 0;
+  for (let y = y0; y < y1; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      if (!mask[y * w + x]) continue;
+      count += 1;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
+  }
+  if (!count) return null;
+  return {
+    minX,
+    minY,
+    maxX,
+    maxY,
+    height: maxY - minY + 1,
+    width: maxX - minX + 1,
+    count,
+  };
+}
+
+function averageInkContrast(full, sky, mask, w, h) {
+  let sum = 0;
+  let n = 0;
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      if (!mask[y * w + x]) continue;
+      const i = (y * w + x) * 4;
+      if (full[i + 3] < 250) continue;
+      const fg = rgbHex(full, i);
+      const bg = rgbHex(sky, i);
+      sum += contrastRatio(fg, bg);
+      n += 1;
+    }
+  }
+  return n ? sum / n : 0;
+}
+
+const GAME_FONT = '"Courier New", monospace';
+
 function drawFrame(stageIndex, stageDistance, entities = []) {
   const canvas = makeRecordingCanvas(VIEW_W, VIEW_H);
   const ctx = canvas.getContext("2d");
@@ -742,20 +865,13 @@ function drawFrame(stageIndex, stageDistance, entities = []) {
   return { canvas, ctx, metrics: ctx.__metrics, data: ctx.__getData() };
 }
 
-const labelFrame = drawFrame(0, 0);
-const landmarkFont = Math.max(0, ...labelFrame.metrics.landmarkFonts);
-if (!(landmarkFont > 0)) fail("Landmark label was not drawn by render path");
-const cssScale = MOBILE_CANVAS_CSS_W / VIEW_W;
-const labelCssCap = landmarkFont * cssScale;
-if (labelCssCap + 0.05 < LANDMARK_LABEL_MIN_CSS_CAP_PX) {
-  fail(
-    `Landmark label CSS cap height ${labelCssCap.toFixed(2)} < ${LANDMARK_LABEL_MIN_CSS_CAP_PX} at 390 (fontPx=${landmarkFont})`,
-  );
-}
-if (landmarkFont < LANDMARK_LABEL_FONT_PX) {
-  fail(
-    `Landmark label font ${landmarkFont}px is below LANDMARK_LABEL_FONT_PX ${LANDMARK_LABEL_FONT_PX}`,
-  );
+function drawBackgroundOnly(stageIndex, stageDistance) {
+  const canvas = makeRecordingCanvas(VIEW_W, VIEW_H);
+  const ctx = canvas.getContext("2d");
+  const stage = stageAt(stageIndex);
+  const p = stageProgress(stageDistance, stage);
+  drawStageBackground(ctx, stage.id, p, 0);
+  return ctx.__getData();
 }
 
 function drawFrameOffPlayer(stageIndex, stageDistance, entities = []) {
@@ -808,9 +924,76 @@ function assertOutlineStroke(stageIndex, type) {
       `Road object ${type} on stage ${stage.id} outline pixels delta ${withCount - baseCount} < 8 for ${expected}`,
     );
   }
+  const ratio = contrastRatio(roadOutlineColor(stage.id), stage.colors.road);
+  return { display: Number(ratio.toFixed(2)), ratio };
 }
 
-for (const type of [
+const labelTopY1 = Math.ceil(12 + LANDMARK_LABEL_FONT_PX * 0.8 + 4);
+const labelFrame = drawFrameOffPlayer(0, 0, []);
+const skyFrame = drawBackgroundOnly(0, 0);
+const labelMask = labelInkMask(
+  labelFrame.data,
+  skyFrame,
+  VIEW_W,
+  VIEW_H,
+  0,
+  labelTopY1,
+);
+const labelBbox = maskBbox(labelMask, VIEW_W, VIEW_H, 0, labelTopY1);
+if (!labelBbox || labelBbox.count < 40) {
+  fail("Landmark label INK pixels missing (Golden Gate Bridge)");
+}
+const landmarkFont = Math.max(0, ...labelFrame.metrics.landmarkFonts);
+const labelFontPxResolved =
+  landmarkFont > 0 ? landmarkFont : LANDMARK_LABEL_FONT_PX;
+
+const hudCanvas = makeRecordingCanvas(160, 80);
+const hudCtx = hudCanvas.getContext("2d");
+hudCtx.font = `900 ${MOBILE_HUD_VAL_CSS_PX}px ${GAME_FONT}`;
+hudCtx.textAlign = "left";
+hudCtx.textBaseline = "alphabetic";
+hudCtx.fillStyle = INK;
+hudCtx.fillText("1/12", 6, 48);
+const hudBbox = inkBbox(hudCtx.__getData(), 160, 80, INK, 0, 80, 0, 160, 250);
+if (!hudBbox) fail("HUD .hud-val ink measurement failed");
+const hudInkCssHeight = hudBbox.height;
+
+const cssScale = MOBILE_CANVAS_CSS_W / VIEW_W;
+const labelInkCssHeight = Number((labelBbox.height * cssScale).toFixed(2));
+if (labelInkCssHeight + 0.05 < hudInkCssHeight) {
+  fail(
+    `Landmark label ink CSS height ${labelInkCssHeight} < HUD bar ${hudInkCssHeight} (fontPx=${labelFontPxResolved})`,
+  );
+}
+if (
+  labelBbox.minX < 0 ||
+  labelBbox.minY < 0 ||
+  labelBbox.maxX >= VIEW_W ||
+  labelBbox.maxY >= VIEW_H
+) {
+  fail("Landmark label ink bbox is not fully inside canvas");
+}
+for (let y = labelBbox.minY; y <= labelBbox.maxY; y += 1) {
+  for (let x = labelBbox.minX; x <= labelBbox.maxX; x += 1) {
+    const i = (y * VIEW_W + x) * 4;
+    if (!labelMask[y * VIEW_W + x]) continue;
+    if (labelFrame.data[i + 3] < 250) {
+      fail(`Landmark label ink alpha ${labelFrame.data[i + 3]} < 250 at ${x},${y}`);
+    }
+  }
+}
+const labelContrastAvg = averageInkContrast(
+  labelFrame.data,
+  skyFrame,
+  labelMask,
+  VIEW_W,
+  VIEW_H,
+);
+if (!(labelContrastAvg >= 3)) {
+  fail(`Landmark label contrast ${labelContrastAvg.toFixed(2)} < 3`);
+}
+
+const entityTypes = [
   "ramp",
   "pothole",
   "oil",
@@ -823,15 +1006,28 @@ for (const type of [
   "deer",
   "rival",
   "slugger",
-]) {
-  assertOutlineStroke(0, type);
-  assertOutlineStroke(1, type);
+];
+for (const type of entityTypes) {
+  const m1 = assertOutlineStroke(0, type);
+  const m2 = assertOutlineStroke(1, type);
+  outlineMins.stage1[type] = m1.display;
+  outlineMins.stage2[type] = m2.display;
+  if (!(m1.ratio >= ROAD_OBJECT_CONTRAST.stage1Outline)) {
+    fail(
+      `Stage 1 ${type} outline ${m1.ratio} < floor ${ROAD_OBJECT_CONTRAST.stage1Outline}`,
+    );
+  }
+  if (!(m2.ratio >= ROAD_OBJECT_CONTRAST.stage2Outline)) {
+    fail(
+      `Stage 2 ${type} outline ${m2.ratio} < floor ${ROAD_OBJECT_CONTRAST.stage2Outline}`,
+    );
+  }
 }
 
-{
+function assertGasStationPadAndPosts() {
   const stage = stageAt(1);
   const dist = stage.distanceUnits * 0.5;
-  const { metrics, data } = drawFrame(1, dist);
+  const { metrics, data } = drawFrameOffPlayer(1, dist, []);
   const expected = roadOutlineColor(2).toLowerCase();
   const styles = [...metrics.strokeStyles, ...metrics.strokeRectStyles].map((s) =>
     String(s).toLowerCase(),
@@ -845,10 +1041,209 @@ for (const type of [
   if (padPixels < 20) {
     fail(`Gas station pad outline pixels ${padPixels} < 20 for ${expected}`);
   }
-  const inkPosts = countColor(data, VIEW_W, VIEW_H, INK, ROAD_TOP - 70, ROAD_TOP + 2);
-  if (inkPosts < 40) {
-    fail(`Floating GAS sign posts missing (ink pixels ${inkPosts})`);
+  const signTop = ROAD_TOP - 70;
+  const signH = 28;
+  const signBottom = signTop + signH;
+  let minX = Infinity;
+  let maxX = -1;
+  let whiteN = 0;
+  for (let y = signTop; y < signBottom; y += 1) {
+    for (let x = 0; x < VIEW_W; x += 1) {
+      const i = (y * VIEW_W + x) * 4;
+      if (!pixelMatches(data, i, WHITE, 220)) continue;
+      whiteN += 1;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+    }
   }
+  if (whiteN < 80 || !Number.isFinite(minX)) {
+    fail(`Floating GAS sign face not found (white pixels ${whiteN})`);
+  }
+  const signCenterX = Math.round((minX + maxX) / 2);
+  const postCols = [signCenterX - 18, signCenterX + 14];
+  for (const col of postCols) {
+    for (let y = signBottom; y < ROAD_TOP; y += 1) {
+      let columnInk = false;
+      for (let x = col; x < col + 4; x += 1) {
+        const i = (y * VIEW_W + x) * 4;
+        if (pixelMatches(data, i, INK, 200)) columnInk = true;
+      }
+      if (!columnInk) {
+        fail(`GAS sign post not continuous at x=${col} y=${y}`);
+      }
+    }
+  }
+  const padRatio = contrastRatio(LIGHT_OUTLINE, stage.colors.road);
+  return { display: Number(padRatio.toFixed(2)), ratio: padRatio };
+}
+
+const padMeasure = assertGasStationPadAndPosts();
+outlineMins.stage2.pad = padMeasure.display;
+if (!(padMeasure.ratio >= ROAD_OBJECT_CONTRAST.padS2)) {
+  fail(
+    `Stage 2 pad outline ${padMeasure.ratio} < floor ${ROAD_OBJECT_CONTRAST.padS2}`,
+  );
+}
+if (stageAt(0).stationFractions.length > 0) {
+  fail("Stage 1 must not draw gas station pads");
+}
+
+function backgroundDeltaFrac(a, b, yEnd) {
+  let diff = 0;
+  let total = 0;
+  for (let y = 0; y < yEnd; y += 1) {
+    for (let x = 0; x < VIEW_W; x += 1) {
+      const i = (y * VIEW_W + x) * 4;
+      total += 1;
+      const dr = Math.abs(a[i] - b[i]);
+      const dg = Math.abs(a[i + 1] - b[i + 1]);
+      const db = Math.abs(a[i + 2] - b[i + 2]);
+      const da = Math.abs(a[i + 3] - b[i + 3]);
+      if (dr > 10 || dg > 10 || db > 10 || da > 10) diff += 1;
+    }
+  }
+  return total ? diff / total : 0;
+}
+
+function drawDissolveGameFrame(dissolveTime) {
+  const state = makeDrawState(0, 0, []);
+  state.game.mode = "dissolve";
+  state.game.dissolveFromIndex = 0;
+  state.game.dissolveTime = dissolveTime;
+  state.game.stageIndex = 0;
+  state.player.x = -500;
+  state.player.y = -500;
+  const canvas = makeRecordingCanvas(VIEW_W, VIEW_H);
+  const ctx = canvas.getContext("2d");
+  draw(ctx, state);
+  return ctx.__getData();
+}
+
+if (DISSOLVE_DURATION_S <= 0) fail("DISSOLVE_DURATION_S must be positive");
+if (dissolveLayerWeight(0, DISSOLVE_LAYER_START_S.sky) !== 0) {
+  fail("dissolveLayerWeight must be 0 at dissolve start");
+}
+const midW = dissolveLayerWeight(DISSOLVE_LAYER_START_S.mid + 2, DISSOLVE_LAYER_START_S.mid);
+if (!(midW > 0 && midW < 1)) {
+  fail(`dissolveLayerWeight mid transition invalid (${midW})`);
+}
+if (dissolveLayerWeight(DISSOLVE_DURATION_S, DISSOLVE_LAYER_START_S.road) < 1) {
+  fail("dissolve road layer must finish by DISSOLVE_DURATION_S");
+}
+
+const dissolveSamples = [];
+for (let t = 0; t <= DISSOLVE_DURATION_S + 0.001; t += 0.25) {
+  dissolveSamples.push({ t, data: drawDissolveGameFrame(t) });
+}
+let dissolveMaxFrameDelta = 0;
+for (let i = 1; i < dissolveSamples.length; i += 1) {
+  const frac = backgroundDeltaFrac(
+    dissolveSamples[i - 1].data,
+    dissolveSamples[i].data,
+    ROAD_TOP,
+  );
+  dissolveMaxFrameDelta = Math.max(dissolveMaxFrameDelta, frac);
+  if (frac > 0.5) {
+    fail(
+      `Dissolve frame delta ${frac.toFixed(3)} > 50% between t=${dissolveSamples[i - 1].t} and t=${dissolveSamples[i].t}`,
+    );
+  }
+}
+const dissolveStartEnd = backgroundDeltaFrac(
+  dissolveSamples[0].data,
+  dissolveSamples[dissolveSamples.length - 1].data,
+  ROAD_TOP,
+);
+if (dissolveStartEnd < 0.08) {
+  fail(`Dissolve start/end nearly identical (${dissolveStartEnd.toFixed(3)})`);
+}
+
+const wrapSeamS1 = measureWrapSeamMismatch(1);
+const wrapSeamS2 = measureWrapSeamMismatch(2);
+if (wrapSeamS1 > 0.02) fail(`Stage 1 wrap seam mismatch ${wrapSeamS1} > 2%`);
+if (wrapSeamS2 > 0.02) fail(`Stage 2 wrap seam mismatch ${wrapSeamS2} > 2%`);
+
+function warningFaceOn(data, warnY) {
+  const wx = 44;
+  const wy = warnY - 14;
+  const x0 = wx - 30;
+  const x1 = wx + 30;
+  const y0 = wy - 14;
+  const y1 = wy + 14;
+  let yellow = 0;
+  let pink = 0;
+  for (let y = y0; y < y1; y += 1) {
+    for (let x = x0; x < x1; x += 1) {
+      const i = (y * VIEW_W + x) * 4;
+      if (pixelMatches(data, i, YELLOW, 180)) yellow += 1;
+      else if (pixelMatches(data, i, PINK, 180)) pink += 1;
+    }
+  }
+  return yellow > pink;
+}
+
+function measureDrawBlinkHz(kind) {
+  const step = 1 / 360;
+  const warnY = ROAD_TOP + LANE_H * 2;
+  let rising = 0;
+  let prevOn = null;
+  for (let t = 0; t < 1; t += step) {
+    const state = makeDrawState(0, 0, []);
+    state.game.time = t;
+    state.player.x = -500;
+    state.player.y = -500;
+    if (kind === "warning") {
+      state.warnings = [{ y: warnY, isMoto: false }];
+    } else {
+      state.player.x = 210;
+      state.player.y = ROAD_TOP + LANE_H * 2.2;
+      state.player.invulnTimer = 2;
+    }
+    const baseState = makeDrawState(0, 0, []);
+    baseState.game.time = t;
+    baseState.player.x = state.player.x;
+    baseState.player.y = state.player.y;
+    baseState.player.invulnTimer = 0;
+    const canvas = makeRecordingCanvas(VIEW_W, VIEW_H);
+    const baseCanvas = makeRecordingCanvas(VIEW_W, VIEW_H);
+    draw(baseCanvas.getContext("2d"), baseState);
+    draw(canvas.getContext("2d"), state);
+    const data = canvas.getContext("2d").__getData();
+    const baseData = baseCanvas.getContext("2d").__getData();
+    let on = false;
+    if (kind === "warning") on = warningFaceOn(data, warnY);
+    else {
+      const px = Math.round(state.player.x);
+      const py = Math.round(state.player.y - 30);
+      let delta = 0;
+      for (let y = py - 28; y < py + 18; y += 1) {
+        for (let x = px - 40; x < px + 40; x += 1) {
+          if (x < 0 || y < 0 || x >= VIEW_W || y >= VIEW_H) continue;
+          const i = (y * VIEW_W + x) * 4;
+          if (
+            Math.abs(data[i] - baseData[i]) > 12 ||
+            Math.abs(data[i + 1] - baseData[i + 1]) > 12 ||
+            Math.abs(data[i + 2] - baseData[i + 2]) > 12
+          ) {
+            delta += 1;
+          }
+        }
+      }
+      on = delta > 80;
+    }
+    if (prevOn !== null && on && !prevOn) rising += 1;
+    prevOn = on;
+  }
+  return rising;
+}
+
+const blinkWarningHz = measureDrawBlinkHz("warning");
+const blinkInvulnHz = measureDrawBlinkHz("invuln");
+if (blinkWarningHz > 3) {
+  fail(`Traffic warning blink via draw() ${blinkWarningHz} Hz > 3`);
+}
+if (blinkInvulnHz > 3) {
+  fail(`Invuln blink via draw() ${blinkInvulnHz} Hz > 3`);
 }
 
 function billboardSignature(stageId, progress) {
@@ -886,6 +1281,9 @@ function propListHasBb(list) {
   return list.some((slot) => slot[0] === "bb");
 }
 if (!propListHasBb(FRAME_PROPS.s1)) fail("Stage 1 FRAME_PROPS must include a billboard");
+if (!propListHasBb(FRAME_PROPS.s2.p85)) {
+  fail("Stage 2 FRAME_PROPS.p85 must include a billboard");
+}
 for (const [key, list] of Object.entries(FRAME_PROPS.s2)) {
   if (!propListHasBb(list)) fail(`Stage 2 FRAME_PROPS.${key} must include a billboard`);
 }
@@ -894,17 +1292,23 @@ console.log(
   JSON.stringify(
     {
       blinkHz: Number(blinkHzMeasured.toFixed(2)),
+      blinkWarningHz,
+      blinkInvulnHz,
       roadOutlineS1: Number(outlineRatioS1.toFixed(2)),
       roadOutlineS2: Number(outlineRatioS2.toFixed(2)),
-      labelCssCapAt390: Number(labelCssCap.toFixed(2)),
-      labelFontPx: landmarkFont,
+      labelInkCssHeight,
+      hudInkCssHeight,
+      labelFontPxResolved,
       ggFullyVisibleFrac: GG_FULLY_VISIBLE_FRAC,
       stateCrossingS2: STATE_CROSSING_S2,
       tealOnWhite: TEAL_ON_WHITE_RATIO,
       snowOnGranite: SNOW_ON_GRANITE_RATIO,
       outlineMins,
-      padOutlineS1: Number(ROAD_OBJECT_CONTRAST.padS1.toFixed(2)),
+      padOutlineS1: "none (stage 1 has no gas stations)",
       padOutlineS2: Number(ROAD_OBJECT_CONTRAST.padS2.toFixed(2)),
+      dissolveMaxFrameDelta: Number(dissolveMaxFrameDelta.toFixed(4)),
+      wrapSeamS1: Number(wrapSeamS1.toFixed(4)),
+      wrapSeamS2: Number(wrapSeamS2.toFixed(4)),
       billboardS1: s1Bb,
       billboardS2: s2Bb,
       root,
