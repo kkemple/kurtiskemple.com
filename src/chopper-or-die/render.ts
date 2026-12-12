@@ -215,6 +215,7 @@ export function formatGasAheadSign(aheadFrac: number, stageMiles: number): strin
 
 function drawGasStations(ctx: CanvasRenderingContext2D, state: DrawState): void {
   const stage = stageAt(state.game.stageIndex);
+  const outline = roadOutlineColor(stage.id);
   const p = stageProgress(state.game.stageDistance, stage);
   for (let index = 0; index < stage.stationFractions.length; index += 1) {
     const frac = stage.stationFractions[index];
@@ -222,11 +223,17 @@ function drawGasStations(ctx: CanvasRenderingContext2D, state: DrawState): void 
     const delta = frac - p;
     if (delta > 0.08 || delta < -0.01) continue;
     const x = VIEW_W * 0.5 + delta * VIEW_W * 12;
+    const signTop = ROAD_TOP - 70;
+    const signH = 28;
+    const signBottom = signTop + signH;
+    ctx.fillStyle = INK;
+    ctx.fillRect(x - 18, signBottom, 4, ROAD_TOP - signBottom);
+    ctx.fillRect(x + 14, signBottom, 4, ROAD_TOP - signBottom);
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(x - 28, ROAD_TOP - 70, 56, 28);
+    ctx.fillRect(x - 28, signTop, 56, signH);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
-    ctx.strokeRect(x - 28, ROAD_TOP - 70, 56, 28);
+    ctx.strokeRect(x - 28, signTop, 56, signH);
     ctx.font = `900 14px ${FONT}`;
     ctx.textAlign = "center";
     ctx.lineJoin = "round";
@@ -237,7 +244,7 @@ function drawGasStations(ctx: CanvasRenderingContext2D, state: DrawState): void 
     ctx.fillText("GAS", x, ROAD_TOP - 50);
     ctx.fillStyle = YELLOW;
     ctx.fillRect(x - 40, ROAD_TOP + 8, 80, 14);
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = outline;
     ctx.lineWidth = 3;
     ctx.strokeRect(x - 40, ROAD_TOP + 8, 80, 14);
   }

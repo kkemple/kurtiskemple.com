@@ -237,19 +237,3 @@ export function milePost(n: number): PixelCanvas {
     null,
   );
 }
-
-export function gasAheadSign(label: string): PixelCanvas {
-  const tw = textWidth(label);
-  const w = tw + 10;
-  const h = 18;
-  return propCanvas(
-    w,
-    h,
-    (g) => {
-      rect(g, 0, 0, w, h, INK);
-      rect(g, 1, 1, w - 2, h - 2, YELLOW);
-      text(g, label, 5, 5, INK);
-    },
-    null,
-  );
-}

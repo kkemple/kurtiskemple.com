@@ -275,7 +275,6 @@ const GLYPHS: Record<string, readonly string[]> = {
 };
 
 export const GLYPH_W = 6;
-export const GLYPH_H = 7;
 
 export function textWidth(str: string): number {
   return Math.max(0, str.length * GLYPH_W - 1);
