@@ -53,7 +53,7 @@ import books from "../data/library-books.json";
   function readState(){
     var p = new URLSearchParams(location.hash.replace(/^#/,""));
     var shelf = p.get("shelf"); if (!SHELVES.some(function(s){return s.key===shelf;})) shelf="all";
-    var sort = p.get("sort"); if (SORTS.indexOf(sort)<0) sort="added";
+    var sort = p.get("sort"); if (SORTS.indexOf(sort)<0) sort="title";
     var book = p.get("book"); if (book && !byId[book]) book=null;
     return {shelf:shelf, sort:sort, q:(p.get("q")||"").trim(), book:book};
   }
@@ -61,7 +61,7 @@ import books from "../data/library-books.json";
     var p = new URLSearchParams();
     if (st.shelf!=="all") p.set("shelf",st.shelf);
     if (st.q) p.set("q",st.q);
-    if (st.sort!=="added") p.set("sort",st.sort);
+    if (st.sort!=="title") p.set("sort",st.sort);
     if (st.book) p.set("book",st.book);
     var s = p.toString();
     return s ? "#"+s : location.pathname + location.search;
