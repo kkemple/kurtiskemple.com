@@ -1,0 +1,20 @@
+---
+/** A record's sleeve: its cover photo, or a line pattern drawn from its place in the crate. */
+import { sleeveLines } from "../../desktop/shared/art";
+import { buildSource } from "../../desktop/source";
+
+interface Props {
+  n: number;
+}
+const { n } = Astro.props;
+const { records } = await buildSource();
+const [artist, title, , , , paper, ink, cover] = records[n];
+---
+
+{
+  cover ? (
+    <span class="jacketArt hasCover" style={`--paper:${paper};--print:${ink}`}><img src={cover} alt="" loading="lazy" decoding="async" /></span>
+  ) : (
+    <span class="jacketArt" style={`--paper:${paper};--print:${ink}`}><strong>{title}</strong><Fragment set:html={sleeveLines(n)} /><small>{artist}</small></span>
+  )
+}

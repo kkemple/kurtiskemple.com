@@ -1,0 +1,52 @@
+---
+/** The library: every book, most recently added first. The desktop filters and sorts these cards in place. */
+import Key from "../Key.astro";
+import ViewLink from "../ViewLink.astro";
+import FindField from "../FindField.astro";
+import Glyph from "../Glyph.astro";
+import Jacket from "../Jacket.astro";
+import Stars from "../Stars.astro";
+import NowReading from "../NowReading.astro";
+import { glyph, rowsIcon } from "../../../desktop/shared/art";
+import { buildSource } from "../../../desktop/source";
+import { byAdded, credit, shelfStatus, shelves } from "../books";
+
+const { books } = await buildSource();
+const current = books.filter((b) => b.shelf === "currently-reading");
+const sorted = [...books].sort(byAdded);
+---
+
+<section class="lrMain bookRoom">
+  <aside class="shelfRail">
+    <h2>Library</h2>
+    <div class="lrTabs">
+      {
+        shelves.map(([id, name, mark]) => (
+          <Key action={`shelf:${id}`} class="lrShelf" pressed={id === "all"} data-status={id === "all" ? "All books" : shelfStatus[id]}><Fragment set:html={glyph(mark)} /><span>{name}</span><b>{books.filter((b) => id === "all" || b.shelf === id).length}</b></Key>
+        ))
+      }
+    </div>
+  </aside>
+  <div class="shelfBody">
+    <div class="lrTools">
+      <div class="lrFind">
+        <FindField id="lrSearch" placeholder="Title, author or ISBN" label="Search books" />
+        <select id="lrSort" aria-label="Sort books"><option value="added">Recently added</option><option value="title">Title</option><option value="author">Author</option><option value="rating">Rating</option></select>
+        <div class="lrView">
+          <Key action="shelfView:grid" label="Book covers" pressed={true}><Glyph icon="grid" /></Key>
+          <Key action="shelfView:list" label="List view" pressed={false}><Fragment set:html={rowsIcon} /></Key>
+        </div>
+      </div>
+    </div>
+    <section id="lrCurrent"><h3>Currently reading</h3><div class="lrCurrentRow">{current.map((b) => <NowReading book={b} />)}</div></section>
+    <div id="lrSummary" class="lrSmall" role="status">{`All books  /  ${books.length} ${books.length === 1 ? "title" : "titles"}`}</div>
+    <div id="lrResults" class="lrBooks lrGrid">
+      {
+        sorted.map((b) => (
+          <ViewLink code={`volume:${b.id}`} class="lrCard"><Jacket book={b} /><span class="lrMeta"><strong>{b.title}</strong><small>{credit(b)}</small><Stars rating={b.rating} /></span></ViewLink>
+        ))
+      }
+      <div class="lrEmpty" hidden><p>No books match this search.</p><Key action="clearbooks" class="push">Show all books</Key></div>
+    </div>
+  </div>
+</section>

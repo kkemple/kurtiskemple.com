@@ -1,0 +1,38 @@
+---
+/** One record. Its arrows step through the crate; the desktop re-aims them at a filtered crate. */
+import Key from "../Key.astro";
+import Ext from "../Ext.astro";
+import SectionBack from "../SectionBack.astro";
+import Glyph from "../Glyph.astro";
+import Sleeve from "../Sleeve.astro";
+import { buildSource } from "../../../desktop/source";
+
+interface Props {
+  i: number;
+}
+const { i } = Astro.props;
+const { records } = await buildSource();
+const [artist, title, year, format, pressing, , ink, , discogs, spotify] = records[i];
+const count = records.length;
+---
+
+<section class="collection waxDetail">
+  <div class="lrNav between">
+    <SectionBack parent="vinyl" label="Vinyl" /><span>{`${i + 1} / ${count}`}</span>
+    <div class="row"><Key action={`otherAlbum:${(i - 1 + count) % count}`} label="Previous record" hidden={count < 2}><Glyph icon="l" /></Key><Key action={`otherAlbum:${(i + 1) % count}`} label="Next record" hidden={count < 2}><Glyph icon="r" /></Key></div>
+  </div>
+  <div class="albumSpread">
+    <div class="albumOut"><span class="blackDisc" style={`--press:${ink}`} data-face="A"></span><Sleeve n={i} /></div>
+    <div>
+      <p>{artist}</p>
+      <h2>{title}</h2>
+      <div class="monoLine">{`${year} · ${format}`}</div>
+      <p class="pressing">{pressing}</p>
+      {
+        (spotify || discogs) && (
+          <div class="refs">{spotify && <Ext to={spotify}>Listen on Spotify ↗</Ext>}{discogs && <Ext to={discogs}>This pressing on Discogs ↗</Ext>}</div>
+        )
+      }
+    </div>
+  </div>
+</section>

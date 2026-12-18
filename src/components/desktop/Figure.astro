@@ -1,0 +1,12 @@
+---
+import Shapes from "./Shapes.astro";
+import { diagram, figureDefaults, figureScale, figureView } from "../../desktop/shared/figures";
+
+interface Props {
+  n: number;
+}
+const { n } = Astro.props;
+const { shapes } = diagram(n, figureDefaults(n));
+---
+
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox={figureView}><g transform={figureScale}><Shapes shapes={shapes} /></g></svg>

@@ -1,0 +1,32 @@
+---
+/** Photography: the contact sheet. The desktop searches and sorts these frames in place. */
+import Key from "../Key.astro";
+import ViewLink from "../ViewLink.astro";
+import FindField from "../FindField.astro";
+import Glyph from "../Glyph.astro";
+import { buildSource } from "../../../desktop/source";
+import { pad } from "../lib";
+
+const { data, images, descriptions, order } = await buildSource();
+const titles = data.pics;
+---
+
+<section class="imageIndex">
+  <div class="darkroomHead"><h2>Photography</h2><span id="photoCount" role="status">{order.length} frames</span></div>
+  <div class="catalogTools">
+    <FindField id="gallerySearch" placeholder="Search the collection" label="Search photography" />
+    <select id="photoSort" aria-label="Sort photographs"><option value="original">Portfolio order</option><option value="title">Title</option></select>
+    <div class="lrView photoMode">
+      <Key action="photoView:grid" label="Contact sheet" pressed={true}><Glyph icon="grid" /></Key>
+      <Key action="photoView:rows" label="List view" pressed={false}><Glyph glyph="rows" /></Key>
+    </div>
+  </div>
+  <div id="frames" class="contact ">
+    {
+      order.map((n, i) => (
+        <ViewLink code={`picture:${n}`} class="frameLink"><span class="negative"><img alt={descriptions[titles[n]] || titles[n]} src={images[n]} loading="lazy" /></span><span class="filmTitle"><small>{pad(i + 1)}</small>{titles[n]}</span></ViewLink>
+      ))
+    }
+    <div class="noMatch" hidden><Glyph glyph="search" /><strong>No photographs found</strong><span>Try a different title or subject.</span><Key action="clearGallery" class="sectionBack">Show all</Key></div>
+  </div>
+</section>

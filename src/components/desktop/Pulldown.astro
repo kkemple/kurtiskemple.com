@@ -1,0 +1,34 @@
+---
+/**
+ * Every menu's items, for the desktop to show one menu at a time. "Resume"
+ * items stand for apps that are open; the desktop shows those that are.
+ */
+import Key from "./Key.astro";
+import ViewLink from "./ViewLink.astro";
+import Ext from "./Ext.astro";
+import { appFor, appIds, apps, menuNames, menus, viewTitles } from "../../desktop/shared/desk";
+import { buildSource } from "../../desktop/source";
+
+const { links } = await buildSource();
+const resumes = (menu: string) =>
+  appIds.map((id) => ({ menu, label: `Resume ${apps[id][0]}`, target: `switch:app-${id}`, resume: `app-${id}` }));
+const items = menuNames.flatMap((menu) => [
+  ...(menu === "Window" || menu === "Menu" ? resumes(menu) : []),
+  ...menus[menu].map(([label, target]) => ({ menu, label, target, resume: undefined })),
+]);
+const kind = (target: string) => (target in viewTitles ? "view" : target in links ? "link" : "key");
+---
+
+<nav class="pulldown" id="desktop-menu" hidden>
+  {
+    items.map(({ menu, label, target, resume }) =>
+      kind(target) === "view" ? (
+        <ViewLink code={target} data-menu={menu} data-app={menu === "Menu" && target !== "bookmarks" ? "app-" + appFor(target) : undefined} hidden>{label}</ViewLink>
+      ) : kind(target) === "link" ? (
+        <Ext to={target} data-menu={menu} hidden>{label}</Ext>
+      ) : (
+        <Key action={target} data-menu={menu} data-resume={resume} hidden>{label + (target === "theme:0" ? " ✓" : "")}</Key>
+      ),
+    )
+  }
+</nav>

@@ -1,0 +1,27 @@
+---
+/** The Science and Labs indexes: each figure or experiment with a drawing of its first view. */
+import ViewLink from "../ViewLink.astro";
+import Glyph from "../Glyph.astro";
+import Figure from "../Figure.astro";
+import LabPlot from "../LabPlot.astro";
+import { figureNumbers, figurePlates } from "../../../desktop/shared/figures";
+import { labDefaults, labsData } from "../../../desktop/shared/labs";
+import { pad } from "../lib";
+
+interface Props {
+  mode: "science" | "labs";
+}
+const labs = Astro.props.mode === "labs";
+const items = labs ? labsData : figurePlates;
+---
+
+<section class="collection projectIndex">
+  <h2>{labs ? "Labs" : "Science"}</h2>
+  <div class={"projectGrid " + (labs ? "twoLabs" : "")}>
+    {
+      items.map((l, i) => (
+        <ViewLink code={(labs ? "experiment:" : "figure:") + i} class="projectLink"><div class={"projectPic " + (labs ? "labColor" + i : "plotBlue")}>{labs ? <LabPlot n={i} args={labDefaults(i)} size={55} /> : <Figure n={i} />}</div><small>{`${labs ? "Experiment " + pad(i + 1) : "Fig. " + figureNumbers[i]} · ${l.type}`}</small><h3>{l.title + " "}<Glyph icon="up" /></h3><p>{l.desc}</p></ViewLink>
+      ))
+    }
+  </div>
+</section>

@@ -156,7 +156,7 @@ export function buildSource() {
   return built;
 }
 
-/** SOURCE as a classic script: `window.SOURCE = {...};`. */
-export async function sourceScript(): Promise<string> {
-  return "window.SOURCE=" + JSON.stringify(await buildSource()).replaceAll("<", "\\u003c") + ";";
+/** The data as a JavaScript module, which src/desktop/app.js imports. */
+export async function sourceModule(): Promise<string> {
+  return "export default " + JSON.stringify(await buildSource()) + ";";
 }

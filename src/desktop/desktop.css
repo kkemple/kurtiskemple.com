@@ -475,6 +475,15 @@ main {
   isolation: isolate;
 }
 
+#mountains {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
 .top {
   display: flex;
   align-items: center;
@@ -881,7 +890,7 @@ main {
   margin: 4px 0 9px;
 }
 
-.tune canvas {
+.tune #wave {
   width: 100%;
   height: 23px;
   border-radius: 2px;
@@ -2937,7 +2946,7 @@ main {
   .space #music:not(.enlarged) .tune {
     grid-template-columns: clamp(46px,20cqw,91px) minmax(0,1fr);
   }
-  .space #music:not(.enlarged) .tune canvas {
+  .space #music:not(.enlarged) .tune #wave {
     max-height: 2.65vh;
   }
   .space #music:not(.enlarged) .deck {
@@ -3171,7 +3180,7 @@ main {
     line-height: 1;
     display: block;
   }
-  .space #music:not(.enlarged) .tune canvas {
+  .space #music:not(.enlarged) .tune #wave {
     height: 13px;
   }
   .space #music:not(.enlarged) .transport {

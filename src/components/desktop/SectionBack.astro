@@ -1,0 +1,11 @@
+---
+import Key from "./Key.astro";
+
+interface Props {
+  parent: string;
+  label: string;
+}
+const { parent, label } = Astro.props;
+---
+
+<Key action={`section:${parent}`} class="sectionBack">← {label}</Key>

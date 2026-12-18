@@ -6,6 +6,7 @@ import netlify from "@astrojs/netlify";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { hiddenBlogPaths } from "./utils/hidden-blog-paths";
+import { rehypeExternalLinks } from "./src/plugins/rehype-external-links";
 import { rehypeTableWrapper } from "./src/plugins/rehype-table-wrapper";
 import { remarkMarkMath } from "./src/plugins/remark-mark-math";
 
@@ -67,7 +68,7 @@ export default defineConfig({
     tailwind({ applyBaseStyles: false }),
     mdx({
       remarkPlugins: [remarkMath, remarkMarkMath],
-      rehypePlugins: [rehypeKatex, rehypeTableWrapper],
+      rehypePlugins: [rehypeKatex, rehypeTableWrapper, rehypeExternalLinks],
     }),
     sitemap({
       filter: (page) => {

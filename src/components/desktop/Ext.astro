@@ -1,0 +1,14 @@
+---
+/** A link out of the site, by its key in the links table or its URL. */
+import { buildSource } from "../../desktop/source";
+
+interface Props {
+  to: string;
+  class?: string;
+  [attribute: string]: unknown;
+}
+const { to, class: cls = "", ...rest } = Astro.props;
+const { links } = await buildSource();
+---
+
+<a target="_blank" rel="noopener" class={cls} href={(links as Record<string, string>)[to] ?? to} {...rest}><slot /></a>

@@ -1,0 +1,34 @@
+---
+import Ext from "../Ext.astro";
+import ViewLink from "../ViewLink.astro";
+import Glyph from "../Glyph.astro";
+import { photoArt, researchArt, writingArt } from "../../../desktop/shared/art";
+import { buildSource } from "../../../desktop/source";
+
+const { episode, images, data } = await buildSource();
+---
+
+<section class="personalFile story8">
+  <header><img class="" src={images[0]} alt={data.pics[0]} loading="lazy" decoding="async" /><div><span class="eyebrow">Kurtis Kemple</span><h2>My story</h2></div></header>
+  <div class="storyCopy">
+    <p>In 2004 I woke up in a jail cell. I’d robbed a bank the day before and had no memory of it.</p>
+    <p>A year later, I sat in a courtroom and heard the judge say five to seven years. I decided right there that I wasn’t going to waste a minute of it. I taught myself to code in prison.</p>
+  </div>
+  <Ext to={episode.url} class="episode8"><img src={episode.src} width="640" height="640" alt="" /><span class="epMeta"><span class="epShow">{episode.show}</span><strong>{episode.title} <span>{episode.credit}</span></strong><span class="epTime">{episode.duration}</span></span><span class="listen"><Glyph icon="play" />Listen on Spotify <Glyph icon="up" /></span></Ext>
+  <div class="storyCopy">
+    <p>I talked with Emily and Courtney about that morning, life after prison, and how I ended up studying black holes. My formal education ended with a GED, so I taught myself physics on nights and weekends. My <ViewLink code="research">research</ViewLink> on black hole thermodynamics made it into <i>Physics Letters B</i>.</p>
+    <p>I lead developer experience at Sentry and wrote <ViewLink code="book"><i>Effective DevRel</i></ViewLink>. I also shoot street photography, ride my motorcycle, and advocate for <Ext to="life">second chances</Ext>.</p>
+  </div>
+  <div class="refs"><Ext to="https://medium.com/@kurtiskemple/im-an-imposter-832418db8a45">I’m an Imposter ↗</Ext><Ext to="work">LinkedIn ↗</Ext><Ext to="lens">LensCulture ↗</Ext></div>
+  <nav class="personalLinks" aria-label="More about Kurt">
+    {
+      [
+        ["archive", "Writing", writingArt],
+        ["gallery", "Photography", photoArt],
+        ["research", "Research", researchArt],
+      ].map(([dest, label, art]) => (
+        <ViewLink code={dest}><Fragment set:html={art} />{label}<Glyph icon="r" /></ViewLink>
+      ))
+    }
+  </nav>
+</section>

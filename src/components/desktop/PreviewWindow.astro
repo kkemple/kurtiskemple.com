@@ -1,0 +1,30 @@
+---
+/** A window on the desktop. Its app opens full screen in its place. */
+import Key from "./Key.astro";
+import ViewLink from "./ViewLink.astro";
+import { extraIds, previewNames, sections, viewTitles, type PreviewId } from "../../desktop/shared/desk";
+import { zIndex, type DeskState } from "./state";
+
+interface Props {
+  id: PreviewId;
+  state: DeskState;
+}
+const { id, state } = Astro.props;
+const name = previewNames[id];
+const hidden = state.preview === id;
+---
+
+<section
+  id={id}
+  class:list={["win", { extra: extraIds.includes(id), active: state.active === id }]}
+  data-section={sections[id]}
+  aria-label={name}
+  hidden={hidden}
+  data-min={state.app ? "n" : undefined}
+  style={`z-index: ${zIndex(state, id)};`}
+>
+  <div class="bar" tabindex="-1" title="Drag to move · Right-click to bring forward · Double-click to expand">
+    <Key action={`close:${id}`} class="cross" label={`Close ${name}`}>×</Key><i></i><ViewLink code={sections[id]} class="sectionTitle" label={`Open ${viewTitles[sections[id]]}`}>{name}</ViewLink><i></i><Key action={`min:${id}`} class="mini" label={`Minimize ${name}`}>−</Key><Key action={`max:${id}`} class="max" label="Toggle window size">□</Key>
+  </div>
+  <div class="inside"><slot /></div>
+</section>

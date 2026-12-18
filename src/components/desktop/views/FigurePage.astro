@@ -1,0 +1,35 @@
+---
+/** A Science figure at its starting view. The desktop turns it and redraws it as the sliders move. */
+import Key from "../Key.astro";
+import SectionBack from "../SectionBack.astro";
+import Glyph from "../Glyph.astro";
+import Figure from "../Figure.astro";
+import Controls from "../Controls.astro";
+import { diagram, figureDefaults, figureNumbers, figurePlates, paramLabel } from "../../../desktop/shared/figures";
+
+interface Props {
+  n: number;
+}
+const { n } = Astro.props;
+const p = figurePlates[n];
+const state = figureDefaults(n);
+const fig = diagram(n, state);
+---
+
+<section class="collection instrument">
+  <div class="between">
+    <SectionBack parent="science" label="Science" />
+    <div class="row"><Key action="figStep:-1" label="Previous figure"><Glyph icon="l" /></Key><span class="monoLine">Fig. {figureNumbers[n]}</span><Key action="figStep:1" label="Next figure"><Glyph icon="r" /></Key></div>
+  </div>
+  <h2>{p.title}</h2>
+  <div class="toolSplit">
+    <div class="plotBlue"><div id="figurePlot" role="img" tabindex="0" aria-label={`${p.title}. Drag or use arrow keys to rotate.`}><Figure n={n} /></div><div id="figMetric"><span>{fig.caption}</span><span>{fig.legend}</span></div></div>
+    <div class="params">
+      <p>{p.desc}</p>
+      <div class="mathBlock" set:html={p.formula} />
+      <Controls params={p.params} values={state.params} labels={state.params.map((v, k) => paramLabel(n, k, v))} />
+      <div class="toolBtns"><Key action="figSpin" class="figSpin" pressed={false}>Play</Key><Key action="figGrid" class="figGrid" pressed={true}>Guides</Key><Key action="figReset">Reset</Key><Key action="figSave" label="Save figure as SVG">SVG ↓</Key></div>
+      <p class="fineNote">Drag the figure or use the arrow keys to rotate it.</p>
+    </div>
+  </div>
+</section>

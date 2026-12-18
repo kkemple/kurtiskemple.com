@@ -1,0 +1,23 @@
+---
+/** A drawing from src/desktop/shared/shapes.ts, as SVG elements. */
+import type { Shape } from "../../desktop/shared/shapes";
+
+interface Props {
+  shapes: Shape[];
+}
+const { shapes } = Astro.props;
+---
+
+{
+  shapes.map((s) =>
+    s.el === "path" ? (
+      <path {...s.a} />
+    ) : s.el === "circle" ? (
+      <circle {...s.a} />
+    ) : s.el === "rect" ? (
+      <rect {...s.a} />
+    ) : (
+      <text {...s.a}>{s.text}</text>
+    ),
+  )
+}

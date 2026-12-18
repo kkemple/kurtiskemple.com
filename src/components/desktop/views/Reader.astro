@@ -1,0 +1,38 @@
+---
+/** An essay in the reader. The slot is its body, rendered from the post's Markdown. */
+import Key from "../Key.astro";
+import ViewLink from "../ViewLink.astro";
+import SectionBack from "../SectionBack.astro";
+import { buildSource } from "../../../desktop/source";
+import { postDate } from "../lib";
+
+interface Props {
+  i: number;
+}
+const { i } = Astro.props;
+const { data } = await buildSource();
+const posts = data.posts;
+const p = posts[i];
+---
+
+<article class="paper">
+  <div class="texttools">
+    <SectionBack parent="archive" label="Writing" />
+    <div>
+      <Key action="smaller" label="Decrease type size">A−</Key>
+      <Key action="bigger" label="Increase type size">A+</Key>
+      <Key action={`save:${i}`} class="star" label={`Bookmark ${p.title}`} pressed={false}>☆</Key>
+    </div>
+    <span class="readingProgress"></span>
+  </div>
+  <header>
+    <small set:html={`${p.cat} &nbsp; / &nbsp; ${postDate(p.date)} &nbsp; / &nbsp; ${p.min} min`} />
+    <h2>{p.title}</h2>
+    <i>By Kurtis Kemple</i>
+  </header>
+  <div class="words" data-essay={p.slug} style="font-size:20px"><slot /></div>
+  <div class="articleend">
+    <Key action={`copypost:${i}`}>Copy post as Markdown</Key>
+    <ViewLink code={`read:${(i + 1) % posts.length}`}>Next essay →</ViewLink>
+  </div>
+</article>

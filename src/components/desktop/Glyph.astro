@@ -1,0 +1,15 @@
+---
+/** Icon artwork and small glyphs from src/desktop/shared/art.ts. */
+import { glyph, icon, type GlyphName, type IconName } from "../../desktop/shared/art";
+
+interface Props {
+  icon?: IconName;
+  glyph?: GlyphName;
+  hidden?: boolean;
+}
+const { icon: arrow, glyph: name, hidden } = Astro.props;
+let html = name ? glyph(name) : icon(arrow);
+if (hidden) html = html.replace("<span ", "<span hidden ");
+---
+
+<Fragment set:html={html} />

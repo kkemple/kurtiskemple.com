@@ -1,0 +1,36 @@
+---
+/** A Labs experiment at its starting pattern. The desktop redraws it as the sliders move. */
+import Key from "../Key.astro";
+import SectionBack from "../SectionBack.astro";
+import LabPlot from "../LabPlot.astro";
+import Controls from "../Controls.astro";
+import { labDefaults, labPresets, labsData } from "../../../desktop/shared/labs";
+
+interface Props {
+  n: number;
+}
+const { n } = Astro.props;
+const lab = labsData[n];
+const values = labDefaults(n);
+---
+
+<section class="collection instrument">
+  <SectionBack parent="labs" label="Labs" />
+  <h2>{lab.title}</h2>
+  <div class="toolSplit">
+    <div class={`plotArea labColor${n}`} id="labPlot" role="img" aria-label={lab.title}><LabPlot n={n} args={values} /></div>
+    <div class="params">
+      <p>{lab.desc}</p>
+      <div class="presetStrip" aria-label="Starting patterns">
+        {
+          labPresets[n].map((a, i) => (
+            <Key action={`labPreset:${i}`} class="patternChoice" label={`Pattern ${i + 1}, ${a.join(", ")}`} pressed={a.join() === values.join()}><LabPlot n={n} args={a} size={38} /></Key>
+          ))
+        }
+      </div>
+      <Controls params={lab.params} values={values} prefix="lab" />
+      <div class="toolBtns"><Key action="labReset">Reset</Key><Key action="labSave">Save SVG ↓</Key></div>
+      <p class="fineNote">{lab.note}</p>
+    </div>
+  </div>
+</section>

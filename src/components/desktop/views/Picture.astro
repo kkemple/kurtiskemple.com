@@ -1,0 +1,35 @@
+---
+/**
+ * One photograph. The film strip holds every frame; the build shows the seven
+ * around this one in portfolio order, and the desktop re-cuts the strip to
+ * follow the contact sheet's search and sort.
+ */
+import Key from "../Key.astro";
+import SectionBack from "../SectionBack.astro";
+import Glyph from "../Glyph.astro";
+import { buildSource } from "../../../desktop/source";
+import { pad } from "../lib";
+
+interface Props {
+  id: number;
+}
+const { id } = Astro.props;
+const { data, images, descriptions, order } = await buildSource();
+const titles = data.pics;
+const pos = order.indexOf(id),
+  count = order.length,
+  start = Math.max(0, Math.min(pos - 3, Math.max(0, count - 7)));
+---
+
+<section class="fullpic">
+  <div class="between"><SectionBack parent="gallery" label="Photography" /><span class="filmNum">{`${pad(pos + 1)} / ${pad(count)}`}</span></div>
+  <div class="bigPhoto"><img alt={descriptions[titles[id]] || titles[id]} src={images[id]} /></div>
+  <div class="caption"><Key action="step:-1" label="Previous photograph"><Glyph icon="l" /></Key><i hidden></i><span aria-live="polite">{titles[id]}</span><i hidden></i><Key action="step:1" label="Next photograph"><Glyph icon="r" /></Key></div>
+  <div class="filmStrip">
+    {
+      order.map((n, i) => (
+        <Key action={`frame:${n}`} class={"filmCell" + (n === id ? " current" : "")} label={titles[n]} hidden={i < start || i >= start + 7}><img src={images[n]} alt="" /></Key>
+      ))
+    }
+  </div>
+</section>

@@ -59,9 +59,7 @@ const articleSchema = {
       publishedTime={publishedDate}
       jsonLd={articleSchema}
     >
-      <div class="essayBody" data-slug={slug}>
-        <slot />
-      </div>
+      <slot />
     </Desktop>
   ) : (
     <EssayPage frontmatter={frontmatter}>
