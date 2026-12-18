@@ -29,6 +29,7 @@ import {
   roadOutlineColor,
   YELLOW,
 } from "./palette";
+import { drawRoadHazard } from "./road-hazards";
 import { stageAt, stageProgress, type StageDef } from "./route";
 import { sign } from "./scenery-props";
 import type {
@@ -474,26 +475,8 @@ function drawEntity(
     ctx.fillRect(10, -4, 14, 8);
     ctx.fillStyle = YELLOW;
     ctx.fillRect(22, -12, 12, 8);
-  } else if (entity.type === "pothole") {
-    ctx.fillStyle = "#1e2026";
-    ctx.beginPath();
-    ctx.ellipse(0, 4, 26, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = OUTLINE_W;
-    ctx.stroke();
-  } else if (entity.type === "oil") {
-    ctx.fillStyle = "#14161c";
-    ctx.beginPath();
-    ctx.ellipse(0, 5, 32, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = OUTLINE_W;
-    ctx.stroke();
-    ctx.fillStyle = "rgba(0, 196, 180, 0.42)";
-    ctx.beginPath();
-    ctx.ellipse(-6, 3, 14, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
+  } else if (entity.type === "pothole" || entity.type === "oil") {
+    drawRoadHazard(ctx, entity, entity.type, outline);
   } else if (entity.type === "trash") {
     ctx.fillStyle = "#94a3b8";
     ctx.fillRect(-14, -24, 28, 34);
