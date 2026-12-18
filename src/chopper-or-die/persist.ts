@@ -38,6 +38,8 @@ export interface PersistHost {
   tripId: string;
   storageBlocked: boolean;
   hiScore: number;
+  /** The current stage was just cleared and the next has not begun yet. */
+  betweenStages: boolean;
 }
 
 function stageKey(stageNumber: number): string {
@@ -139,7 +141,13 @@ function syncSaveFromHost(host: PersistHost): ChopperSave {
   const furthestStage = Math.max(host.save.furthestStage, stageNumber);
   return {
     ...host.save,
-    checkpoint: checkpointToSave(host.checkpoint, host.stageIndex, host.stageDistance),
+    // Between stages, Continue belongs at the start of the next stage. Leaving
+    // it on the cleared stage replayed that stage and paid its clear bonus
+    // again. (The last stage keeps its checkpoint until the win is recorded.)
+    checkpoint:
+      host.betweenStages && stageNumber < STAGE_COUNT
+        ? { stage: stageNumber + 1, kind: "start", station: 0, progress: 0 }
+        : checkpointToSave(host.checkpoint, host.stageIndex, host.stageDistance),
     furthestStage,
     run: {
       score: host.score,

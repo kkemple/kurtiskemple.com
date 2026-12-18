@@ -826,22 +826,104 @@ canvas {
   display: none;
 }
 
+/* The map has more to show than the 16:9 frame holds: the poster is capped
+   at the frame's height, the body scrolls, and RIDE and CLOSE stay pinned
+   below it so they can always be reached. */
+.map-poster {
+  max-height: 100%;
+}
+
 .map-poster .poster-inner {
+  flex: 1 1 auto;
+  min-height: 0;
   gap: 8px;
+  padding-top: 10px;
+  padding-bottom: 12px;
+}
+
+.map-poster .poster-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.map-poster .title-logo.compact {
+  margin: 0;
+  font-size: clamp(18px, 3vw, 28px);
+  text-shadow: 3px 3px 0 var(--pink), 5px 5px 0 var(--ink);
+}
+
+.map-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.map-tags .subtitle-tag {
+  margin: 0;
 }
 
 #mapCanvas {
+  flex: 0 1 auto;
   width: 100%;
   max-width: 640px;
   height: auto;
+  min-height: 120px;
+  /* When the body is short the canvas shrinks and the map letterboxes in
+     ocean blue; hitTestMapStage accounts for this. */
+  object-fit: contain;
   border: 3px solid var(--ink);
-  background: #9ec9ef;
-  image-rendering: pixelated;
+  background: #7eb6e8;
+  image-rendering: auto;
+}
+
+.map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-card .subtitle-tag {
+  margin: 0;
+  align-self: stretch;
+}
+
+/* Two columns and a fixed height, so the card (and the map above it) don't
+   jump when a locked stage with no goals is selected. */
+#mapCardGoals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 10px;
+  text-align: left;
+  min-height: 42px;
+  align-content: start;
+}
+
+.map-actions {
+  flex: 0 0 auto;
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 0;
+}
+
+/* Same size for both, so hiding RIDE on a locked stage doesn't change the
+   row's height and shift the map. */
+.map-actions .btn-primary,
+.map-actions .btn-secondary {
+  width: auto;
+  min-width: 140px;
+  margin: 0;
+  font-size: clamp(14px, 2.2vw, 19px);
+  padding: 11px 28px;
 }
 
 .map-card {
   width: 100%;
-  max-width: 420px;
+  max-width: 600px;
   background: #ffffff;
   border: 3px solid var(--ink);
   box-shadow: 3px 3px 0 var(--ink);

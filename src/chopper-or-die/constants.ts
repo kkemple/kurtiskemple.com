@@ -52,6 +52,8 @@ export const INITIAL_STAGE_LABEL = formatStageLabel(INITIAL_STAGE_INDEX);
 export const INITIAL_STAGE_MILES = stageAt(INITIAL_STAGE_INDEX).miles;
 
 export const PLAYER_START_X = 210;
+/** Stage distance gained per pixel the road scrolls. */
+export const DISTANCE_PER_PX = 0.35;
 export const PLAYER_START_Y = ROAD_TOP + LANE_H * 2.2;
 
 export const HI_SCORE_KEY = "chopper_or_die_hi";
