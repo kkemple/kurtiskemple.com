@@ -1,5 +1,416 @@
 [
   {
+    "id": "31018268",
+    "title": "The Lattice Boltzmann Method: Principles and Practice",
+    "titleOriginal": "The Lattice Boltzmann Method: Principles and Practice (Graduate Texts in Physics)",
+    "author": "Timm Krüger",
+    "authorSort": "Krüger, Timm",
+    "additionalAuthors": [
+      "Halim Kusumaatmaja",
+      "Alexandr Kuzmin",
+      "Orest Shardt",
+      "Gonçalo Silva",
+      "Erlend Magnus Viggen"
+    ],
+    "shelf": "to-read",
+    "rating": null,
+    "review": null,
+    "pages": 718,
+    "year": 2016,
+    "format": "Hardcover",
+    "publisher": "Springer",
+    "isbn13": "9783319446479",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/31018268.webp",
+      "w": 240,
+      "h": 381
+    }
+  },
+  {
+    "id": "287341",
+    "title": "Leonardo Da Vinci",
+    "titleOriginal": "Leonardo Da Vinci",
+    "author": "Carlo Pedretti",
+    "authorSort": "Pedretti, Carlo",
+    "additionalAuthors": [],
+    "shelf": "to-read",
+    "rating": null,
+    "review": null,
+    "pages": 240,
+    "year": 2005,
+    "format": "Paperback",
+    "publisher": "Taj Books International",
+    "isbn13": "9781844060368",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/287341.webp",
+      "w": 240,
+      "h": 297
+    }
+  },
+  {
+    "id": "18107896",
+    "title": "The Infographic History of the World",
+    "titleOriginal": "The Infographic History of the World",
+    "author": "Valentina D'Efilippo",
+    "authorSort": "D'Efilippo, Valentina",
+    "additionalAuthors": [
+      "James Ball"
+    ],
+    "shelf": "to-read",
+    "rating": null,
+    "review": null,
+    "pages": 224,
+    "year": 2013,
+    "format": "Hardcover",
+    "publisher": "Harper Collins",
+    "isbn13": "9780007506156",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/18107896.webp",
+      "w": 240,
+      "h": 324
+    }
+  },
+  {
+    "id": "24886914",
+    "title": "The Big Questions in Science: The Quest to Solve the Great Unknowns",
+    "titleOriginal": "The Big Questions in Science: The Quest to Solve the Great Unknowns",
+    "author": "Hayley Birch",
+    "authorSort": "Birch, Hayley",
+    "additionalAuthors": [
+      "Mun Keat Looi",
+      "Colin Stuart"
+    ],
+    "shelf": "to-read",
+    "rating": null,
+    "review": null,
+    "pages": 176,
+    "year": 2015,
+    "format": "Paperback",
+    "publisher": "Andre Deutsch",
+    "isbn13": "9780233004488",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/24886914.webp",
+      "w": 240,
+      "h": 368
+    }
+  },
+  {
+    "id": "33785435",
+    "title": "The Periodic Table: A visual guide to the elements",
+    "titleOriginal": "The Periodic Table: A visual guide to the elements",
+    "author": "Tom Jackson",
+    "authorSort": "Jackson, Tom",
+    "additionalAuthors": [],
+    "shelf": "to-read",
+    "rating": null,
+    "review": null,
+    "pages": 224,
+    "year": 2017,
+    "format": "Hardcover",
+    "publisher": "Aurum",
+    "isbn13": "9781781316719",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/33785435.webp",
+      "w": 240,
+      "h": 312
+    }
+  },
+  {
+    "id": "4593403",
+    "title": "The Big Book of Words You Should Know: Over 3,000 Words Every Person Should be Able to Use (And a few that you probably shouldn't)",
+    "titleOriginal": "The Big Book of Words You Should Know: Over 3,000 Words Every Person Should be Able to Use (And a few that you probably shouldn't)",
+    "author": "David Olsen",
+    "authorSort": "Olsen, David",
+    "additionalAuthors": [
+      "Michelle Bevilacqua",
+      "Justin Cord Hayes"
+    ],
+    "shelf": "to-read",
+    "rating": null,
+    "review": null,
+    "pages": 448,
+    "year": 2008,
+    "format": "Paperback",
+    "publisher": "Adams Media",
+    "isbn13": "9781605501390",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/4593403.webp",
+      "w": 240,
+      "h": 312
+    }
+  },
+  {
+    "id": "2249341",
+    "title": "Butterflies and Moths: A Guide to the More Common American Species",
+    "titleOriginal": "Butterflies and Moths: A Guide to the More Common American Species (Golden Guides)",
+    "author": "Robert T. Mitchell",
+    "authorSort": "Mitchell, Robert T.",
+    "additionalAuthors": [
+      "Herbert S. Zim",
+      "André Durenceau"
+    ],
+    "shelf": "to-read",
+    "rating": null,
+    "review": null,
+    "pages": 160,
+    "year": 1962,
+    "format": "Paperback",
+    "publisher": "Golden Books",
+    "isbn13": "9780307240521",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/2249341.webp",
+      "w": 240,
+      "h": 362
+    }
+  },
+  {
+    "id": "2172399",
+    "title": "Rocks and Minerals",
+    "titleOriginal": "Rocks and Minerals",
+    "author": "Herbert S. Zim",
+    "authorSort": "Zim, Herbert S.",
+    "additionalAuthors": [
+      "Paul R. Shaffer",
+      "Raymond Perlman"
+    ],
+    "shelf": "to-read",
+    "rating": null,
+    "review": null,
+    "pages": 160,
+    "year": 1957,
+    "format": "Paperback",
+    "publisher": "Golden Press",
+    "isbn13": null,
+    "dateAdded": "2026-12-18",
+    "cover": null
+  },
+  {
+    "id": "1017253",
+    "title": "The Dinosaur Encyclopedia: A Handbook for Dinosaur Enthusiasts of All Ages",
+    "titleOriginal": "The Dinosaur Encyclopedia: A Handbook for Dinosaur Enthusiasts of All Ages",
+    "author": "Michael J. Benton",
+    "authorSort": "Benton, Michael J.",
+    "additionalAuthors": [],
+    "shelf": "to-read",
+    "rating": null,
+    "review": null,
+    "pages": 192,
+    "year": 1984,
+    "format": "Paperback",
+    "publisher": "Simon Pulse",
+    "isbn13": "9780671510466",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/1017253.webp",
+      "w": 240,
+      "h": 376
+    }
+  },
+  {
+    "id": "4542190",
+    "title": "Sailing Theory and Practice",
+    "titleOriginal": "Sailing Theory and Practice",
+    "author": "C.A. Marchaj",
+    "authorSort": "Marchaj, C.A.",
+    "additionalAuthors": [],
+    "shelf": "to-read",
+    "rating": null,
+    "review": null,
+    "pages": null,
+    "year": 1964,
+    "format": "Hardcover",
+    "publisher": "Adlard Coles Ltd",
+    "isbn13": "9780229116652",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/4542190.webp",
+      "w": 240,
+      "h": 315
+    }
+  },
+  {
+    "id": "51550",
+    "title": "Hell's Angel: The Life and Times of Sonny Barger and the Hell's Angels Motorcycle Club",
+    "titleOriginal": "Hell's Angel: The Life and Times of Sonny Barger and the Hell's Angels Motorcycle Club",
+    "author": "Ralph Barger",
+    "authorSort": "Barger, Ralph",
+    "additionalAuthors": [
+      "Keith Zimmerman",
+      "Kent Zimmerman"
+    ],
+    "shelf": "read",
+    "rating": null,
+    "review": null,
+    "pages": 288,
+    "year": 1975,
+    "format": "Paperback",
+    "publisher": "Mariner Books",
+    "isbn13": "9780060937546",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/51550.webp",
+      "w": 240,
+      "h": 362
+    }
+  },
+  {
+    "id": "79427",
+    "title": "The Ice Man: Confessions of a Mafia Contract Killer",
+    "titleOriginal": "The Ice Man: Confessions of a Mafia Contract Killer",
+    "author": "Philip Carlo",
+    "authorSort": "Carlo, Philip",
+    "additionalAuthors": [],
+    "shelf": "read",
+    "rating": null,
+    "review": null,
+    "pages": 410,
+    "year": 2006,
+    "format": "Hardcover",
+    "publisher": "St. Martin's Press",
+    "isbn13": "9780312349288",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/79427.webp",
+      "w": 240,
+      "h": 365
+    }
+  },
+  {
+    "id": "17212231",
+    "title": "Inferno",
+    "titleOriginal": "Inferno (Robert Langdon, #4)",
+    "author": "Dan Brown",
+    "authorSort": "Brown, Dan",
+    "additionalAuthors": [],
+    "shelf": "read",
+    "rating": null,
+    "review": null,
+    "pages": 461,
+    "year": 2013,
+    "format": "Hardcover",
+    "publisher": "Doubleday",
+    "isbn13": "9780385537858",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/17212231.webp",
+      "w": 240,
+      "h": 375
+    }
+  },
+  {
+    "id": "6411961",
+    "title": "The Lost Symbol",
+    "titleOriginal": "The Lost Symbol (Robert Langdon, #3)",
+    "author": "Dan Brown",
+    "authorSort": "Brown, Dan",
+    "additionalAuthors": [],
+    "shelf": "read",
+    "rating": null,
+    "review": null,
+    "pages": 509,
+    "year": 2009,
+    "format": "Hardcover",
+    "publisher": "Doubleday",
+    "isbn13": "9780385504225",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/6411961.webp",
+      "w": 240,
+      "h": 363
+    }
+  },
+  {
+    "id": "968",
+    "title": "The Da Vinci Code",
+    "titleOriginal": "The Da Vinci Code (Robert Langdon, #2)",
+    "author": "Dan Brown",
+    "authorSort": "Brown, Dan",
+    "additionalAuthors": [],
+    "shelf": "read",
+    "rating": null,
+    "review": null,
+    "pages": 489,
+    "year": 2003,
+    "format": "Paperback",
+    "publisher": "Anchor",
+    "isbn13": null,
+    "dateAdded": "2026-12-18",
+    "cover": null
+  },
+  {
+    "id": "960",
+    "title": "Angels & Demons",
+    "titleOriginal": "Angels & Demons (Robert Langdon, #1)",
+    "author": "Dan Brown",
+    "authorSort": "Brown, Dan",
+    "additionalAuthors": [],
+    "shelf": "read",
+    "rating": null,
+    "review": null,
+    "pages": 736,
+    "year": 2000,
+    "format": "Mass Market Paperback",
+    "publisher": "Pocket Books",
+    "isbn13": "9781416524793",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/960.webp",
+      "w": 240,
+      "h": 455
+    }
+  },
+  {
+    "id": "179133",
+    "title": "Domain-Driven Design: Tackling Complexity in the Heart of Software",
+    "titleOriginal": "Domain-Driven Design: Tackling Complexity in the Heart of Software",
+    "author": "Eric Evans",
+    "authorSort": "Evans, Eric",
+    "additionalAuthors": [],
+    "shelf": "read",
+    "rating": null,
+    "review": null,
+    "pages": 529,
+    "year": 2003,
+    "format": "Hardcover",
+    "publisher": "Addison-Wesley Professional",
+    "isbn13": "9780321125217",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/179133.webp",
+      "w": 240,
+      "h": 318
+    }
+  },
+  {
+    "id": "23322716",
+    "title": "Domain-Driven Design Reference: Definitions and Pattern Summaries",
+    "titleOriginal": "Domain-Driven Design Reference: Definitions and Pattern Summaries",
+    "author": "Eric Evans",
+    "authorSort": "Evans, Eric",
+    "additionalAuthors": [],
+    "shelf": "read",
+    "rating": null,
+    "review": null,
+    "pages": 75,
+    "year": 2014,
+    "format": "Paperback",
+    "publisher": "Dog Ear Pub Llc",
+    "isbn13": "9781457501197",
+    "dateAdded": "2026-12-18",
+    "cover": {
+      "src": "/images/library/23322716.webp",
+      "w": 240,
+      "h": 370
+    }
+  },
+  {
     "id": "58613224",
     "title": "Harry Potter and the Deathly Hallows",
     "titleOriginal": "Harry Potter and the Deathly Hallows (Harry Potter, #7)",

@@ -153,8 +153,8 @@
 @media (max-width:639px){
   .library dialog.detail{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}
   .library .d-inner{grid-template-columns:1fr;gap:20px;padding:64px 20px 28px}
-  .library .d-cover{display:flex;justify-content:center}
-  .library .d-cover .cover{width:150px}
+  .library .d-cover{display:flex;justify-content:center;align-self:start}
+  .library .d-cover .cover{width:150px;aspect-ratio:2/3}
   .library .detail h2{padding-right:0;font-size:28px}
   .library .d-top{position:fixed;top:8px;right:8px}
   .library .d-top .icon-btn{background:rgba(1,28,57,.9)}
