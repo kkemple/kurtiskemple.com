@@ -11,7 +11,9 @@ import { readingMinutes } from "../desktop/source";
 import { requireSite } from "../site";
 import { wallpaperCss } from "../desktop/wallpaper-images";
 import katexCss from "katex/dist/katex.min.css?url";
-import "../styles/reader.css";
+// Linked from this page's own head, so the drafts' styles are not bundled
+// into the published posts that share BlogPost.astro.
+import readerCss from "../styles/reader.css?url";
 
 interface Props {
   frontmatter: {
@@ -86,6 +88,7 @@ const nav = [
       preloadSiteFonts={false}
     />
     <meta name="theme-color" content="#22223d" />
+    <link rel="stylesheet" href={readerCss} />
     {frontmatter.math === true && <link rel="stylesheet" href={katexCss} />}
     <style is:inline set:html={wallpaper}></style>
     <script is:inline>
