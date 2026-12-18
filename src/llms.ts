@@ -26,6 +26,7 @@ export function renderLlmsTxt(input: {
   bio: string;
   sectionTitles: readonly string[];
   photographyDescription: string;
+  libraryDescription?: string;
   posts: readonly LlmsPost[];
 }): string {
   const {
@@ -35,6 +36,7 @@ export function renderLlmsTxt(input: {
     bio,
     sectionTitles,
     photographyDescription,
+    libraryDescription = "Personal library with shelves for currently reading, read, to read, and did not finish.",
     posts,
   } = input;
   const lines = [
@@ -51,6 +53,7 @@ export function renderLlmsTxt(input: {
     `- [Home](${pageUrl(site, "/")}): Introduces Kurtis and surfaces featured writing organized by theme — ${joinTitles(sectionTitles)}.`,
     `- [Blog](${pageUrl(site, "/blog")}): Full archive of published writing.`,
     `- [Photography](${pageUrl(site, "/photography")}): ${photographyDescription}`,
+    `- [Library](${pageUrl(site, "/library")}): ${libraryDescription}`,
     "- [Work](https://linkedin.com/in/kurtiskemple)",
     "- [Research](https://scienceandmathematics.com)",
     "",

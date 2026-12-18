@@ -1,5 +1,23 @@
 ---
 import ExternalLink from "./ExternalLink.astro";
+
+const pathname = Astro.url.pathname.replace(/\/$/, "") || "/";
+
+const links = [
+  { href: "/blog", label: "Blog", current: pathname === "/blog" || pathname.startsWith("/blog/") },
+  { href: "/photography", label: "Photography", current: pathname === "/photography" },
+  { href: "/library", label: "Library", current: pathname === "/library" },
+  {
+    href: "https://linkedin.com/in/kurtiskemple",
+    label: "Work",
+    external: true,
+  },
+  {
+    href: "https://scienceandmathematics.com",
+    label: "Research",
+    external: true,
+  },
+] as const;
 ---
 
 <header id="main-header">
@@ -16,29 +34,35 @@ import ExternalLink from "./ExternalLink.astro";
         >Kurtis Kemple</span
       >
     </a>
-    <nav aria-label="Main" class="flex flex-grow justify-center md:justify-end space-x-6">
-      <a
-        href="/blog"
-        class="font-heading md:text-xl no-underline hover:text-autumn-fire transition-all duration-300"
-        >Blog</a
-      >
-      <a
-        href="/photography"
-        class="font-heading md:text-xl no-underline hover:text-autumn-fire transition-all duration-300"
-        >Photography</a
-      >
-      <a
-        href="https://linkedin.com/in/kurtiskemple"
-        class="font-heading md:text-xl no-underline hover:text-autumn-fire transition-all duration-300"
-        >Work
-        <ExternalLink />
-      </a>
-      <a
-        href="https://scienceandmathematics.com"
-        class="font-heading md:text-xl no-underline hover:text-autumn-fire transition-all duration-300"
-        >Research
-        <ExternalLink />
-      </a>
+    {/*
+      Mobile: balanced wrap (3+2) via max-width so Research is not orphaned alone.
+      Desktop: single row, right-aligned. Touch targets ≥44px on small screens.
+    */}
+    <nav
+      aria-label="Main"
+      class="site-main-nav flex flex-grow flex-wrap justify-center md:justify-end md:flex-nowrap gap-x-4 gap-y-0 sm:gap-x-5 md:gap-x-6 max-md:max-w-[19.5rem] sm:max-md:max-w-[22rem] mx-auto md:mx-0"
+    >
+      {
+        links.map((link) => (
+          <a
+            href={link.href}
+            class="font-heading text-base md:text-xl no-underline hover:text-autumn-fire transition-all duration-300 inline-flex items-center min-h-11 md:min-h-0"
+            {...("current" in link && link.current
+              ? { "aria-current": "page" as const }
+              : {})}
+          >
+            {link.label}
+            {"external" in link && link.external ? <ExternalLink /> : null}
+          </a>
+        ))
+      }
     </nav>
   </div>
 </header>
+
+<style>
+  /* Current page: cream, matching the library prototype’s aria-current treatment */
+  .site-main-nav a[aria-current="page"] {
+    color: theme("colors.raptures-light");
+  }
+</style>

@@ -12,9 +12,19 @@ interface Props {
   title: string;
   description?: string;
   image?: string;
+  /** When false, hide the site-wide promo banner (e.g. library page). Default true. */
+  showBanner?: boolean;
+  /** Extra classes for the main landmark (padding overrides, etc.). */
+  mainClass?: string;
 }
 
-const { title, description = summary, image } = Astro.props;
+const {
+  title,
+  description = summary,
+  image,
+  showBanner = true,
+  mainClass = "",
+} = Astro.props;
 const siteUrl = requireSite(Astro.site);
 const personSchema = {
   "@context": "https://schema.org",
@@ -39,11 +49,15 @@ const personSchema = {
   <body class="font-sans bg-naval-night min-h-screen">
     <SkipLink />
     <div class="relative min-h-screen overflow-hidden">
-      <Banner />
+      {showBanner && <Banner />}
 
       <Header />
 
-      <main id="main" tabindex="-1" class="md:py-8 lg:py-16 xl:py-24">
+      <main
+        id="main"
+        tabindex="-1"
+        class={mainClass || "md:py-8 lg:py-16 xl:py-24"}
+      >
         <slot />
       </main>
 
