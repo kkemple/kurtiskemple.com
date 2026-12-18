@@ -14,6 +14,7 @@ import {
   YELLOW,
 } from "./palette";
 import {
+  bayer,
   blit,
   disc,
   dither,
@@ -30,6 +31,7 @@ import {
   type PixelCanvas,
 } from "./pixel";
 import { billboard, gasSign, milePost, sign } from "./scenery-props";
+import { cachedLayer, tiledLayer } from "./layer-cache";
 
 export const WW_W = 75;
 export const WW_H = 95;
@@ -38,26 +40,14 @@ export { WW_CANVAS_W, WW_P_IN, WW_P_OUT };
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
 
-export type LayerBuildOpts = { seal?: boolean; offOverride?: number };
 export type PropSlot = readonly [string, number] | readonly [string, number, unknown];
-
-function sealWrapEdges(canvas: PixelCanvas): void {
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) return;
-  const { width: w, height: h } = canvas;
-  if (w < 2 || h < 1) return;
-  const left = g.getImageData(0, 0, 1, h);
-  g.putImageData(left, w - 1, 0);
-}
 
 function layerOff(
   scroll: number,
   parallax: number,
   band: "far" | "mid" | "gameplay",
   loop: number,
-  opts?: LayerBuildOpts,
 ): number {
-  if (opts?.offOverride !== undefined) return Math.round(opts.offOverride);
   const s = scrollForParallaxBand(scroll, band);
   return wrap(Math.round((s * parallax) / 2), loop);
 }
@@ -89,7 +79,6 @@ function ridge(
     depth = 132,
     flat = 0,
   } = opts;
-  let seamTop = 0;
   for (let x = 0; x < ART_W; x += 1) {
     const u = (wrap(x + off, ART_W) / ART_W) * Math.PI * 2;
     let h = 0.5;
@@ -101,8 +90,6 @@ function ridge(
       const mesa = 0.5 + 0.5 * Math.sin(u * 3.2 + seed);
       if (mesa > 0.72) top = Math.round(base - amp * (0.35 + flat * mesa));
     }
-    if (x === 0) seamTop = top;
-    else if (x === ART_W - 1) top = seamTop;
     for (let y = top; y < depth; y += 1) {
       g.fillStyle = y < top + 2 ? colTop : colBody;
       g.fillRect(x, y, 1, 1);
@@ -208,7 +195,15 @@ function nextServices(): PixelCanvas {
   return sign(["NEXT", "SERVICES"], PAPER, INK, 12);
 }
 
+const propArt = new Map<string, PixelCanvas | undefined>();
+
+/** Prop art by kind, built once. Shared: draw it, never draw onto it. */
 export function propImage3(kind: string): PixelCanvas | undefined {
+  if (!propArt.has(kind)) propArt.set(kind, buildPropImage3(kind));
+  return propArt.get(kind);
+}
+
+function buildPropImage3(kind: string): PixelCanvas | undefined {
   if (kind === "bb") return billboard();
   if (kind === "sage") return sagebrush();
   if (kind === "fence") return fencePost();
@@ -297,11 +292,19 @@ export function willIdentifyingBox(progress: number): {
   return { x0: x, y0: y, x1: x + WW_W, y1: y + WW_H };
 }
 
-export function sky3(p: number, opts?: LayerBuildOpts): PixelCanvas {
-  const [c, g] = mk();
+type SkyPhase3 = "day" | "eve" | "night";
+
+export function sky3(p: number): PixelCanvas {
   const dusk = smooth(0.7, 0.92, p);
   const night = smooth(0.9, 1, p);
-  const pick = (day: string, eve: string) => (dusk >= 0.5 ? eve : day);
+  const phase: SkyPhase3 = dusk < 0.5 ? "day" : night > 0.5 ? "night" : "eve";
+  return cachedLayer(`s3:sky:${phase}`, () => buildSky3(phase));
+}
+
+function buildSky3(phase: SkyPhase3): PixelCanvas {
+  const [c, g] = mk();
+  const night = phase === "night" ? 1 : 0;
+  const pick = (day: string, eve: string) => (phase !== "day" ? eve : day);
   const top = pick(S3.skyTop, night > 0.5 ? S3.duskTop : S3.duskMid);
   const mid = pick(S3.skyHigh, night > 0.5 ? S3.duskMid : S3.duskLow);
   const low = pick(S3.skyMid, night > 0.5 ? S3.duskLow : S3.duskHorizon);
@@ -313,9 +316,10 @@ export function sky3(p: number, opts?: LayerBuildOpts): PixelCanvas {
   rect(g, 0, 64, ART_W, 40, low);
   dither(g, 0, 104, ART_W, 10, low, ground, 0, 1);
   rect(g, 0, 114, ART_W, 18, ground);
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
+
+const SUN3_R = 14;
 
 export function sun3(p: number): PixelCanvas {
   const [c, g] = mk();
@@ -323,14 +327,29 @@ export function sun3(p: number): PixelCanvas {
   const dusk = p >= 0.78;
   const cx = Math.round(360 - smooth(0.1, 0.9, p) * 220);
   const cy = Math.round(28 + smooth(0.55, 0.92, p) * 70);
+  // The sun moves every frame, so only its sprite is cached. The halo
+  // checkerboard follows cx, so the day sprite is keyed on its parity.
+  const parity = cx & 1;
+  const sprite = cachedLayer(
+    dusk ? "s3:sun:dusk" : `s3:sun:day:${parity}`,
+    () => buildSun3(dusk, parity),
+  );
+  blit(g, sprite, cx - SUN3_R, cy - SUN3_R);
+  return c;
+}
+
+function buildSun3(dusk: boolean, parity: number): PixelCanvas {
+  const [c, g] = mk(SUN3_R * 2 + 1, SUN3_R * 2 + 1);
+  const cx = SUN3_R;
+  const cy = SUN3_R;
   if (dusk) {
+    // The original also ran a dither here with t0 = t1 = 0, which draws nothing.
     disc(g, cx, cy, 12, S3.duskHorizon);
-    dither(g, cx - 16, cy - 16, 32, 32, null, S3.duskLow, 0, 0);
   } else {
     for (let y = -14; y <= 14; y += 1) {
       for (let x = -14; x <= 14; x += 1) {
         const d = Math.sqrt(x * x + y * y);
-        if (d > 8 && d <= 14 && ((x + y + cx) & 1) === 0) {
+        if (d > 8 && d <= 14 && ((x + y + parity) & 1) === 0) {
           pxl(g, cx + x, cy + y, S3.skyHigh);
         }
       }
@@ -340,16 +359,19 @@ export function sun3(p: number): PixelCanvas {
   return c;
 }
 
-export function clouds3(
-  scroll: number,
-  p: number,
-  opts?: LayerBuildOpts,
-): PixelCanvas {
+export function clouds3(scroll: number, p: number): PixelCanvas {
+  if (p >= 0.88) return cachedLayer("s3:clouds:none", () => mk()[0]);
+  const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
+  const eve = p >= 0.72;
+  return tiledLayer(eve ? "s3:clouds:eve" : "s3:clouds:day", off, (o) =>
+    buildClouds3(o, eve),
+  );
+}
+
+function buildClouds3(off: number, eve: boolean): PixelCanvas {
   const [c, g] = mk();
-  if (p >= 0.88) return c;
-  const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP, opts);
-  const col = p >= 0.72 ? S3.mesa : WHITE;
-  const shade = p >= 0.72 ? S3.mesaShadow : S3.skyMid;
+  const col = eve ? S3.mesa : WHITE;
+  const shade = eve ? S3.mesaShadow : S3.skyMid;
   const cloud = (x0: number, y0: number, w: number) => {
     rect(g, x0 + 4, y0 + 3, w - 8, 3, col);
     rect(g, x0 + 8, y0, w - 16, 4, col);
@@ -361,11 +383,10 @@ export function clouds3(
     cloud(x0 + 210, 28, 40);
     cloud(x0 + 360, 14, 36);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function farRidges(off: number, opts?: LayerBuildOpts): PixelCanvas {
+function farRidges(off: number): PixelCanvas {
   const [c, g] = mk();
   ridge(g, {
     off,
@@ -385,11 +406,11 @@ function farRidges(off: number, opts?: LayerBuildOpts): PixelCanvas {
     colBody: S3.ridgeDark,
     seed: 5,
   });
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function basinMesas(off: number, opts?: LayerBuildOpts): PixelCanvas {
+/** The mesa ridges, without the sage tufts (see drawMesaSage3). */
+function basinMesas(off: number): PixelCanvas {
   const [c, g] = mk();
   ridge(g, {
     off,
@@ -411,18 +432,33 @@ function basinMesas(off: number, opts?: LayerBuildOpts): PixelCanvas {
     seed: 4,
     flat: 0.7,
   });
-  for (let x = 8; x < ART_W - 8; x += 37) {
-    if (hash(wrap(x + off, ART_W)) > 0.55) {
-      const top = 118 - Math.floor(hash(x * 1.7) * 10);
-      rect(g, x, top, 5, 3, S3.sage);
-      pxl(g, x + 2, top - 1, S3.sageDark);
-    }
-  }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function duskBasin(off: number, opts?: LayerBuildOpts): PixelCanvas {
+/**
+ * Sage tufts on the mesas. They sit at fixed screen columns and only switch on
+ * and off with the scroll, so they do not slide with the tile and are drawn
+ * per frame, only in the rows `rowOn` keeps (the rows where the mesa layer
+ * survives the crossfades).
+ */
+function drawMesaSage3(
+  g: CanvasRenderingContext2D,
+  off: number,
+  rowOn: (y: number) => boolean,
+): void {
+  for (let x = 8; x < ART_W - 8; x += 37) {
+    if (hash(wrap(x + off, ART_W)) > 0.55) {
+      const top = 118 - Math.floor(hash(x * 1.7) * 10);
+      g.fillStyle = S3.sage;
+      for (let y = top; y < top + 3; y += 1) {
+        if (rowOn(y)) g.fillRect(x, y, 5, 1);
+      }
+      if (rowOn(top - 1)) pxl(g, x + 2, top - 1, S3.sageDark);
+    }
+  }
+}
+
+function duskBasin(off: number): PixelCanvas {
   const [c, g] = mk();
   ridge(g, {
     off,
@@ -443,22 +479,49 @@ function duskBasin(off: number, opts?: LayerBuildOpts): PixelCanvas {
     seed: 9,
     flat: 0.45,
   });
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function mid3(
-  scroll: number,
-  p: number,
-  opts?: LayerBuildOpts,
-): PixelCanvas {
-  const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W, opts);
-  const tMesa = smooth(0.15, 0.28, p);
-  const tDusk = smooth(0.82, 0.94, p);
-  let out = farRidges(off, { seal: false });
-  if (tMesa > 0) out = mixDither(out, basinMesas(off, { seal: false }), tMesa);
-  if (tDusk > 0) out = mixDither(out, duskBasin(off, { seal: false }), tDusk);
-  if (opts?.seal !== false) sealWrapEdges(out);
+/**
+ * mixDither on a full-width layer takes row y from the second layer when
+ * bayer(0, y) < w, so only four thresholds matter. Returns how many of them a
+ * weight passes, and a weight that passes exactly that many.
+ */
+function mixStep(w: number): { n: number; rep: number } {
+  const passed: number[] = [];
+  for (let y = 0; y < 4; y += 1) {
+    const t = bayer(0, y);
+    if (t < w) passed.push(t);
+  }
+  const n = passed.length;
+  if (n === 0) return { n, rep: 0 };
+  if (n === 4) return { n, rep: 1 };
+  return { n, rep: Math.max(...passed) + 0.01 };
+}
+
+export function mid3(scroll: number, p: number): PixelCanvas {
+  const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W);
+  const mesa = mixStep(smooth(0.15, 0.28, p));
+  const dusk = mixStep(smooth(0.82, 0.94, p));
+  const ridges = tiledLayer(`s3:mid:${mesa.n}:${dusk.n}`, off, (o) =>
+    buildMid3(o, mesa.rep, dusk.rep),
+  );
+  const [c, g] = mk();
+  g.drawImage(ridges, 0, 0);
+  if (mesa.n > 0) {
+    drawMesaSage3(
+      g,
+      off,
+      (y) => bayer(0, y) < mesa.rep && !(bayer(0, y) < dusk.rep),
+    );
+  }
+  return c;
+}
+
+function buildMid3(off: number, tMesa: number, tDusk: number): PixelCanvas {
+  let out = farRidges(off);
+  if (tMesa > 0) out = mixDither(out, basinMesas(off), tMesa);
+  if (tDusk > 0) out = mixDither(out, duskBasin(off), tDusk);
   return out;
 }
 
@@ -484,10 +547,7 @@ export function hero3(p: number): PixelCanvas {
   return c;
 }
 
-export function props3(
-  slots: readonly PropSlot[],
-  opts?: LayerBuildOpts,
-): PixelCanvas {
+export function props3(slots: readonly PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const kind = slot[0];
@@ -496,11 +556,32 @@ export function props3(
     if (!img) continue;
     blit(g, img, x, HORIZON - img.height + 1);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function fg3(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
+const milePosts3 = new Map<number, PixelCanvas>();
+
+function milePost3(n: number): PixelCanvas {
+  let img = milePosts3.get(n);
+  if (img === undefined) {
+    img = milePost(n);
+    milePosts3.set(n, img);
+  }
+  return img;
+}
+
+export function fg3(scroll: number): PixelCanvas {
+  const [c, g] = mk();
+  g.drawImage(cachedLayer("s3:fg:road", buildRoad3), 0, 0);
+  const loop = 160;
+  const off = layerOff(scroll, PARALLAX.fg, "gameplay", loop);
+  for (let x = 24 - off; x < ART_W; x += loop) {
+    blit(g, milePost3(80 + Math.floor((x + off) / loop)), x, 255);
+  }
+  return c;
+}
+
+function buildRoad3(): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 250, ART_W, 20, S3.roadDark);
   rect(g, 0, 250, ART_W, 1, INK);
@@ -510,12 +591,6 @@ export function fg3(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
   for (let x = 0; x < ART_W; x += 1) {
     if (hash(x * 2.3) > 0.82) pxl(g, x, 256 + Math.floor(hash(x) * 4), S3.roadDark);
   }
-  const loop = 160;
-  const off = layerOff(scroll, PARALLAX.fg, "gameplay", loop, opts);
-  for (let x = 24 - off; x < ART_W; x += loop) {
-    blit(g, milePost(80 + Math.floor((x + off) / loop)), x, 255);
-  }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
@@ -531,36 +606,6 @@ export function propSlotDrawBounds3(slot: PropSlot): {
   if (!img) return null;
   const y0 = HORIZON - img.height + 1;
   return { x0: x, y0, x1: x + img.width, y1: y0 + img.height };
-}
-
-export function wrappingLayers3(): readonly (
-  | "sky"
-  | "clouds"
-  | "mid"
-  | "fg"
-  | "props"
-)[] {
-  return ["sky", "clouds", "mid", "fg", "props"];
-}
-
-export function wrappingLayerCanvas3(
-  layer: "sky" | "clouds" | "fog" | "mid" | "fg" | "props",
-  progress: number,
-  scroll: number,
-  seal = true,
-  offOverride?: number,
-  placedSlots?: readonly PropSlot[],
-): PixelCanvas {
-  const opts: LayerBuildOpts = { seal };
-  if (offOverride !== undefined) opts.offOverride = offOverride;
-  if (layer === "sky") return sky3(progress, opts);
-  if (layer === "clouds") return clouds3(scroll, progress, opts);
-  if (layer === "mid") return mid3(scroll, progress, opts);
-  if (layer === "fg") return fg3(scroll, opts);
-  if (layer === "props") {
-    return props3(placedSlots ?? propsForStage3(progress, scroll), opts);
-  }
-  return mk()[0];
 }
 
 export function composeStage3(

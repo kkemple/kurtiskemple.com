@@ -17,7 +17,6 @@ import {
   dither,
   hash,
   mk,
-  mixDither,
   outline,
   propCanvas,
   pxl,
@@ -29,6 +28,7 @@ import {
   type PixelCanvas,
 } from "./pixel";
 import { billboard, gasSign, pineTree, sign } from "./scenery-props";
+import { cachedLayer, tiledLayer } from "./layer-cache";
 
 export const S6 = {
   skyTop: "#9bb0c4",
@@ -73,22 +73,11 @@ export const ET_W = 140;
 export const ET_H = 72;
 export const GC_W = 160;
 export const GC_H = 58;
-export const WRAP_LAYERS_S6 = ["sky", "clouds", "mid", "fg", "props"] as const;
 
 type PropSlot = readonly [string, number];
-type LayerBuildOpts = { seal?: boolean; offOverride?: number };
 
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
-
-function sealWrapEdges(canvas: PixelCanvas): void {
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) return;
-  const { width: w, height: h } = canvas;
-  if (w < 2 || h < 1) return;
-  const left = g.getImageData(0, 0, 1, h);
-  g.putImageData(left, w - 1, 0);
-}
 
 function parallaxOffset(
   scroll: number,
@@ -98,17 +87,6 @@ function parallaxOffset(
 ): number {
   const s = scrollForParallaxBand(scroll, band);
   return wrap(Math.round((s * parallax) / 2), loop);
-}
-
-function layerOff(
-  scroll: number,
-  parallax: number,
-  band: "far" | "mid" | "gameplay",
-  loop: number,
-  opts?: LayerBuildOpts,
-): number {
-  if (opts?.offOverride !== undefined) return Math.round(opts.offOverride);
-  return parallaxOffset(scroll, parallax, band, loop);
 }
 
 function ridge(
@@ -138,7 +116,6 @@ function ridge(
     seed = 0,
     depth = 132,
   } = opts;
-  let seamTop = 0;
   for (let x = 0; x < ART_W; x += 1) {
     const u = (wrap(x + off, ART_W) / ART_W) * Math.PI * 2;
     let h = 0.5;
@@ -153,8 +130,6 @@ function ridge(
         s * 6 + (hash(wrap(x + off, ART_W) * 1.9 + seed) > 0.86 ? 4 : 0);
     }
     top = Math.round(top);
-    if (x === 0) seamTop = top;
-    else if (x === ART_W - 1) top = seamTop;
     for (let y = top; y < depth; y += 1) {
       g.fillStyle = y < top + 2 ? colTop : colBody;
       g.fillRect(x, y, 1, 1);
@@ -323,9 +298,22 @@ function glenwoodCached(): PixelCanvas {
   return gcCache;
 }
 
-function skyBands(p: number, opts?: LayerBuildOpts): PixelCanvas {
-  const dusk = smooth(0.78, 0.92, p);
-  const pick = (a: string, b: string) => (dusk >= 0.5 ? b : a);
+/** Denver skylines are fixed art: built once, never drawn onto. */
+function denverCached(width: number, seedShift: number): PixelCanvas {
+  return cachedLayer(`s6:denver:${width}:${seedShift}`, () =>
+    denverSkyline(width, seedShift),
+  );
+}
+
+function skyBands(p: number): PixelCanvas {
+  const dusk = smooth(0.78, 0.92, p) >= 0.5;
+  return cachedLayer(dusk ? "s6:sky:dusk" : "s6:sky:day", () =>
+    buildSkyBands(dusk),
+  );
+}
+
+function buildSkyBands(dusk: boolean): PixelCanvas {
+  const pick = (a: string, b: string) => (dusk ? b : a);
   const [c, g] = mk();
   const top = pick(S6.skyTop, S6.duskTop);
   const mid = pick(S6.skyMid, S6.duskMid);
@@ -335,13 +323,28 @@ function skyBands(p: number, opts?: LayerBuildOpts): PixelCanvas {
   rect(g, 0, 28, ART_W, 24, mid);
   dither(g, 0, 52, ART_W, 10, mid, low, 0, 1);
   rect(g, 0, 62, ART_W, 70, low);
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
 function sunHail(p: number): PixelCanvas {
-  const [c, g] = mk();
   const dusk = p >= 0.88;
+  const sun = cachedLayer(dusk ? "s6:sun:dusk" : "s6:sun:day", () =>
+    buildSun(dusk),
+  );
+  if (!(p > 0.08 && p < 0.9)) return sun;
+  // Hail positions follow progress continuously, so they are drawn per frame.
+  const [c, g] = mk();
+  g.drawImage(sun, 0, 0);
+  for (let i = 0; i < 48; i += 1) {
+    const x = Math.floor(hash(i * 7.1 + p * 3) * (ART_W - 4)) + 2;
+    const y = Math.floor(hash(i * 3.3 + 9) * 70) + 8;
+    if (bayer(x, y) < 0.35) pxl(g, x, y, S6.hail);
+  }
+  return c;
+}
+
+function buildSun(dusk: boolean): PixelCanvas {
+  const [c, g] = mk();
   if (dusk) {
     disc(g, 86, 108, 12, S6.amber);
     dither(g, 70, 94, 32, 32, null, S6.amberLit, 0, 0);
@@ -356,27 +359,17 @@ function sunHail(p: number): PixelCanvas {
     }
     disc(g, 110, 28, 7, S6.hail);
   }
-  if (p > 0.08 && p < 0.9) {
-    for (let i = 0; i < 48; i += 1) {
-      const x = Math.floor(hash(i * 7.1 + p * 3) * (ART_W - 4)) + 2;
-      const y = Math.floor(hash(i * 3.3 + 9) * 70) + 8;
-      if (bayer(x, y) < 0.35) pxl(g, x, y, S6.hail);
-    }
-  }
   return c;
 }
 
-function clouds(
-  scroll: number,
-  p: number,
-  opts?: LayerBuildOpts,
-): PixelCanvas {
+function clouds(scroll: number, p: number): PixelCanvas {
+  if (p >= 0.92) return cachedLayer("s6:clouds:none", () => mk()[0]);
+  const off = parallaxOffset(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
+  return tiledLayer("s6:clouds", off, buildClouds);
+}
+
+function buildClouds(off: number): PixelCanvas {
   const [c, g] = mk();
-  if (p >= 0.92) {
-    if (opts?.seal !== false) sealWrapEdges(c);
-    return c;
-  }
-  const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP, opts);
   const cloud = (x0: number, y0: number, w: number) => {
     rect(g, x0 + 4, y0 + 3, w - 8, 4, S6.cloud);
     rect(g, x0 + 10, y0, w - 20, 4, S6.cloud);
@@ -388,11 +381,11 @@ function clouds(
     cloud(x0 + 180, 22, 54);
     cloud(x0 + 320, 16, 60);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function canyonMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
+/** Canyon walls and river: everything in canyonMid that slides whole. */
+function buildCanyon(off: number): PixelCanvas {
   const [c, g] = mk();
   ridge(g, {
     off,
@@ -415,6 +408,17 @@ function canyonMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
   dither(g, 0, 114, ART_W, 8, null, S6.river, 0.2, 0.9);
   rect(g, 0, 120, ART_W, 8, S6.river);
   dither(g, 0, 120, ART_W, 2, S6.riverDeep, S6.river, 0, 1);
+  return c;
+}
+
+/**
+ * The foam's row hashes screen x and its 3-wide dashes clip at the canvas
+ * edges, so it does not slide whole and is drawn each frame on the tile.
+ */
+function canyonMid(off: number): PixelCanvas {
+  const c = tiledLayer("s6:mid:canyon", off, buildCanyon);
+  const g = c.getContext("2d");
+  if (!g) throw new Error("2d context unavailable");
   for (let x = 0; x < ART_W; x += 1) {
     if (hash(wrap(x + off, ART_W) * 0.61) > 0.92) {
       rect(
@@ -427,12 +431,10 @@ function canyonMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
       );
     }
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function peakMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
-  const [c, g] = mk();
+function peakTops(off: number): number[] {
   const tops: number[] = [];
   for (let x = 0; x < ART_W; x += 1) {
     const u = (wrap(x + off, ART_W) / ART_W) * Math.PI * 2;
@@ -445,27 +447,30 @@ function peakMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
       Math.round(96 - 42 * h + (hash(wrap(x + off, ART_W) * 0.8) - 0.5) * 2),
     );
   }
-  tops[ART_W - 1] = tops[0]!;
+  return tops;
+}
+
+function peakLit(tops: readonly number[], x: number): boolean {
+  return tops[wrap(x + 2, ART_W)]! - tops[wrap(x - 2, ART_W)]! <= 0;
+}
+
+/** Peak body and its outline, without snow caps: slides whole. */
+function buildPeakBase(off: number): PixelCanvas {
+  const [c, g] = mk();
+  const tops = peakTops(off);
   for (let x = 0; x < ART_W; x += 1) {
     const top = tops[x]!;
-    const slope = tops[wrap(x + 2, ART_W)]! - tops[wrap(x - 2, ART_W)]!;
-    const lit = slope <= 0;
-    const cap =
-      Math.max(0, ((100 - top) / 42) * 14 - 2 + (hash(x * 0.4) - 0.5) * 3);
-    for (let y = top; y < 132; y += 1) {
-      const d = y - top;
-      let col: string = lit ? S6.graniteLit : S6.graniteShadow;
-      if (d < cap) col = lit ? S6.snow : S6.snowShadow;
-      else if (d < cap + 2 && bayer(0, y) < 0.5) {
-        col = lit ? S6.snow : S6.snowShadow;
-      }
-      g.fillStyle = col;
-      g.fillRect(x, y, 1, 1);
-    }
+    g.fillStyle = peakLit(tops, x) ? S6.graniteLit : S6.graniteShadow;
+    if (top < 132) g.fillRect(x, top, 1, 132 - top);
   }
+  // Snow only recolours opaque pixels, so the outline does not depend on it.
   outline(c, S6.graniteShadow);
-  const g2 = c.getContext("2d");
-  if (!g2) throw new Error("2d context unavailable");
+  return c;
+}
+
+/** Pine ridge drawn over the peaks: slides whole. */
+function buildPeakPines(off: number): PixelCanvas {
+  const [c, g2] = mk();
   ridge(g2, {
     off: off + 110,
     base: 118,
@@ -476,11 +481,40 @@ function peakMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
     colBody: S6.pineDark,
     seed: 6,
   });
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function frontRangeMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
+/**
+ * Snow caps hash screen x for their depth while the peaks slide, so they are
+ * drawn each frame between the base tile and the pine tile.
+ * `which` names the tile keys; a different off needs its own keys because a
+ * tiled view is reused per key.
+ */
+function peakMid(off: number, which: "a" | "b"): PixelCanvas {
+  const base = tiledLayer(`s6:mid:peak:${which}`, off, buildPeakBase);
+  const [c, g] = mk();
+  g.drawImage(base, 0, 0);
+  const tops = peakTops(off);
+  for (let x = 0; x < ART_W; x += 1) {
+    const top = tops[x]!;
+    const lit = peakLit(tops, x);
+    const cap =
+      Math.max(0, ((100 - top) / 42) * 14 - 2 + (hash(x * 0.4) - 0.5) * 3);
+    g.fillStyle = lit ? S6.snow : S6.snowShadow;
+    let d = 0;
+    while (top + d < 132 && d < cap) d += 1;
+    if (d > 0) g.fillRect(x, top, 1, d);
+    for (const e of [d, d + 1]) {
+      const y = top + e;
+      if (y < 132 && e < cap + 2 && bayer(0, y) < 0.5) g.fillRect(x, y, 1, 1);
+    }
+  }
+  g.drawImage(tiledLayer(`s6:mid:pines:${which}`, off, buildPeakPines), 0, 0);
+  return c;
+}
+
+/** Front Range ridges: slide whole. */
+function buildFrontRange(off: number): PixelCanvas {
   const [c, g] = mk();
   ridge(g, {
     off,
@@ -501,27 +535,53 @@ function frontRangeMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
     colBody: S6.pineDark,
     seed: 9,
   });
-  const sky = denverSkyline(230, 4);
-  blit(g, sky, 250, 132 - 56);
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function mid(
-  scroll: number,
-  p: number,
-  opts?: LayerBuildOpts,
-): PixelCanvas {
-  const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W, opts);
+/** The skyline sits at a fixed screen x, so it is drawn on the tile each frame. */
+function frontRangeMid(off: number): PixelCanvas {
+  const c = tiledLayer("s6:mid:front", off, buildFrontRange);
+  const g = c.getContext("2d");
+  if (!g) throw new Error("2d context unavailable");
+  blit(g, denverCached(230, 4), 250, 132 - 56);
+  return c;
+}
+
+type MidSource = "canyon" | "peakA" | "peakB" | "front";
+
+/**
+ * Same pixels as the chain of mixDither calls on main. For full-width layers
+ * mixDither's threshold is bayer(0, y), which depends only on the row, so
+ * each row comes whole from one source. Rows are copied with drawImage onto a
+ * clear canvas, which copies each pixel as is.
+ */
+function mid(scroll: number, p: number): PixelCanvas {
+  const off = parallaxOffset(scroll, PARALLAX.mid, "mid", ART_W);
   const t1 = smooth(0.18, 0.28, p);
-  const t2 = smooth(0.55, 0.68, p);
+  const t2 = smooth(0.55, 0.68, p) * 0.65;
   const t3 = smooth(0.82, 0.92, p);
-  let out = canyonMid(off, { seal: false });
-  if (t1 > 0) out = mixDither(out, peakMid(off, { seal: false }), t1);
-  if (t2 > 0) out = mixDither(out, peakMid(off + 40, { seal: false }), t2 * 0.65);
-  if (t3 > 0) out = mixDither(out, frontRangeMid(off, { seal: false }), t3);
-  if (opts?.seal !== false) sealWrapEdges(out);
-  return out;
+  const rowSource = [0, 1, 2, 3].map((r): MidSource => {
+    const v = bayer(0, r);
+    if (v < t3) return "front";
+    if (v < t2) return "peakB";
+    if (v < t1) return "peakA";
+    return "canyon";
+  });
+  const sources = new Map<MidSource, PixelCanvas>();
+  for (const s of rowSource) {
+    if (sources.has(s)) continue;
+    if (s === "canyon") sources.set(s, canyonMid(off));
+    else if (s === "peakA") sources.set(s, peakMid(off, "a"));
+    else if (s === "peakB") sources.set(s, peakMid(off + 40, "b"));
+    else sources.set(s, frontRangeMid(off));
+  }
+  if (sources.size === 1) return sources.get(rowSource[0]!)!;
+  const [c, g] = mk();
+  for (let y = 0; y < c.height; y += 1) {
+    const src = sources.get(rowSource[y & 3]!)!;
+    g.drawImage(src, 0, y, ART_W, 1, 0, y, ART_W, 1);
+  }
+  return c;
 }
 
 function denverCx(p: number): number {
@@ -552,7 +612,7 @@ export function hero(p: number): PixelCanvas {
     blit(g, img, Math.round(cx - ET_W / 2 - 1), HORIZON - ET_H - 1);
   }
   if (p >= 0.78) {
-    const sky = denverSkyline(200, 7);
+    const sky = denverCached(200, 7);
     blit(
       g,
       sky,
@@ -618,7 +678,15 @@ function propsForProgress(p: number): readonly PropSlot[] {
   return FRAME_PROPS.p88;
 }
 
+const propArt = new Map<string, PixelCanvas | undefined>();
+
+/** Prop art by kind, built once. Shared: draw it, never draw onto it. */
 function propImage(kind: string): PixelCanvas | undefined {
+  if (!propArt.has(kind)) propArt.set(kind, buildPropImage(kind));
+  return propArt.get(kind);
+}
+
+function buildPropImage(kind: string): PixelCanvas | undefined {
   if (kind === "bb") return billboard();
   if (kind === "pine") return pineTree(true);
   if (kind === "gas") return gasSign();
@@ -637,10 +705,7 @@ export function propsForStage(p: number, scroll: number): readonly PropSlot[] {
   );
 }
 
-export function props(
-  slots: readonly PropSlot[],
-  opts?: LayerBuildOpts,
-): PixelCanvas {
+export function props(slots: readonly PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const kind = slot[0];
@@ -650,11 +715,27 @@ export function props(
     const bottom = kind === "pine" ? 1 : 0;
     blit(g, img, x, HORIZON - img.height + bottom);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function fg(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
+const FG_LOOP = 160;
+
+/**
+ * The road and its foam dots (fixed screen x) are cached; the few posts that
+ * scroll are drawn over them each frame.
+ */
+export function fg(scroll: number): PixelCanvas {
+  const off = parallaxOffset(scroll, PARALLAX.fg, "gameplay", FG_LOOP);
+  const [c, g] = mk();
+  g.drawImage(cachedLayer("s6:fg:static", buildFgStatic), 0, 0);
+  for (let x = 18 - off; x < ART_W; x += FG_LOOP) {
+    rect(g, x, 256, 4, 10, INK);
+    rect(g, x + 1, 257, 2, 2, S6.amber);
+  }
+  return c;
+}
+
+function buildFgStatic(): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 250, ART_W, 20, S6.road);
   rect(g, 0, 250, ART_W, 1, INK);
@@ -663,15 +744,9 @@ export function fg(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
   for (let x = 0; x < ART_W; x += 1) {
     if (hash(x * 1.7) > 0.82) pxl(g, x, 252, S6.riverFoam);
   }
-  const loop = 160;
-  const off = layerOff(scroll, PARALLAX.fg, "gameplay", loop, opts);
-  for (let x = 18 - off; x < ART_W; x += loop) {
-    rect(g, x, 256, 4, 10, INK);
-    rect(g, x + 1, 257, 2, 2, S6.amber);
-  }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
+
 
 export function skyLayer(p: number, scroll: number): PixelCanvas {
   const [c, g] = mk();
@@ -695,22 +770,6 @@ export function propsLayer(p: number, scroll: number): PixelCanvas {
 
 export function fgLayer(scroll: number): PixelCanvas {
   return fg(scroll);
-}
-
-export function wrappingLayer(
-  layer: "sky" | "clouds" | "fog" | "mid" | "fg" | "props",
-  progress: number,
-  scroll: number,
-  opts?: LayerBuildOpts,
-): PixelCanvas {
-  if (layer === "sky") return skyBands(progress, opts);
-  if (layer === "clouds") return clouds(scroll, progress, opts);
-  if (layer === "mid") return mid(scroll, progress, opts);
-  if (layer === "fg") return fg(scroll, opts);
-  if (layer === "props") {
-    return props(propsForStage(progress, scroll), opts);
-  }
-  return mk()[0];
 }
 
 export function composeBackground(

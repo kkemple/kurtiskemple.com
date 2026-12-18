@@ -19,7 +19,6 @@ import {
   dither,
   hash,
   mk,
-  mixDither,
   outline,
   propCanvas,
   pxl,
@@ -29,6 +28,7 @@ import {
   type PixelCanvas,
 } from "./pixel";
 import { billboard, milePost, sign } from "./scenery-props";
+import { cachedLayer, tiledLayer } from "./layer-cache";
 
 export const S4 = {
   skyDawnTop: "#f6b48a",
@@ -87,17 +87,7 @@ export const WASATCH_W = 240;
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
 
-type LayerBuildOpts = { seal?: boolean; offOverride?: number };
 type PropSlot = readonly [string, number];
-
-function sealWrapEdges(canvas: PixelCanvas): void {
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) return;
-  const { width: w, height: h } = canvas;
-  if (w < 2 || h < 1) return;
-  const left = g.getImageData(0, 0, 1, h);
-  g.putImageData(left, w - 1, 0);
-}
 
 function parallaxOffset(
   scroll: number,
@@ -107,17 +97,6 @@ function parallaxOffset(
 ): number {
   const s = scrollForParallaxBand(scroll, band);
   return wrap(Math.round((s * parallax) / 2), loop);
-}
-
-function layerOff(
-  scroll: number,
-  parallax: number,
-  band: "far" | "mid" | "gameplay",
-  loop: number,
-  opts?: LayerBuildOpts,
-): number {
-  if (opts?.offOverride !== undefined) return Math.round(opts.offOverride);
-  return parallaxOffset(scroll, parallax, band, loop);
 }
 
 function skyBands(
@@ -136,93 +115,121 @@ function skyBands(
   rect(g, 0, 90, ART_W, 42, low);
 }
 
-export function sky4(p: number, opts?: LayerBuildOpts): PixelCanvas {
-  const [c, g] = mk();
-  if (p < 0.1) {
-    const w = smooth(0, 0.1, p);
-    const pick = (a: string, b: string) => (w < 0.5 ? a : b);
-    skyBands(
-      g,
-      pick(S4.skyDawnTop, S4.skyTop),
-      pick(S4.skyDawnMid, S4.skyHigh),
-      pick(S4.skyDawnLow, S4.skyMid),
-      pick(S4.skyHaze, S4.skyLow),
-    );
-  } else if (p < 0.7) {
-    skyBands(g, S4.skyTop, S4.skyHigh, S4.skyMid, S4.skyLow);
-  } else if (p < 0.92) {
-    const w = smooth(0.7, 0.92, p);
-    const pick = (a: string, b: string) => (w < 0.5 ? a : b);
-    skyBands(
-      g,
-      pick(S4.skyTop, S4.skyGoldTop),
-      pick(S4.skyHigh, S4.skyGoldMid),
-      pick(S4.skyMid, S4.skyGoldLow),
-      pick(S4.skyLow, S4.saltMid),
-    );
-  } else {
-    const w = smooth(0.92, 1, p);
-    const pick = (a: string, b: string) => (w < 0.5 ? a : b);
-    skyBands(
-      g,
-      pick(S4.skyGoldTop, S4.skyDuskTop),
-      pick(S4.skyGoldMid, S4.skyDuskMid),
-      pick(S4.skyGoldLow, S4.skyDuskLow),
-      pick(S4.saltMid, S4.salt),
-    );
+type SkyPhase4 = "dawn" | "day" | "gold" | "dusk";
+
+const SKY4: Record<SkyPhase4, readonly [string, string, string, string]> = {
+  dawn: [S4.skyDawnTop, S4.skyDawnMid, S4.skyDawnLow, S4.skyHaze],
+  day: [S4.skyTop, S4.skyHigh, S4.skyMid, S4.skyLow],
+  gold: [S4.skyGoldTop, S4.skyGoldMid, S4.skyGoldLow, S4.saltMid],
+  dusk: [S4.skyDuskTop, S4.skyDuskMid, S4.skyDuskLow, S4.salt],
+};
+
+function skyPhase4(p: number): SkyPhase4 {
+  if (p < 0.1) return smooth(0, 0.1, p) < 0.5 ? "dawn" : "day";
+  if (p < 0.7) return "day";
+  if (p < 0.92) return smooth(0.7, 0.92, p) < 0.5 ? "day" : "gold";
+  return smooth(0.92, 1, p) < 0.5 ? "gold" : "dusk";
+}
+
+export function sky4(p: number): PixelCanvas {
+  const phase = skyPhase4(p);
+  return cachedLayer(`s4:sky:${phase}`, () => {
+    const [c, g] = mk();
+    const [top, high, mid, low] = SKY4[phase];
+    skyBands(g, top, high, mid, low);
+    return c;
+  });
+}
+
+const SUN4_R = 18;
+
+export function sun4(p: number): PixelCanvas {
+  if (p >= 0.92) {
+    return cachedLayer("s4:sun:dusk", () => {
+      const [c, g] = mk();
+      disc(g, 88, 108, 12, S4.skyGoldTop);
+      dither(g, 70, 92, 36, 36, null, S4.skyGoldTop, 0, 0);
+      return c;
+    });
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
+  const [c, g] = mk();
+  const cx = Math.round(380 - smooth(0, 1, p) * 40);
+  const cy = Math.round(28 + smooth(0, 0.7, p) * 18);
+  const dawn = p < 0.1;
+  // The sun moves every frame, so only its sprite is cached. The halo
+  // checkerboard follows cx and cy, so the sprite is keyed on their parity.
+  const px = cx & 1;
+  const py = cy & 1;
+  const sprite = cachedLayer(
+    `s4:sun:${dawn ? "dawn" : "day"}:${px}${py}`,
+    () => buildSun4(dawn, px, py),
+  );
+  blit(g, sprite, cx - SUN4_R, cy - SUN4_R);
   return c;
 }
 
-export function sun4(p: number): PixelCanvas {
-  const [c, g] = mk();
-  if (p >= 0.92) {
-    disc(g, 88, 108, 12, S4.skyGoldTop);
-    dither(g, 70, 92, 36, 36, null, S4.skyGoldTop, 0, 0);
-    return c;
-  }
-  const cx = Math.round(380 - smooth(0, 1, p) * 40);
-  const cy = Math.round(28 + smooth(0, 0.7, p) * 18);
-  const r = p < 0.1 ? 12 : 10;
+function buildSun4(dawn: boolean, px: number, py: number): PixelCanvas {
+  const [c, g] = mk(SUN4_R * 2 + 1, SUN4_R * 2 + 1);
+  const r = dawn ? 12 : 10;
   for (let y = -r - 6; y <= r + 6; y += 1) {
     for (let x = -r - 6; x <= r + 6; x += 1) {
       const d = Math.sqrt(x * x + y * y);
       if (
         d > r &&
         d <= r + 6 &&
-        ((x + cx + y + cy) & 1) === 0 &&
-        ((x + cx) & 1) === 0
+        ((x + px + y + py) & 1) === 0 &&
+        ((x + px) & 1) === 0
       ) {
-        pxl(g, cx + x, cy + y, p < 0.1 ? S4.skyDawnMid : S4.skyHaze);
+        pxl(g, SUN4_R + x, SUN4_R + y, dawn ? S4.skyDawnMid : S4.skyHaze);
       }
     }
   }
-  disc(g, cx, cy, r, PAPER);
+  disc(g, SUN4_R, SUN4_R, r, PAPER);
   return c;
 }
 
-export function clouds4(
-  scroll: number,
-  p: number,
-  opts?: LayerBuildOpts,
-): PixelCanvas {
-  const [c, g] = mk();
-  if (p >= 0.92) return c;
-  const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP, opts);
+export function clouds4(scroll: number, p: number): PixelCanvas {
+  if (p >= 0.92) return cachedLayer("s4:clouds:none", () => mk()[0]);
+  const off = parallaxOffset(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
   const haze = p < 0.15 || (p > 0.35 && p < 0.85);
+  // Cloud dither is placed in screen space, so tiles are built per phase.
+  return tiledLayer(
+    haze ? "s4:clouds:haze" : "s4:clouds:clear",
+    off,
+    (o) => buildClouds4(o, haze),
+    4,
+  );
+}
+
+function buildClouds4(off: number, haze: boolean): PixelCanvas {
+  const [c, g] = mk();
   for (let k = -1; k < 3; k += 1) {
     const x0 = k * CLOUD_LOOP - off;
     dither(g, x0 + 48, 22, 110, 4, null, S4.skyHaze, 0, haze ? 0.55 : 0.35, "x");
     dither(g, x0 + 200, 36, 80, 3, null, S4.skyHaze, 0.1, 0.5, "x");
     dither(g, x0 + 320, 18, 90, 3, null, WHITE, 0, 0.25, "x");
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function heatShimmer(g: CanvasRenderingContext2D, y0: number, h: number): void {
-  if (reducedMotion()) return;
+/**
+ * Heat shimmer sits at fixed screen pixels, so it is one static overlay per
+ * band. Its pixels are opaque, so drawing it on top matches painting them.
+ */
+function heatShimmer(y0: number, h: number): PixelCanvas | null {
+  if (reducedMotion()) return null;
+  return cachedLayer(`s4:shimmer:${y0}:${h}`, () => {
+    const [c, g] = mk();
+    drawHeatShimmer(g, y0, h);
+    return c;
+  });
+}
+
+function drawHeatShimmer(
+  g: CanvasRenderingContext2D,
+  y0: number,
+  h: number,
+): void {
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < ART_W; x += 1) {
       if (bayer(x, y0 + y) > 0.72) continue;
@@ -234,7 +241,8 @@ function heatShimmer(g: CanvasRenderingContext2D, y0: number, h: number): void {
   }
 }
 
-function saltPlain(off: number, lakeAmt: number, opts?: LayerBuildOpts): PixelCanvas {
+/** The salt flat alone; it slides with off and uses screen-space bayer. */
+function saltFlat(off: number): PixelCanvas {
   const [c, g] = mk();
   for (let x = 0; x < ART_W; x += 1) {
     const u = (wrap(x + off, ART_W) / ART_W) * Math.PI * 2;
@@ -255,33 +263,84 @@ function saltPlain(off: number, lakeAmt: number, opts?: LayerBuildOpts): PixelCa
       g.fillRect(x, y, 1, 1);
     }
   }
-  if (lakeAmt > 0.05) {
-    const [lake, lg] = mk();
+  return c;
+}
+
+const LAKE_TOP_MIN = 119;
+
+/**
+ * The lake's texture is fixed to the screen while its shoreline moves at 0.7
+ * of the offset, so it cannot be tiled. The texture is built once for every
+ * row the lake can reach, and each frame copies the part under the shoreline.
+ */
+function lakeTexture(): PixelCanvas {
+  return cachedLayer("s4:lake:texture", () => {
+    const [c, g] = mk();
     for (let x = 0; x < ART_W; x += 1) {
-      const u = (wrap(x + off * 0.7, ART_W) / ART_W) * Math.PI * 2;
-      const top = Math.round(122 + 3 * Math.sin(u * 3 + 0.5));
-      for (let y = top; y < 132; y += 1) {
+      for (let y = LAKE_TOP_MIN; y < 132; y += 1) {
         const shine =
           hash(wrap(x, ART_W) * 1.7 + y * 0.3) > 0.92
             ? S4.lakeShine
             : bayer(x, y) < 0.4
               ? S4.lakeFar
               : S4.lake;
-        lg.fillStyle = shine;
-        lg.fillRect(x, y, 1, 1);
+        g.fillStyle = shine;
+        g.fillRect(x, y, 1, 1);
       }
     }
-    const mixed = mixDither(c, lake, lakeAmt);
-    heatShimmer(mixed.getContext("2d")!, 116, 12);
-    if (opts?.seal !== false) sealWrapEdges(mixed);
-    return mixed;
+    return c;
+  });
+}
+
+function lake(off: number): PixelCanvas {
+  const tex = lakeTexture();
+  const [c, g] = mk();
+  let runX = 0;
+  let runTop = -1;
+  const flush = (end: number) => {
+    if (runTop < 0 || end <= runX) return;
+    const h = 132 - runTop;
+    g.drawImage(tex, runX, runTop, end - runX, h, runX, runTop, end - runX, h);
+  };
+  for (let x = 0; x < ART_W; x += 1) {
+    const u = (wrap(x + off * 0.7, ART_W) / ART_W) * Math.PI * 2;
+    const top = Math.round(122 + 3 * Math.sin(u * 3 + 0.5));
+    if (top !== runTop) {
+      flush(x);
+      runX = x;
+      runTop = top;
+    }
   }
-  heatShimmer(g, 114, 10);
-  if (opts?.seal !== false) sealWrapEdges(c);
+  flush(ART_W);
   return c;
 }
 
-function wasatchMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
+/**
+ * The same result as mixDither(a, b, w) for full-width layers whose pixels
+ * are all opaque or clear: row y comes from b when bayer(0, y) < w.
+ */
+function rowMix(a: PixelCanvas, b: PixelCanvas, w: number): PixelCanvas {
+  const [c, g] = mk(a.width, a.height);
+  if (w <= 0) {
+    g.drawImage(a, 0, 0);
+    return c;
+  }
+  if (w >= 1) {
+    g.drawImage(b, 0, 0);
+    return c;
+  }
+  for (let y = 0; y < a.height; y += 1) {
+    const src = bayer(0, y) < w ? b : a;
+    g.drawImage(src, 0, y, a.width, 1, 0, y, a.width, 1);
+  }
+  return c;
+}
+
+/**
+ * Stays per frame: the snow depth jitter hash(x) uses the screen column, so
+ * the layer does not slide whole with off.
+ */
+function wasatchMid(off: number): PixelCanvas {
   const [c, g] = mk();
   const tops: number[] = [];
   for (let x = 0; x < ART_W; x += 1) {
@@ -295,7 +354,6 @@ function wasatchMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
       Math.round(96 - 28 * h + (hash(wrap(x + off, ART_W) * 0.8) - 0.5) * 2),
     );
   }
-  tops[ART_W - 1] = tops[0]!;
   for (let x = 0; x < ART_W; x += 1) {
     const top = tops[x]!;
     const slope = tops[wrap(x + 2, ART_W)]! - tops[wrap(x - 2, ART_W)]!;
@@ -313,23 +371,26 @@ function wasatchMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
     }
   }
   outline(c, S4.wasatchDark);
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function mid4(
-  scroll: number,
-  p: number,
-  opts?: LayerBuildOpts,
-): PixelCanvas {
-  const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W, opts);
+export function mid4(scroll: number, p: number): PixelCanvas {
+  const off = parallaxOffset(scroll, PARALLAX.mid, "mid", ART_W);
   const lakeAmt = smooth(0.35, 0.55, p);
-  let out = saltPlain(off, lakeAmt, { seal: false });
-  const wasatchAmt = smooth(0.78, 0.92, p);
-  if (wasatchAmt > 0) {
-    out = mixDither(out, wasatchMid(off, { seal: false }), wasatchAmt);
+  const salt = tiledLayer("s4:mid:salt", off, saltFlat, 4);
+  let out: PixelCanvas;
+  let shimmer: PixelCanvas | null;
+  if (lakeAmt > 0.05) {
+    out = rowMix(salt, lake(off), lakeAmt);
+    shimmer = heatShimmer(116, 12);
+  } else {
+    out = mk()[0];
+    out.getContext("2d")!.drawImage(salt, 0, 0);
+    shimmer = heatShimmer(114, 10);
   }
-  if (opts?.seal !== false) sealWrapEdges(out);
+  if (shimmer) out.getContext("2d")!.drawImage(shimmer, 0, 0);
+  const wasatchAmt = smooth(0.78, 0.92, p);
+  if (wasatchAmt > 0) out = rowMix(out, wasatchMid(off), wasatchAmt);
   return out;
 }
 
@@ -569,7 +630,15 @@ function propsForStage4(p: number): readonly PropSlot[] {
   return FRAME_PROPS_S4.p95;
 }
 
+const propArt = new Map<string, PixelCanvas | undefined>();
+
+/** Prop art by kind, built once. Shared: draw it, never draw onto it. */
 function propImage4(kind: string): PixelCanvas | undefined {
+  if (!propArt.has(kind)) propArt.set(kind, buildPropImage4(kind));
+  return propArt.get(kind);
+}
+
+function buildPropImage4(kind: string): PixelCanvas | undefined {
   if (kind === "bb") return billboard();
   if (kind === "rail") return railPost();
   if (kind === "mound") return saltMound();
@@ -585,10 +654,7 @@ export function propsSlots4(p: number, scroll: number): readonly PropSlot[] {
   );
 }
 
-export function props4(
-  slots: readonly PropSlot[],
-  opts?: LayerBuildOpts,
-): PixelCanvas {
+export function props4(slots: readonly PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const kind = slot[0];
@@ -597,11 +663,21 @@ export function props4(
     if (!img) continue;
     blit(g, img, x, HORIZON - img.height + 1);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function fg4(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
+const milePosts4 = new Map<number, PixelCanvas>();
+
+function milePost4(n: number): PixelCanvas {
+  let img = milePosts4.get(n);
+  if (img === undefined) {
+    img = milePost(n);
+    milePosts4.set(n, img);
+  }
+  return img;
+}
+
+function buildRoad4(): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 250, ART_W, 20, S4.fg);
   rect(g, 0, 250, ART_W, 1, INK);
@@ -609,39 +685,21 @@ export function fg4(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
     if (hash(x * 2.3) > 0.85) pxl(g, x, 251, S4.salt);
     if (hash(x * 1.7 + 3) > 0.9) pxl(g, x, 252, S4.saltCrust);
   }
+  return c;
+}
+
+export function fg4(scroll: number): PixelCanvas {
+  const [c, g] = mk();
+  g.drawImage(cachedLayer("s4:fg:road", buildRoad4), 0, 0);
   const loop = 160;
-  const off = layerOff(scroll, PARALLAX.fg, "gameplay", loop, opts);
+  const off = parallaxOffset(scroll, PARALLAX.fg, "gameplay", loop);
   for (let x = 20 - off; x < ART_W; x += loop) {
-    blit(g, milePost(26 + Math.floor((x + off) / loop)), x, 255);
+    blit(g, milePost4(26 + Math.floor((x + off) / loop)), x, 255);
   }
   for (let x = 70 - off; x < ART_W; x += 80) {
     rect(g, x, 252, 2, 10, S4.rail);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
-}
-
-export type WrapLayerName4 = "sky" | "clouds" | "mid" | "fg" | "props";
-
-export function wrappingLayers4(): readonly WrapLayerName4[] {
-  return ["sky", "clouds", "mid", "fg", "props"];
-}
-
-export function wrappingLayer4(
-  layer: WrapLayerName4,
-  progress: number,
-  scroll: number,
-  seal = true,
-  offOverride?: number,
-): PixelCanvas {
-  const opts: LayerBuildOpts = { seal };
-  if (offOverride !== undefined) opts.offOverride = offOverride;
-  if (layer === "sky") return sky4(progress, opts);
-  if (layer === "clouds") return clouds4(scroll, progress, opts);
-  if (layer === "mid") return mid4(scroll, progress, opts);
-  if (layer === "fg") return fg4(scroll, opts);
-  if (layer === "props") return props4(propsSlots4(progress, scroll), opts);
-  return mk()[0];
 }
 
 export function composeStage4(

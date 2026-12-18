@@ -32,36 +32,18 @@ import {
   wrap,
   type PixelCanvas,
 } from "./pixel";
+import { cachedLayer, tiledLayer } from "./layer-cache";
 
 export const BB_W = 72;
 export const BB_H = 96;
-export const STAGE07_WRAP_LAYERS = [
-  "sky",
-  "clouds",
-  "mid",
-  "fg",
-  "props",
-] as const;
-
-export type Stage07WrapLayer = (typeof STAGE07_WRAP_LAYERS)[number];
 export type Stage07PropSlot =
   | readonly [string, number]
   | readonly [string, number, unknown];
 
-type LayerBuildOpts = { seal?: boolean; offOverride?: number };
 type Bounds = { x0: number; y0: number; x1: number; y1: number };
 
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
-
-function sealWrapEdges(canvas: PixelCanvas): void {
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) return;
-  const { width: w, height: h } = canvas;
-  if (w < 2 || h < 1) return;
-  const left = g.getImageData(0, 0, 1, h);
-  g.putImageData(left, w - 1, 0);
-}
 
 function parallaxOffset(
   scroll: number,
@@ -71,17 +53,6 @@ function parallaxOffset(
 ): number {
   const s = scrollForParallaxBand(scroll, band);
   return wrap(Math.round((s * parallax) / 2), loop);
-}
-
-function layerOff(
-  scroll: number,
-  parallax: number,
-  band: "far" | "mid" | "gameplay",
-  loop: number,
-  opts?: LayerBuildOpts,
-): number {
-  if (opts?.offOverride !== undefined) return Math.round(opts.offOverride);
-  return parallaxOffset(scroll, parallax, band, loop);
 }
 
 function skyBands(
@@ -101,11 +72,25 @@ function skyBands(
   ];
 }
 
-export function sky7(p: number, opts?: LayerBuildOpts): PixelCanvas {
+type SkyTone7 = "dawn" | "day" | "gold" | "dusk";
+
+function skyTone7(p: number): SkyTone7 {
+  if (p >= 0.92) return "dusk";
+  if (p >= 0.7) return "gold";
+  if (p < 0.1) return "dawn";
+  return "day";
+}
+
+export function sky7(p: number): PixelCanvas {
+  const tone = skyTone7(p);
+  return cachedLayer(`s7:sky:${tone}`, () => buildSky7(tone));
+}
+
+function buildSky7(tone: SkyTone7): PixelCanvas {
   const [c, g] = mk();
-  const dawn = p < 0.1;
-  const gold = p >= 0.7 && p < 0.92;
-  const dusk = p >= 0.92;
+  const dawn = tone === "dawn";
+  const gold = tone === "gold";
+  const dusk = tone === "dusk";
   const bands = dusk
     ? skyBands(S7.skyDuskTop, S7.skyDuskMid, S7.skyDuskLow, S7.wheatFar)
     : gold
@@ -117,14 +102,18 @@ export function sky7(p: number, opts?: LayerBuildOpts): PixelCanvas {
     if (a === b) rect(g, 0, y0, ART_W, y1 - y0, a);
     else dither(g, 0, y0, ART_W, y1 - y0, a, b, 0, 1);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
 export function sun7(p: number): PixelCanvas {
-  const [c, g] = mk();
   const dusk = p >= 0.92;
   const gold = p >= 0.7;
+  const key = dusk ? "s7:sun:dusk" : gold ? "s7:sun:gold" : "s7:sun:day";
+  return cachedLayer(key, () => buildSun7(dusk, gold));
+}
+
+function buildSun7(dusk: boolean, gold: boolean): PixelCanvas {
+  const [c, g] = mk();
   const cx = dusk ? 420 : gold ? 390 : 360;
   const cy = dusk ? 96 : gold ? 58 : 28;
   const glow = dusk || gold ? S7.skyGold : PAPER;
@@ -141,14 +130,14 @@ export function sun7(p: number): PixelCanvas {
   return c;
 }
 
-export function clouds7(
-  scroll: number,
-  p: number,
-  opts?: LayerBuildOpts,
-): PixelCanvas {
+export function clouds7(scroll: number, p: number): PixelCanvas {
+  if (p >= 0.95) return cachedLayer("s7:clouds:none", () => mk()[0]);
+  const off = parallaxOffset(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
+  return tiledLayer("s7:clouds", off, buildClouds7);
+}
+
+function buildClouds7(off: number): PixelCanvas {
   const [c, g] = mk();
-  if (p >= 0.95) return c;
-  const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP, opts);
   const puff = (x0: number, y0: number, w: number) => {
     rect(g, x0 + 4, y0 + 3, w - 8, 3, S7.cloud);
     rect(g, x0 + 10, y0, w - 20, 4, S7.cloud);
@@ -161,7 +150,6 @@ export function clouds7(
     puff(x0 + 180, 10, 40);
     puff(x0 + 310, 26, 48);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
@@ -174,10 +162,9 @@ function wheatField(
 ): void {
   const topCol = far ? S7.wheatFar : S7.wheat;
   const body = far ? S7.wheat : S7.wheatDark;
-  let seamTop = 0;
   for (let x = 0; x < ART_W; x += 1) {
     const u = (wrap(x + off, ART_W) / ART_W) * Math.PI * 2;
-    let top = Math.round(
+    const top = Math.round(
       base -
         amp *
           (0.55 +
@@ -185,8 +172,6 @@ function wheatField(
             0.14 * Math.sin(u * 5 + 1.2) +
             0.08 * Math.sin(u * 11)),
     );
-    if (x === 0) seamTop = top;
-    else if (x === ART_W - 1) top = seamTop;
     for (let y = top; y < HORIZON; y += 1) {
       g.fillStyle = y < top + 2 ? topCol : body;
       g.fillRect(x, y, 1, 1);
@@ -199,7 +184,6 @@ function wheatField(
 
 function chalkRidge(g: CanvasRenderingContext2D, off: number): void {
   const base = HORIZON;
-  let seamTop = 0;
   for (let x = 0; x < ART_W; x += 1) {
     const t = wrap(x + off, ART_W);
     const u = (t / ART_W) * Math.PI * 2;
@@ -208,9 +192,7 @@ function chalkRidge(g: CanvasRenderingContext2D, off: number): void {
       Math.max(0, Math.sin(u * 5 + 1.8)) * 0.45;
     let rise = Math.round(8 + pulse * 22);
     if (hash(t * 1.3) > 0.88) rise += 3;
-    let top = base - rise;
-    if (x === 0) seamTop = top;
-    else if (x === ART_W - 1) top = seamTop;
+    const top = base - rise;
     const lit = Math.sin(u * 3 + 0.4) >= 0;
     for (let y = top; y < base; y += 1) {
       const d = y - top;
@@ -229,27 +211,52 @@ function chalkRidge(g: CanvasRenderingContext2D, off: number): void {
   }
 }
 
-export function mid7(
-  scroll: number,
-  p: number,
-  opts?: LayerBuildOpts,
-): PixelCanvas {
-  const [c, g] = mk();
-  const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W, opts);
-  wheatField(g, off, 118, 6, true);
-  wheatField(g, wrap(off + 61, ART_W), 126, 5, false);
-  if (p >= 0.35) chalkRidge(g, wrap(off + 17, ART_W));
+export function mid7(scroll: number, p: number): PixelCanvas {
+  const off = parallaxOffset(scroll, PARALLAX.mid, "mid", ART_W);
+  const chalk = p >= 0.35;
+  const fields = tiledLayer(
+    chalk ? "s7:mid:chalk" : "s7:mid:plain",
+    off,
+    (o) => buildFields7(o, chalk),
+  );
   const kansas = smooth(STATE_CROSSING_S7 - 0.04, STATE_CROSSING_S7 + 0.06, p);
-  if (kansas > 0.2) {
+  if (kansas <= 0.2) return fields;
+  // The Kansas haze is the same at every x, so it stays out of the moving
+  // tile. It is cached once fully faded in, and drawn per frame while fading.
+  const [c, g] = mk();
+  g.drawImage(fields, 0, 0);
+  if (kansas >= 1) {
+    g.drawImage(cachedLayer("s7:mid:kansas", () => buildKansasHaze7(1)), 0, 0);
+  } else {
     dither(g, 0, 112, ART_W, 20, null, S7.wheatFar, 0, kansas * 0.35);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
+  return c;
+}
+
+function buildKansasHaze7(kansas: number): PixelCanvas {
+  const [c, g] = mk();
+  dither(g, 0, 112, ART_W, 20, null, S7.wheatFar, 0, kansas * 0.35);
+  return c;
+}
+
+function buildFields7(off: number, chalk: boolean): PixelCanvas {
+  const [c, g] = mk();
+  wheatField(g, off, 118, 6, true);
+  wheatField(g, wrap(off + 61, ART_W), 126, 5, false);
+  if (chalk) chalkRidge(g, wrap(off + 17, ART_W));
   return c;
 }
 
 export function farTurbines7(p: number): PixelCanvas {
+  const early = p < 0.5;
+  return cachedLayer(early ? "s7:turbines:early" : "s7:turbines:late", () =>
+    buildFarTurbines7(early),
+  );
+}
+
+function buildFarTurbines7(early: boolean): PixelCanvas {
   const [c, g] = mk();
-  const spots = p < 0.5 ? [90, 210, 340] : [70, 180, 290, 400];
+  const spots = early ? [90, 210, 340] : [70, 180, 290, 400];
   for (const x of spots) {
     const scale = x % 3 === 0 ? 0.75 : 1;
     const mastH = Math.round(42 * scale);
@@ -393,7 +400,15 @@ function windTurbineProp(): PixelCanvas {
   );
 }
 
+const propArt7 = new Map<string, PixelCanvas | undefined>();
+
+/** Prop art by kind, built once. Shared: draw it, never draw onto it. */
 export function propImage7(kind: string): PixelCanvas | undefined {
+  if (!propArt7.has(kind)) propArt7.set(kind, buildPropImage7(kind));
+  return propArt7.get(kind);
+}
+
+function buildPropImage7(kind: string): PixelCanvas | undefined {
   if (kind === "bb") return billboard();
   if (kind === "gas") return gasSign();
   if (kind === "elev") return grainElevator();
@@ -502,10 +517,7 @@ export function placedPropSlots7(
   });
 }
 
-export function props7(
-  slots: readonly Stage07PropSlot[],
-  opts?: LayerBuildOpts,
-): PixelCanvas {
+export function props7(slots: readonly Stage07PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const kind = slot[0];
@@ -514,11 +526,37 @@ export function props7(
     if (!img) continue;
     blit(g, img, x, HORIZON - img.height + 1);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function fg7(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
+const milePosts7 = new Map<number, PixelCanvas>();
+
+function milePost7(n: number): PixelCanvas {
+  let img = milePosts7.get(n);
+  if (img === undefined) {
+    img = milePost(n);
+    milePosts7.set(n, img);
+  }
+  return img;
+}
+
+// The posts repeat every 160 art pixels and their numbers step at the wrap,
+// so they are not a 480-pixel tile: the road is cached, the posts drawn on it.
+export function fg7(scroll: number): PixelCanvas {
+  const [c, g] = mk();
+  g.drawImage(cachedLayer("s7:fg:road", buildRoad7), 0, 0);
+  const loop = 160;
+  const off = parallaxOffset(scroll, PARALLAX.fg, "gameplay", loop);
+  for (let x = 20 - off; x < ART_W; x += loop) {
+    blit(g, milePost7(70 + Math.floor((x + off) / loop)), x, 255);
+  }
+  for (let x = 90 - off; x < ART_W; x += 48) {
+    rect(g, x, 252, 2, 10, S7.fence);
+  }
+  return c;
+}
+
+function buildRoad7(): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 250, ART_W, 20, S7.roadDark);
   rect(g, 0, 250, ART_W, 1, INK);
@@ -527,32 +565,7 @@ export function fg7(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
     const h = 2 + Math.round(1.5 * Math.sin(u * 5) + Math.sin(u * 11));
     rect(g, x, 251, 1, h, S7.road);
   }
-  const loop = 160;
-  const off = layerOff(scroll, PARALLAX.fg, "gameplay", loop, opts);
-  for (let x = 20 - off; x < ART_W; x += loop) {
-    blit(g, milePost(70 + Math.floor((x + off) / loop)), x, 255);
-  }
-  for (let x = 90 - off; x < ART_W; x += 48) {
-    rect(g, x, 252, 2, 10, S7.fence);
-  }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
-}
-
-export function wrappingLayer7(
-  layer: Stage07WrapLayer,
-  progress: number,
-  scroll: number,
-  seal = true,
-  offOverride?: number,
-): PixelCanvas {
-  const opts: LayerBuildOpts = { seal };
-  if (offOverride !== undefined) opts.offOverride = offOverride;
-  if (layer === "sky") return sky7(progress, opts);
-  if (layer === "clouds") return clouds7(scroll, progress, opts);
-  if (layer === "mid") return mid7(scroll, progress, opts);
-  if (layer === "fg") return fg7(scroll, opts);
-  return props7(placedPropSlots7(progress, scroll), opts);
 }
 
 export function composeStage07(

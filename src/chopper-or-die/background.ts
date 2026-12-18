@@ -15,6 +15,7 @@ import {
   STATE_CROSSING_S2,
 } from "./palette";
 import * as stage06 from "./stage06-rockies";
+import { cachedLayer, tiledLayer } from "./layer-cache";
 import {
   bayBridge,
   DN_H,
@@ -163,18 +164,7 @@ function bayer2(x: number, y: number): number {
   return bayer(x, y);
 }
 
-function sealWrapEdges(canvas: PixelCanvas): void {
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) return;
-  const { width: w, height: h } = canvas;
-  if (w < 2 || h < 1) return;
-  const left = g.getImageData(0, 0, 1, h);
-  g.putImageData(left, w - 1, 0);
-}
-
 const CLOUD_LOOP = ART_W;
-
-type LayerBuildOpts = { seal?: boolean; offOverride?: number };
 
 function parallaxOffset(
   scroll: number,
@@ -184,17 +174,6 @@ function parallaxOffset(
 ): number {
   const s = scrollForParallaxBand(scroll, band);
   return wrap(Math.round((s * parallax) / 2), loop);
-}
-
-function layerOff(
-  scroll: number,
-  parallax: number,
-  band: "far" | "mid" | "gameplay",
-  loop: number,
-  opts?: LayerBuildOpts,
-): number {
-  if (opts?.offOverride !== undefined) return Math.round(opts.offOverride);
-  return parallaxOffset(scroll, parallax, band, loop);
 }
 
 function mixDissolveFrames(
@@ -213,7 +192,11 @@ function mixDissolveFrames(
   return mixDither(from, to, weight);
 }
 
-function sky1(opts?: LayerBuildOpts): PixelCanvas {
+function sky1(): PixelCanvas {
+  return cachedLayer("s1:sky", buildSky1);
+}
+
+function buildSky1(): PixelCanvas {
   const [c, g] = mk();
   const bands: readonly (readonly [number, number, string, string])[] = [
     [0, 16, S1.skyTop, S1.skyTop],
@@ -247,11 +230,14 @@ function sky1(opts?: LayerBuildOpts): PixelCanvas {
       );
     }
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
 function sun1(): PixelCanvas {
+  return cachedLayer("s1:sun", buildSun1);
+}
+
+function buildSun1(): PixelCanvas {
   const [c, g] = mk();
   dither(g, 346, 46, 52, 52, null, PAPER, 0, 0);
   for (let y = -17; y <= 17; y += 1) {
@@ -271,9 +257,14 @@ function sun1(): PixelCanvas {
   return c;
 }
 
-function clouds1(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
+function clouds1(scroll: number): PixelCanvas {
+  const off = parallaxOffset(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
+  // Cloud dither is placed in screen space, so tiles are built per phase.
+  return tiledLayer("s1:clouds", off, buildClouds1, 4);
+}
+
+function buildClouds1(off: number): PixelCanvas {
   const [c, g] = mk();
-  const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP, opts);
   for (let k = -1; k < 3; k += 1) {
     const x0 = k * CLOUD_LOOP - off;
     dither(g, x0 + 42, 34, 120, 5, null, S1.fog, 0, 0.7, "x");
@@ -281,86 +272,83 @@ function clouds1(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
     dither(g, x0 + 282, 30, 100, 4, null, S1.fog, 0, 0.6, "x");
     dither(g, x0 + 338, 52, 70, 3, null, S1.fog, 0.1, 0.7, "x");
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function fog1(
-  scroll: number,
-  opts?: LayerBuildOpts,
-): { back: PixelCanvas; front: PixelCanvas } {
-  const [back, b] = mk();
-  const [front, f] = mk();
-  const off = layerOff(scroll, PARALLAX.fog, "far", ART_W, opts);
+function fog1(scroll: number): { back: PixelCanvas; front: PixelCanvas } {
+  const off = parallaxOffset(scroll, PARALLAX.fog, "far", ART_W);
+  return {
+    back: tiledLayer("s1:fog:back", off, (o) => buildFog1(o, "back")),
+    front: tiledLayer("s1:fog:front", off, (o) => buildFog1(o, "front")),
+  };
+}
+
+function buildFog1(off: number, which: "back" | "front"): PixelCanvas {
+  const [c, g] = mk();
   const edge = (x: number, k: number) => {
     const u = (wrap(x + off, ART_W) / ART_W) * Math.PI * 2;
     return (
       2.5 * Math.sin(u * k + k) + 1.5 * Math.sin(u * (k + 3) + k + 3)
     );
   };
-  let seamE2 = 0;
-  let seamE3 = 0;
-  let seamE4 = 0;
   for (let x = 0; x < ART_W; x += 1) {
-    let e2 = edge(x, 2);
-    let e3 = edge(x, 3);
-    let e4 = edge(x, 4);
-    if (x === 0) {
-      seamE2 = e2;
-      seamE3 = e3;
-      seamE4 = e4;
-    } else if (x === ART_W - 1) {
-      e2 = seamE2;
-      e3 = seamE3;
-      e4 = seamE4;
-    }
-    const top = 86 + e2;
-    const bot = 111 + e3;
-    for (let y = Math.floor(top - 6); y < Math.ceil(bot + 6); y += 1) {
-      let a = 1;
-      if (y < top) a = 1 - (top - y) / 6;
-      if (y > bot) a = 1 - (y - bot) / 6;
-      if (a > 0 && (a >= 1 || bayer2(0, y) < a)) pxl(b, x, y, S1.fog);
-    }
-    const ft = 78 + e4;
-    const frontThr =
-      0.18 +
-      0.1 * Math.sin((wrap(x + off, ART_W) / ART_W) * Math.PI * 2);
-    for (let y = Math.floor(ft - 1); y < ft + 3; y += 1) {
-      if (bayer2(0, y) < frontThr) pxl(f, x, y, S1.fog);
+    if (which === "back") {
+      const top = 86 + edge(x, 2);
+      const bot = 111 + edge(x, 3);
+      for (let y = Math.floor(top - 6); y < Math.ceil(bot + 6); y += 1) {
+        let a = 1;
+        if (y < top) a = 1 - (top - y) / 6;
+        if (y > bot) a = 1 - (y - bot) / 6;
+        if (a > 0 && (a >= 1 || bayer2(0, y) < a)) pxl(g, x, y, S1.fog);
+      }
+    } else {
+      const ft = 78 + edge(x, 4);
+      const frontThr =
+        0.18 +
+        0.1 * Math.sin((wrap(x + off, ART_W) / ART_W) * Math.PI * 2);
+      for (let y = Math.floor(ft - 1); y < ft + 3; y += 1) {
+        if (bayer2(0, y) < frontThr) pxl(g, x, y, S1.fog);
+      }
     }
   }
-  if (opts?.seal !== false) {
-    sealWrapEdges(back);
-    sealWrapEdges(front);
-  }
-  return { back, front };
+  return c;
 }
 
-function mid1(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
-  const [c, g] = mk();
-  const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W, opts);
-  const top = (px: number, base: number, amp: number) => {
-    const u = (wrap(px + off, ART_W) / ART_W) * Math.PI * 2;
-    return (
-      base -
-      amp *
-        (0.5 +
-          0.28 * Math.sin(u + 0.6) +
-          0.18 * Math.sin(u * 3 + 2) +
-          0.12 * Math.sin(u * 7 + 1))
-    );
-  };
-  for (let x = 0; x < ART_W; x += 1) {
-    const t1 = Math.round(top(x, 120, 8));
-    const t2 = Math.round(top(wrap(x + 97, ART_W), 128, 8));
-    for (let y = t1; y < 132; y += 1) pxl(g, x, y, S1.haze);
-    for (let y = t2; y < 132; y += 1) pxl(g, x, y, S1.hills);
-    if (x > 0 && x < ART_W - 1 && hash(wrap(x, ART_W) * 1.3 + 4) > 0.82) {
+function mid1Top(px: number, off: number, base: number, amp: number): number {
+  const u = (wrap(px + off, ART_W) / ART_W) * Math.PI * 2;
+  return (
+    base -
+    amp *
+      (0.5 +
+        0.28 * Math.sin(u + 0.6) +
+        0.18 * Math.sin(u * 3 + 2) +
+        0.12 * Math.sin(u * 7 + 1))
+  );
+}
+
+function mid1(scroll: number): PixelCanvas {
+  const off = parallaxOffset(scroll, PARALLAX.mid, "mid", ART_W);
+  const view = tiledLayer("s1:mid", off, buildMid1);
+  // The haze flecks sit at fixed screen columns, so they go on per frame.
+  const g = view.getContext("2d");
+  if (!g) throw new Error("2d context unavailable");
+  for (let x = 1; x < ART_W - 1; x += 1) {
+    if (hash(wrap(x, ART_W) * 1.3 + 4) > 0.82) {
+      const t2 = Math.round(mid1Top(wrap(x + 97, ART_W), off, 128, 8));
       pxl(g, x, t2 + 1, S1.haze);
     }
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
+  return view;
+}
+
+function buildMid1(off: number): PixelCanvas {
+  const [c, g] = mk();
+  for (let x = 0; x < ART_W; x += 1) {
+    const t1 = Math.round(mid1Top(x, off, 120, 8));
+    const t2 = Math.round(mid1Top(wrap(x + 97, ART_W), off, 128, 8));
+    for (let y = t1; y < 132; y += 1) pxl(g, x, y, S1.haze);
+    for (let y = t2; y < 132; y += 1) pxl(g, x, y, S1.hills);
+  }
   return c;
 }
 
@@ -371,7 +359,20 @@ function boxesOverlap(a: Bounds, b: Bounds): boolean {
 }
 
 
+const propArt = new Map<string, PixelCanvas | undefined>();
+
+/** Prop art, built once per stage, kind and snow. Shared: never draw onto it. */
 function propImage(
+  stageId: number,
+  kind: string,
+  snowy: boolean,
+): PixelCanvas | undefined {
+  const key = `${stageId}:${kind}:${snowy}`;
+  if (!propArt.has(key)) propArt.set(key, buildPropImage(stageId, kind, snowy));
+  return propArt.get(key);
+}
+
+function buildPropImage(
   stageId: number,
   kind: string,
   snowy: boolean,
@@ -443,7 +444,7 @@ function filterPropSlots(
   );
 }
 
-function props1(slots: readonly PropSlot[], opts?: LayerBuildOpts): PixelCanvas {
+function props1(slots: readonly PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   const base = HORIZON;
   for (const slot of slots) {
@@ -454,11 +455,14 @@ function props1(slots: readonly PropSlot[], opts?: LayerBuildOpts): PixelCanvas 
     const bottom = kind === "vic" ? 10 : 1;
     blit(g, img, x, base - img.height + bottom);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function fg1(opts?: LayerBuildOpts): PixelCanvas {
+function fg1(): PixelCanvas {
+  return cachedLayer("s1:fg", buildFg1);
+}
+
+function buildFg1(): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 250, ART_W, 20, S1.road);
   rect(g, 0, 250, ART_W, 1, INK);
@@ -469,11 +473,37 @@ function fg1(opts?: LayerBuildOpts): PixelCanvas {
     rect(g, x, 256, 6, 12, INK);
     rect(g, x + 1, 257, 4, 2, S1.gg);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function fg2(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
+const milePostArt = new Map<number, PixelCanvas>();
+
+function milePostCached(n: number): PixelCanvas {
+  let art = milePostArt.get(n);
+  if (art === undefined) {
+    art = milePost(n);
+    milePostArt.set(n, art);
+    if (milePostArt.size > 32) {
+      const oldest = milePostArt.keys().next().value;
+      if (oldest !== undefined) milePostArt.delete(oldest);
+    }
+  }
+  return art;
+}
+
+function fg2(scroll: number): PixelCanvas {
+  const [c, g] = mk();
+  g.drawImage(cachedLayer("s2:fg", buildFg2), 0, 0);
+  // Mile posts count up as they pass, so they are placed per frame.
+  const loop = 160;
+  const off = parallaxOffset(scroll, PARALLAX.fg, "gameplay", loop);
+  for (let x = 24 - off; x < ART_W; x += loop) {
+    blit(g, milePostCached(203 + Math.floor((x + off) / loop)), x, 255);
+  }
+  return c;
+}
+
+function buildFg2(): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 250, ART_W, 20, S2.snowShadow);
   rect(g, 0, 250, ART_W, 1, INK);
@@ -486,18 +516,18 @@ function fg2(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
       );
     rect(g, x, 251, 1, h, S2.snow);
   }
-  const loop = 160;
-  const off = layerOff(scroll, PARALLAX.fg, "gameplay", loop, opts);
-  for (let x = 24 - off; x < ART_W; x += loop) {
-    blit(g, milePost(203 + Math.floor((x + off) / loop)), x, 255);
-  }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function sky2(p: number, opts?: LayerBuildOpts): PixelCanvas {
-  const w = smooth(0.85, STATE_CROSSING_S2, p);
-  const pick = (a: string, b: string) => (w >= 0.5 ? b : a);
+function sky2(p: number): PixelCanvas {
+  const dusk = smooth(0.85, STATE_CROSSING_S2, p) >= 0.5;
+  return cachedLayer(dusk ? "s2:sky:dusk" : "s2:sky:day", () =>
+    buildSky2(dusk),
+  );
+}
+
+function buildSky2(dusk: boolean): PixelCanvas {
+  const pick = (a: string, b: string) => (dusk ? b : a);
   const [c, g] = mk();
   const top = pick(S2.skyTop, S2.duskTop);
   const mid = pick(S2.skyMid, S2.duskMid);
@@ -507,13 +537,18 @@ function sky2(p: number, opts?: LayerBuildOpts): PixelCanvas {
   rect(g, 0, 28, ART_W, 22, mid);
   dither(g, 0, 50, ART_W, 8, mid, low, 0, 1);
   rect(g, 0, 58, ART_W, 74, low);
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
 function sun2(p: number): PixelCanvas {
-  const [c, g] = mk();
   const dusk = p >= 0.9;
+  return cachedLayer(dusk ? "s2:sun:dusk" : "s2:sun:day", () =>
+    buildSun2(dusk),
+  );
+}
+
+function buildSun2(dusk: boolean): PixelCanvas {
+  const [c, g] = mk();
   if (dusk) {
     disc(g, 90, 112, 14, S2.gold);
     dither(g, 70, 90, 40, 40, null, S2.gold, 0, 0);
@@ -531,10 +566,14 @@ function sun2(p: number): PixelCanvas {
   return c;
 }
 
-function clouds2(scroll: number, p: number, opts?: LayerBuildOpts): PixelCanvas {
+function clouds2(scroll: number, p: number): PixelCanvas {
+  if (p >= 0.9) return cachedLayer("s2:clouds:none", () => mk()[0]);
+  const off = parallaxOffset(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
+  return tiledLayer("s2:clouds", off, buildClouds2);
+}
+
+function buildClouds2(off: number): PixelCanvas {
   const [c, g] = mk();
-  if (p >= 0.9) return c;
-  const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP, opts);
   const cloud = (x0: number, y0: number, w: number) => {
     rect(g, x0 + 4, y0 + 4, w - 8, 3, S2.snow);
     rect(g, x0 + 8, y0, w - 18, 4, S2.snow);
@@ -546,7 +585,6 @@ function clouds2(scroll: number, p: number, opts?: LayerBuildOpts): PixelCanvas 
     cloud(x0 + 56, 14, 44);
     cloud(x0 + 268, 30, 36);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
@@ -577,7 +615,6 @@ function ridge(
     seed = 0,
     depth = 132,
   } = opts;
-  let seamTop = 0;
   for (let x = 0; x < ART_W; x += 1) {
     const u = (wrap(x + off, ART_W) / ART_W) * Math.PI * 2;
     let h = 0.5;
@@ -593,8 +630,6 @@ function ridge(
         (hash(wrap(x + off, ART_W) * 1.9 + seed) > 0.86 ? 4 : 0);
     }
     top = Math.round(top);
-    if (x === 0) seamTop = top;
-    else if (x === ART_W - 1) top = seamTop;
     for (let y = top; y < depth; y += 1) {
       g.fillStyle = y < top + 2 ? colTop : colBody;
       g.fillRect(x, y, 1, 1);
@@ -603,7 +638,7 @@ function ridge(
   }
 }
 
-function foothills(off: number, opts?: LayerBuildOpts): PixelCanvas {
+function foothills(off: number): PixelCanvas {
   const [c, g] = mk();
   ridge(g, {
     off,
@@ -624,6 +659,11 @@ function foothills(off: number, opts?: LayerBuildOpts): PixelCanvas {
     colBody: S2.pine,
     seed: 3,
   });
+  return c;
+}
+
+/** Foothill shrubs sit at fixed screen columns, so they go on per frame. */
+function foothillShrubs(g: CanvasRenderingContext2D, off: number): void {
   for (let x = 4; x < ART_W - 4; x += 23) {
     const u = ((wrap(x + off + 140, ART_W) / ART_W) * Math.PI * 2);
     const top = Math.round(
@@ -634,11 +674,9 @@ function foothills(off: number, opts?: LayerBuildOpts): PixelCanvas {
       pxl(g, x + 1, top + 4, S2.pineFar);
     }
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
-  return c;
 }
 
-function pineRidges(off: number, opts?: LayerBuildOpts): PixelCanvas {
+function pineRidges(off: number): PixelCanvas {
   const [c, g] = mk();
   ridge(g, {
     off,
@@ -670,11 +708,10 @@ function pineRidges(off: number, opts?: LayerBuildOpts): PixelCanvas {
     colBody: S2.pineDark,
     seed: 7,
   });
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function snowRidges(off: number, opts?: LayerBuildOpts): PixelCanvas {
+function snowRidges(off: number): PixelCanvas {
   const [c, g] = mk();
   const build = (
     o: number,
@@ -697,7 +734,6 @@ function snowRidges(off: number, opts?: LayerBuildOpts): PixelCanvas {
         ),
       );
     }
-    tops[ART_W - 1] = tops[0]!;
     for (let x = 0; x < ART_W; x += 1) {
       const top = tops[x]!;
       const slope =
@@ -708,7 +744,7 @@ function snowRidges(off: number, opts?: LayerBuildOpts): PixelCanvas {
           0,
           (snowDepth * (base - top)) / amp / 1.2 -
             2 +
-            (hash(wrap(x, ART_W) * 0.4 + seed) - 0.5) * 3,
+            (hash(wrap(x + o, ART_W) * 0.4 + seed) - 0.5) * 3,
         );
       for (let y = top; y < 132; y += 1) {
         const d = y - top;
@@ -738,11 +774,10 @@ function snowRidges(off: number, opts?: LayerBuildOpts): PixelCanvas {
     seed: 4,
   });
   g2.drawImage(pinesBase[0], 0, 0);
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function duskRidges(off: number, opts?: LayerBuildOpts): PixelCanvas {
+function duskRidges(off: number): PixelCanvas {
   const [c, g] = mk();
   ridge(g, {
     off,
@@ -764,31 +799,50 @@ function duskRidges(off: number, opts?: LayerBuildOpts): PixelCanvas {
     colBody: INK,
     seed: 8,
   });
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function mid2(scroll: number, p: number, opts?: LayerBuildOpts): PixelCanvas {
-  const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W, opts);
+function mid2(scroll: number, p: number): PixelCanvas {
+  const off = parallaxOffset(scroll, PARALLAX.mid, "mid", ART_W);
   const t1 = smooth(0.225, 0.275, p);
   const t2 = smooth(0.575, 0.625, p);
   const t3 = smooth(0.85, STATE_CROSSING_S2, p);
-  let out = foothills(off, { seal: false });
-  if (t1 > 0) out = mixDither(out, pineRidges(off, { seal: false }), t1);
-  if (t2 > 0) out = mixDither(out, snowRidges(off, { seal: false }), t2);
-  if (t3 > 0) {
-    const d = duskRidges(off, { seal: false });
-    const [dd, g] = mk();
-    g.drawImage(d, 0, 0);
-    const sky = renoSkyline(236, 3);
-    blit(g, sky, 236, 132 - 60);
-    out = mixDither(out, dd, t3);
+  // Each ridge set slides as one tile. A set fully covered by a later one
+  // is skipped, which draws the same pixels as mixing in at weight 1.
+  let out: PixelCanvas | null = null;
+  if (t1 < 1) {
+    out = tiledLayer("s2:mid:foothills", off, foothills);
+    const g = out.getContext("2d");
+    if (!g) throw new Error("2d context unavailable");
+    foothillShrubs(g, off);
   }
-  if (opts?.seal !== false) sealWrapEdges(out);
-  return out;
+  const mixIn = (layer: PixelCanvas, t: number): void => {
+    if (t <= 0) return;
+    out = out === null || t >= 1 ? layer : mixDither(out, layer, t);
+  };
+  if (t2 < 1) mixIn(tiledLayer("s2:mid:pines", off, pineRidges), t1);
+  if (t3 < 1) mixIn(tiledLayer("s2:mid:snow", off, snowRidges), t2);
+  if (t3 > 0) {
+    const dusk = tiledLayer("s2:mid:dusk", off, duskRidges);
+    const g = dusk.getContext("2d");
+    if (!g) throw new Error("2d context unavailable");
+    g.drawImage(cachedLayer("s2:mid:reno", buildRenoSkylineLayer), 0, 0);
+    mixIn(dusk, t3);
+  }
+  return out ?? mk()[0];
+}
+
+function buildRenoSkylineLayer(): PixelCanvas {
+  const [c, g] = mk();
+  blit(g, renoSkyline(236, 3), 236, 132 - 60);
+  return c;
 }
 
 function lake2(): PixelCanvas {
+  return cachedLayer("s2:lake", buildLake2);
+}
+
+function buildLake2(): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 112, ART_W, 20, S2.lake);
   dither(g, 0, 112, ART_W, 3, S2.pineDark, S2.lake, 0, 1);
@@ -842,7 +896,7 @@ function bayBridgeCx(p: number): number {
 function hero1(p: number): PixelCanvas {
   const [c, g] = mk();
   if (p >= 0.55) {
-    const bb = bayBridge();
+    const bb = cachedLayer("s1:bayBridge", bayBridge);
     blit(
       g,
       bb,
@@ -873,11 +927,7 @@ function hero2(p: number): PixelCanvas {
   return c;
 }
 
-function props2(
-  slots: readonly PropSlot[],
-  snowy: boolean,
-  opts?: LayerBuildOpts,
-): PixelCanvas {
+function props2(slots: readonly PropSlot[], snowy: boolean): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const kind = slot[0];
@@ -891,7 +941,6 @@ function props2(
       HORIZON - img.height + (kind === "pine" || kind === "oak" ? 1 : 0),
     );
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
@@ -1448,7 +1497,10 @@ export function drawStageBackground(
     ctx.drawImage(bgFrameCache.canvas, 0, 0);
     return;
   }
-  const [canvas, g] = makeViewCanvas();
+  const canvas = bgFrameCache?.canvas ?? makeViewCanvas()[0];
+  const g = canvas.getContext("2d");
+  if (!g) throw new Error("2d context unavailable");
+  g.clearRect(0, 0, VW, VH);
   composeStageBackground(g, stageId, progress, scroll);
   bgFrameCache = { key, canvas };
   ctx.drawImage(canvas, 0, 0);
@@ -1468,7 +1520,10 @@ export function drawForegroundStrip(
     ctx.drawImage(fgFrameCache.canvas, 0, 0);
     return;
   }
-  const [canvas, g] = makeViewCanvas();
+  const canvas = fgFrameCache?.canvas ?? makeViewCanvas()[0];
+  const g = canvas.getContext("2d");
+  if (!g) throw new Error("2d context unavailable");
+  g.clearRect(0, 0, VW, VH);
   composeForegroundStrip(g, stageId, scroll);
   fgFrameCache = { key, canvas };
   ctx.drawImage(canvas, 0, 0);

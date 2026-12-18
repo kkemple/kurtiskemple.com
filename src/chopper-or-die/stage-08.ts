@@ -26,6 +26,7 @@ import {
   wrap,
   type PixelCanvas,
 } from "./pixel";
+import { cachedLayer, tiledLayer } from "./layer-cache";
 
 export const S8 = {
   skyTop: "#4a3f6b",
@@ -63,26 +64,14 @@ export const US_H = 56;
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
 
-type LayerBuildOpts = { seal?: boolean; offOverride?: number };
 type PropSlot = readonly [string, number];
 
-function sealWrapEdges(canvas: PixelCanvas): void {
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) return;
-  const { width: w, height: h } = canvas;
-  if (w < 2 || h < 1) return;
-  const left = g.getImageData(0, 0, 1, h);
-  g.putImageData(left, w - 1, 0);
-}
-
-function layerOff(
+function parallaxOffset(
   scroll: number,
   parallax: number,
   band: "far" | "mid" | "gameplay",
   loop: number,
-  opts?: LayerBuildOpts,
 ): number {
-  if (opts?.offOverride !== undefined) return Math.round(opts.offOverride);
   const s = scrollForParallaxBand(scroll, band);
   return wrap(Math.round((s * parallax) / 2), loop);
 }
@@ -322,7 +311,11 @@ function fencePost(): PixelCanvas {
   );
 }
 
-export function sky8(_p: number, opts?: LayerBuildOpts): PixelCanvas {
+export function sky8(_p: number): PixelCanvas {
+  return cachedLayer("s8:sky", buildSky8);
+}
+
+function buildSky8(): PixelCanvas {
   const [c, g] = mk();
   const bands: readonly (readonly [number, number, string, string])[] = [
     [0, 18, S8.skyTop, S8.skyTop],
@@ -345,13 +338,17 @@ export function sky8(_p: number, opts?: LayerBuildOpts): PixelCanvas {
     const len = 6 + Math.floor(hash(i * 1.9) * 10);
     line(g, x, y, x + 2, y + len, S8.rain);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
 export function sun8(p: number): PixelCanvas {
+  const day = p < 0.7;
+  return cachedLayer(day ? "s8:sun:day" : "s8:sun:dusk", () => buildSun8(day));
+}
+
+function buildSun8(day: boolean): PixelCanvas {
   const [c, g] = mk();
-  if (p < 0.7) {
+  if (day) {
     disc(g, 390, 42, 9, S8.limestoneLight);
     dither(g, 370, 24, 40, 40, null, S8.limestone, 0, 0.4);
   } else {
@@ -361,9 +358,13 @@ export function sun8(p: number): PixelCanvas {
   return c;
 }
 
-export function clouds8(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
+export function clouds8(scroll: number): PixelCanvas {
+  const off = parallaxOffset(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
+  return tiledLayer("s8:clouds", off, buildClouds8);
+}
+
+function buildClouds8(off: number): PixelCanvas {
   const [c, g] = mk();
-  const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP, opts);
   const puff = (x0: number, y0: number, w: number) => {
     rect(g, x0 + 4, y0 + 3, w - 8, 4, S8.skyMid);
     rect(g, x0 + 10, y0, w - 18, 5, S8.skyHigh);
@@ -375,13 +376,16 @@ export function clouds8(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
     puff(x0 + 210, 28, 56);
     puff(x0 + 340, 12, 48);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function mid8(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
+export function mid8(scroll: number): PixelCanvas {
+  const off = parallaxOffset(scroll, PARALLAX.mid, "mid", ART_W);
+  return tiledLayer("s8:mid", off, buildMid8);
+}
+
+function buildMid8(off: number): PixelCanvas {
   const [c, g] = mk();
-  const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W, opts);
   const fieldTop = (px: number, base: number, amp: number, seed: number) => {
     const u = (wrap(px + off, ART_W) / ART_W) * Math.PI * 2;
     return (
@@ -401,9 +405,6 @@ export function mid8(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
     midTops.push(Math.round(fieldTop(wrap(x + 80, ART_W), 118, 12, 1.2)));
     nearTops.push(Math.round(fieldTop(wrap(x + 160, ART_W), 126, 8, 2.1)));
   }
-  farTops[ART_W - 1] = farTops[0]!;
-  midTops[ART_W - 1] = midTops[0]!;
-  nearTops[ART_W - 1] = nearTops[0]!;
   for (let x = 0; x < ART_W; x += 1) {
     const tFar = farTops[x]!;
     const tMid = midTops[x]!;
@@ -411,12 +412,12 @@ export function mid8(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
     for (let y = tFar; y < 132; y += 1) pxl(g, x, y, S8.prairieFar);
     for (let y = tMid; y < 132; y += 1) pxl(g, x, y, S8.prairie);
     for (let y = tNear; y < 132; y += 1) pxl(g, x, y, S8.prairieDark);
-    if (x > 0 && x < ART_W - 1 && hash(wrap(x + off, ART_W) * 1.4) > 0.88) {
+    if (hash(wrap(x + off, ART_W) * 1.4) > 0.88) {
       pxl(g, x, tNear + 1, S8.fieldEdge);
     }
   }
+  // Full-width y dither: the same at every x, so it is safe inside the tile.
   dither(g, 0, 120, ART_W, 8, null, S8.chalk, 0.15, 0.55);
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
@@ -473,7 +474,15 @@ export function hero8(p: number): PixelCanvas {
   return c;
 }
 
+const propArt8 = new Map<string, PixelCanvas | undefined>();
+
+/** Prop art by kind, built once. Shared: draw it, never draw onto it. */
 function propImage8(kind: string): PixelCanvas | undefined {
+  if (!propArt8.has(kind)) propArt8.set(kind, buildPropImage8(kind));
+  return propArt8.get(kind);
+}
+
+function buildPropImage8(kind: string): PixelCanvas | undefined {
   if (kind === "bb") return billboard();
   if (kind === "gas") return gasSign();
   if (kind === "barn") return barn();
@@ -573,52 +582,48 @@ export function placedPropSlots8(p: number, scroll: number): readonly PropSlot[]
   });
 }
 
-export function props8(
-  slots: readonly PropSlot[],
-  opts?: LayerBuildOpts,
-): PixelCanvas {
+export function props8(slots: readonly PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const img = propImage8(slot[0]);
     if (!img) continue;
     blit(g, img, slot[1], HORIZON - img.height + 1);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function fg8(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
+const milePosts8 = new Map<number, PixelCanvas>();
+
+function milePost8(n: number): PixelCanvas {
+  let img = milePosts8.get(n);
+  if (img === undefined) {
+    img = milePost(n);
+    milePosts8.set(n, img);
+  }
+  return img;
+}
+
+// The posts repeat every 160 art pixels and their numbers step at the wrap,
+// so they are not a 480-pixel tile: the road is cached, the posts drawn on it.
+export function fg8(scroll: number): PixelCanvas {
+  const [c, g] = mk();
+  g.drawImage(cachedLayer("s8:fg:road", buildRoad8), 0, 0);
+  const loop = 160;
+  const off = parallaxOffset(scroll, PARALLAX.fg, "gameplay", loop);
+  for (let x = 24 - off; x < ART_W; x += loop) {
+    blit(g, milePost8(168 + Math.floor((x + off) / loop)), x, 255);
+  }
+  return c;
+}
+
+function buildRoad8(): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 250, ART_W, 20, S8.road);
   rect(g, 0, 250, ART_W, 1, INK);
   rect(g, 0, 251, ART_W, 3, S8.chalk);
   rect(g, 0, 254, ART_W, 1, INK);
   rect(g, 0, 255, ART_W, 15, S8.road);
-  const loop = 160;
-  const off = layerOff(scroll, PARALLAX.fg, "gameplay", loop, opts);
-  for (let x = 24 - off; x < ART_W; x += loop) {
-    blit(g, milePost(168 + Math.floor((x + off) / loop)), x, 255);
-  }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
-}
-
-export const WRAP_LAYERS_S8 = ["sky", "clouds", "mid", "fg", "props"] as const;
-
-export function wrappingLayer8(
-  layer: (typeof WRAP_LAYERS_S8)[number],
-  progress: number,
-  scroll: number,
-  seal = true,
-  offOverride?: number,
-): PixelCanvas {
-  const opts: LayerBuildOpts = { seal };
-  if (offOverride !== undefined) opts.offOverride = offOverride;
-  if (layer === "sky") return sky8(progress, opts);
-  if (layer === "clouds") return clouds8(scroll, opts);
-  if (layer === "mid") return mid8(scroll, opts);
-  if (layer === "fg") return fg8(scroll, opts);
-  return props8(placedPropSlots8(progress, scroll), opts);
 }
 
 export function composeStage8(

@@ -35,6 +35,7 @@ import {
   type PixelCanvas,
 } from "../pixel";
 import { VIEW_H as VH, VIEW_W as VW } from "../constants";
+import { cachedLayer, tiledLayer } from "../layer-cache";
 
 export const STAGE_ID = 12;
 export const STATE_CROSSING_S12 = STATE_CROSSING_S12_FRAC;
@@ -43,19 +44,8 @@ export { S12 };
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
 
-export type LayerBuildOpts = { seal?: boolean; offOverride?: number };
-export type WrapLayerName = "sky" | "clouds" | "mid" | "fg" | "props";
 type PropSlot = readonly [string, number];
 type Bounds = { x0: number; y0: number; x1: number; y1: number };
-
-function sealWrapEdges(canvas: PixelCanvas): void {
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) return;
-  const { width: w, height: h } = canvas;
-  if (w < 2 || h < 1) return;
-  const left = g.getImageData(0, 0, 1, h);
-  g.putImageData(left, w - 1, 0);
-}
 
 function parallaxOffset(
   scroll: number,
@@ -67,22 +57,10 @@ function parallaxOffset(
   return wrap(Math.round((s * parallax) / 2), loop);
 }
 
-function layerOff(
-  scroll: number,
-  parallax: number,
-  band: "far" | "mid" | "gameplay",
-  loop: number,
-  opts?: LayerBuildOpts,
-): number {
-  if (opts?.offOverride !== undefined) return Math.round(opts.offOverride);
-  return parallaxOffset(scroll, parallax, band, loop);
-}
-
 function skyBands(
   top: string,
   mid: string,
   low: string,
-  opts?: LayerBuildOpts,
 ): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 0, ART_W, 18, top);
@@ -90,7 +68,6 @@ function skyBands(
   rect(g, 0, 28, ART_W, 24, mid);
   dither(g, 0, 52, ART_W, 10, mid, low, 0, 1);
   rect(g, 0, 62, ART_W, 70, low);
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
@@ -105,66 +82,121 @@ function stars(g: CanvasRenderingContext2D, density: number): void {
   }
 }
 
-export function sky12(p: number, opts?: LayerBuildOpts): PixelCanvas {
-  const dawn = smooth(0.12, 0.38, p);
-  const coral = smooth(0.62, 0.82, p);
-  const sunrise = smooth(0.82, 0.96, p);
-  let top: string = S12.preDawn;
-  let mid: string = S12.preDawnMid;
-  let low: string = S12.dawnBlue;
-  if (dawn > 0.5) {
-    top = S12.dawnBlue;
-    mid = S12.dawnLav;
-    low = S12.mist;
+const SKY_PALETTES: readonly (readonly [string, string, string])[] = [
+  [S12.preDawn, S12.preDawnMid, S12.dawnBlue],
+  [S12.dawnBlue, S12.dawnLav, S12.mist],
+  [S12.coralDeep, S12.coral, S12.coralLight],
+  [S12.coral, S12.coralLight, S12.oceanFar],
+];
+
+const WAVE_Y = 108;
+
+function skyPalette(p: number): number {
+  let idx = 0;
+  if (smooth(0.12, 0.38, p) > 0.5) idx = 1;
+  if (smooth(0.62, 0.82, p) > 0.5) idx = 2;
+  if (smooth(0.82, 0.96, p) > 0.5) idx = 3;
+  return idx;
+}
+
+/** How many stars pass `density`; the visible set grows with it, so this names it. */
+function starCount(density: number): number {
+  let n = 0;
+  for (let i = 0; i < 48; i += 1) {
+    if (hash(i * 17.3 + 2) <= density) n += 1;
   }
-  if (coral > 0.5) {
-    top = S12.coralDeep;
-    mid = S12.coral;
-    low = S12.coralLight;
-  }
-  if (sunrise > 0.5) {
-    top = S12.coral;
-    mid = S12.coralLight;
-    low = S12.oceanFar;
-  }
-  const c = skyBands(top, mid, low, { seal: false });
+  return n;
+}
+
+function buildSkyBase(
+  palette: number,
+  starDensity: number | null,
+  ocean: boolean,
+): PixelCanvas {
+  const [top, mid, low] = SKY_PALETTES[palette]!;
+  const c = skyBands(top, mid, low);
   const g = c.getContext("2d");
   if (!g) throw new Error("2d context unavailable");
-  if (p < 0.35) stars(g, 0.55 - p);
-  if (p >= 0.8) {
-    const waveY = 108;
-    rect(g, 0, waveY, ART_W, 24, S12.ocean);
-    dither(g, 0, waveY, ART_W, 4, S12.oceanFar, S12.ocean, 0, 1);
-    rect(g, 0, waveY + 18, ART_W, 6, S12.oceanDeep);
-    for (let x = 0; x < ART_W; x += 1) {
-      const u = (x / ART_W) * Math.PI * 2;
-      const crest = Math.round(2 * Math.sin(u * 7 + p * 18));
-      if ((x + Math.floor(p * 40)) % 2 === 0) {
-        pxl(g, x, waveY + 6 + crest, S12.foam);
-      }
-      if (hash(x * 0.41 + 3) > 0.92) {
-        rect(g, x, waveY + 10 + (crest & 1), 3, 1, S12.foam);
-      }
-    }
+  if (starDensity !== null) stars(g, starDensity);
+  if (ocean) {
+    rect(g, 0, WAVE_Y, ART_W, 24, S12.ocean);
+    dither(g, 0, WAVE_Y, ART_W, 4, S12.oceanFar, S12.ocean, 0, 1);
+    rect(g, 0, WAVE_Y + 18, ART_W, 6, S12.oceanDeep);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function sun12(p: number): PixelCanvas {
-  const [c, g] = mk();
-  if (p < 0.55) {
-    if (p < 0.22) {
-      disc(g, 400, 28, 6, S12.mist);
-      disc(g, 400, 28, 4, S12.foam);
+const [skyScratch, skyScratchG] = mk();
+
+export function sky12(p: number): PixelCanvas {
+  const palette = skyPalette(p);
+  const density = p < 0.35 ? 0.55 - p : null;
+  const ocean = p >= 0.8;
+  const stars = density === null ? "none" : String(starCount(density));
+  const base = cachedLayer(`s12:sky:${palette}:${stars}:${ocean ? 1 : 0}`, () =>
+    buildSkyBase(palette, density, ocean),
+  );
+  if (!ocean) return base;
+  // The wave crests move with progress, so they are drawn each frame.
+  const g = skyScratchG;
+  g.clearRect(0, 0, skyScratch.width, skyScratch.height);
+  g.drawImage(base, 0, 0);
+  for (let x = 0; x < ART_W; x += 1) {
+    const u = (x / ART_W) * Math.PI * 2;
+    const crest = Math.round(2 * Math.sin(u * 7 + p * 18));
+    if ((x + Math.floor(p * 40)) % 2 === 0) {
+      pxl(g, x, WAVE_Y + 6 + crest, S12.foam);
     }
-    return c;
+    if (hash(x * 0.41 + 3) > 0.92) {
+      rect(g, x, WAVE_Y + 10 + (crest & 1), 3, 1, S12.foam);
+    }
+  }
+  return skyScratch;
+}
+
+const SUN_CX = 410;
+const [sunScratch, sunScratchG] = mk();
+
+export function sun12(p: number): PixelCanvas {
+  if (p < 0.55) {
+    if (p < 0.22) return cachedLayer("s12:sun:moon", buildMoon);
+    return cachedLayer("s12:sun:none", () => mk()[0]);
   }
   const rise = smooth(0.7, 0.95, p);
-  const cx = 410;
   const cy = Math.round(118 - rise * 78);
   const r = Math.round(8 + rise * 6);
-  if (p >= 0.78) {
+  const glow = p >= 0.78;
+  // The disc only takes a few sizes and heights, so each is drawn once into a
+  // small sprite at its art position and placed on a full-size layer.
+  const x0 = SUN_CX - r - 10;
+  const y0 = cy - r - 8;
+  const sprite = cachedLayer(`s12:sun:${cy}:${r}:${glow ? 1 : 0}`, () =>
+    buildSunSprite(cy, r, glow, x0, y0),
+  );
+  sunScratchG.clearRect(0, 0, sunScratch.width, sunScratch.height);
+  sunScratchG.drawImage(sprite, x0, y0);
+  return sunScratch;
+}
+
+function buildMoon(): PixelCanvas {
+  const [c, g] = mk();
+  disc(g, 400, 28, 6, S12.mist);
+  disc(g, 400, 28, 4, S12.foam);
+  return c;
+}
+
+function buildSunSprite(
+  cy: number,
+  r: number,
+  glow: boolean,
+  x0: number,
+  y0: number,
+): PixelCanvas {
+  const [c, g] = mk(r * 2 + 21, r * 2 + 17);
+  // Draw in art coordinates so the dither and parity tests see the same x, y.
+  g.translate(-x0, -y0);
+  const cx = SUN_CX;
+  if (glow) {
     dither(g, cx - r - 10, cy - r - 8, r * 2 + 20, r * 2 + 16, null, S12.sun, 0, 0);
   }
   for (let y = -r - 4; y <= r + 4; y += 1) {
@@ -182,22 +214,21 @@ export function sun12(p: number): PixelCanvas {
   }
   disc(g, cx, cy, Math.max(5, r - 2), S12.sunCore);
   disc(g, cx, cy, Math.max(3, r - 5), PAPER);
+  g.setTransform(1, 0, 0, 1, 0, 0);
   return c;
 }
 
-export function clouds12(
-  scroll: number,
-  p: number,
-  opts?: LayerBuildOpts,
-): PixelCanvas {
+export function clouds12(scroll: number, p: number): PixelCanvas {
+  if (p >= 0.88) return cachedLayer("s12:clouds:none", () => mk()[0]);
+  const off = parallaxOffset(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
+  const tone = p < 0.4 ? 0 : p < 0.7 ? 1 : 2;
+  return tiledLayer(`s12:clouds:${tone}`, off, (o) => buildClouds(o, tone));
+}
+
+function buildClouds(off: number, tone: number): PixelCanvas {
   const [c, g] = mk();
-  if (p >= 0.88) {
-    if (opts?.seal !== false) sealWrapEdges(c);
-    return c;
-  }
-  const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP, opts);
-  const tint = p < 0.4 ? S12.mist : p < 0.7 ? WHITE : S12.coralLight;
-  const shade = p < 0.4 ? S12.ridgeFar : S12.mist;
+  const tint = tone === 0 ? S12.mist : tone === 1 ? WHITE : S12.coralLight;
+  const shade = tone === 0 ? S12.ridgeFar : S12.mist;
   const cloud = (x0: number, y0: number, w: number) => {
     rect(g, x0 + 4, y0 + 3, w - 8, 3, tint);
     rect(g, x0 + 8, y0, w - 16, 4, tint);
@@ -209,7 +240,6 @@ export function clouds12(
     cloud(x0 + 210, 28, 36);
     cloud(x0 + 340, 14, 40);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
@@ -236,16 +266,13 @@ function ridgeBand(
     seed = 0,
     depth = 132,
   } = opts;
-  let seamTop = 0;
   for (let x = 0; x < ART_W; x += 1) {
     const u = (wrap(x + off, ART_W) / ART_W) * Math.PI * 2;
     let h = 0.5;
     for (let k = 0; k < harm.length; k += 1) {
       h += harm[k]! * Math.sin(u * (k * 2 + 1) + seed + k);
     }
-    let top = Math.round(base - amp * h);
-    if (x === 0) seamTop = top;
-    else if (x === ART_W - 1) top = seamTop;
+    const top = Math.round(base - amp * h);
     for (let y = top; y < depth; y += 1) {
       g.fillStyle = y < top + 2 ? colTop : colBody;
       g.fillRect(x, y, 1, 1);
@@ -253,7 +280,7 @@ function ridgeBand(
   }
 }
 
-function blueRidgeMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
+function blueRidgeMid(off: number): PixelCanvas {
   const [c, g] = mk();
   ridgeBand(g, {
     off,
@@ -283,11 +310,11 @@ function blueRidgeMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
     colBody: S12.ridgeNear,
     seed: 7,
   });
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function tidewaterMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
+/** Tidewater ridges, without the pines (see drawTidewaterPines). */
+function tidewaterMid(off: number): PixelCanvas {
   const [c, g] = mk();
   ridgeBand(g, {
     off,
@@ -307,41 +334,55 @@ function tidewaterMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
     colBody: S12.pineDark,
     seed: 5,
   });
-  for (let x = 8; x < ART_W - 8; x += 28) {
-    if (hash(wrap(x + off, ART_W)) > 0.55) {
-      rect(g, x, 118, 5, 10, S12.pineDark);
-      rect(g, x + 1, 116, 3, 3, S12.pine);
-    }
-  }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-function duneMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
+/**
+ * The tidewater pines stand at fixed screen columns and only their presence
+ * follows the scroll, so they cannot slide with the tile. They are drawn each
+ * frame, on the rows the crossfade takes from the tidewater layer.
+ */
+function drawTidewaterPines(
+  g: CanvasRenderingContext2D,
+  off: number,
+  fromTidewater: (y: number) => boolean,
+): void {
+  const band = (x: number, y0: number, w: number, h: number, col: string) => {
+    g.fillStyle = col;
+    for (let y = y0; y < y0 + h; y += 1) {
+      if (fromTidewater(y)) g.fillRect(x, y, w, 1);
+    }
+  };
+  for (let x = 8; x < ART_W - 8; x += 28) {
+    if (hash(wrap(x + off, ART_W)) > 0.55) {
+      band(x, 118, 5, 10, S12.pineDark);
+      band(x + 1, 116, 3, 3, S12.pine);
+    }
+  }
+}
+
+function duneTop(x: number, off: number): number {
+  const u = (wrap(x + off, ART_W) / ART_W) * Math.PI * 2;
+  return Math.round(
+    114 -
+      10 *
+        (0.5 +
+          0.3 * Math.sin(u + 1) +
+          0.16 * Math.sin(u * 3 + 2) +
+          0.1 * Math.sin(u * 7)),
+  );
+}
+
+/** Screen columns where the dune lighting test `wrap(x + 2) >= wrap(x - 2)` fails. */
+const DUNE_UNLIT_COLUMNS = [0, 1, ART_W - 2, ART_W - 1] as const;
+
+/** Dunes lit at every column; the screen-edge columns are redrawn each frame. */
+function duneMid(off: number): PixelCanvas {
   const [c, g] = mk();
-  let seam = 0;
   for (let x = 0; x < ART_W; x += 1) {
-    const u = (wrap(x + off, ART_W) / ART_W) * Math.PI * 2;
-    let top = Math.round(
-      114 -
-        10 *
-          (0.5 +
-            0.3 * Math.sin(u + 1) +
-            0.16 * Math.sin(u * 3 + 2) +
-            0.1 * Math.sin(u * 7)),
-    );
-    if (x === 0) seam = top;
-    else if (x === ART_W - 1) top = seam;
+    const top = duneTop(x, off);
     for (let y = top; y < 132; y += 1) {
-      const lit = wrap(x + 2, ART_W) >= wrap(x - 2, ART_W);
-      g.fillStyle =
-        y < top + 3
-          ? lit
-            ? S12.sand
-            : S12.dune
-          : lit
-            ? S12.dune
-            : S12.duneShadow;
+      g.fillStyle = y < top + 3 ? S12.sand : S12.dune;
       g.fillRect(x, y, 1, 1);
     }
     if (hash(wrap(x + off, ART_W) * 1.4) > 0.82) {
@@ -349,26 +390,61 @@ function duneMid(off: number, opts?: LayerBuildOpts): PixelCanvas {
       pxl(g, x, top - 2, S12.grass);
     }
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function mid12(
-  scroll: number,
-  p: number,
-  opts?: LayerBuildOpts,
-): PixelCanvas {
-  const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W, opts);
+function drawDuneUnlitColumns(
+  g: CanvasRenderingContext2D,
+  off: number,
+  fromDune: (y: number) => boolean,
+): void {
+  for (const x of DUNE_UNLIT_COLUMNS) {
+    const top = duneTop(x, off);
+    for (let y = top; y < 132; y += 1) {
+      if (!fromDune(y)) continue;
+      g.fillStyle = y < top + 3 ? S12.dune : S12.duneShadow;
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
+/**
+ * mixDither on a full-width layer picks a whole row from one side by
+ * bayer(0, y), so a weight only matters through how many of the four row
+ * thresholds it passes.
+ */
+function mixBucket(w: number): number {
+  let n = 0;
+  for (let y = 0; y < 4; y += 1) if (bayer(0, y) < w) n += 1;
+  return n;
+}
+
+const [midScratch, midScratchG] = mk();
+
+export function mid12(scroll: number, p: number): PixelCanvas {
+  const off = parallaxOffset(scroll, PARALLAX.mid, "mid", ART_W);
   const tCoast = smooth(0.38, 0.52, p);
   const tDune = smooth(0.68, 0.82, p);
-  let out = blueRidgeMid(off, { seal: false });
-  if (tCoast > 0) {
-    out = mixDither(out, tidewaterMid(off, { seal: false }), tCoast);
-  }
-  if (tDune > 0) {
-    out = mixDither(out, duneMid(off, { seal: false }), tDune);
-  }
-  if (opts?.seal !== false) sealWrapEdges(out);
+  const coast = mixBucket(tCoast);
+  const dune = mixBucket(tDune);
+  const tile = tiledLayer(`s12:mid:${coast}:${dune}`, off, (o) =>
+    buildMid(o, tCoast, tDune),
+  );
+  const fromDune = (y: number) => bayer(0, y) < tDune;
+  const fromTidewater = (y: number) => !fromDune(y) && bayer(0, y) < tCoast;
+  if (coast === 0 && dune === 0) return tile;
+  const g = midScratchG;
+  g.clearRect(0, 0, midScratch.width, midScratch.height);
+  g.drawImage(tile, 0, 0);
+  if (coast > 0) drawTidewaterPines(g, off, fromTidewater);
+  if (dune > 0) drawDuneUnlitColumns(g, off, fromDune);
+  return midScratch;
+}
+
+function buildMid(off: number, tCoast: number, tDune: number): PixelCanvas {
+  let out = blueRidgeMid(off);
+  if (tCoast > 0) out = mixDither(out, tidewaterMid(off), tCoast);
+  if (tDune > 0) out = mixDither(out, duneMid(off), tDune);
   return out;
 }
 
@@ -715,7 +791,15 @@ function propsForProgress(p: number): readonly PropSlot[] {
   return FRAME_PROPS_S12.p90;
 }
 
+const propArt = new Map<string, PixelCanvas | undefined>();
+
+/** Prop art by kind, built once. Shared: draw it, never draw onto it. */
 function propImage(kind: string): PixelCanvas | undefined {
+  if (!propArt.has(kind)) propArt.set(kind, buildPropImage(kind));
+  return propArt.get(kind);
+}
+
+function buildPropImage(kind: string): PixelCanvas | undefined {
   if (kind === "bb") return billboard();
   if (kind === "pine") return pineProp();
   if (kind === "gas") return gasSign();
@@ -734,10 +818,7 @@ export function propsSlots12(p: number, scroll: number): readonly PropSlot[] {
   );
 }
 
-export function props12(
-  slots: readonly PropSlot[],
-  opts?: LayerBuildOpts,
-): PixelCanvas {
+export function props12(slots: readonly PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const kind = slot[0];
@@ -747,47 +828,44 @@ export function props12(
     const bottom = kind === "grass" ? 2 : 1;
     blit(g, img, x, HORIZON - img.height + bottom);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function fg12(scroll: number, opts?: LayerBuildOpts): PixelCanvas {
+const FG_LOOP = 160;
+const milePosts = new Map<number, PixelCanvas>();
+
+function milePostArt(n: number): PixelCanvas {
+  let art = milePosts.get(n);
+  if (art === undefined) {
+    art = milePost(n);
+    milePosts.set(n, art);
+  }
+  return art;
+}
+
+function buildFgBase(): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 250, ART_W, 20, S12.shoulder);
   rect(g, 0, 250, ART_W, 1, INK);
   rect(g, 0, 251, ART_W, 3, S12.sand);
   rect(g, 0, 254, ART_W, 1, INK);
   rect(g, 0, 255, ART_W, 15, S12.road);
-  const loop = 160;
-  const off = layerOff(scroll, PARALLAX.fg, "gameplay", loop, opts);
-  for (let x = 24 - off; x < ART_W; x += loop) {
-    blit(g, milePost(2800 + Math.floor((x + off) / loop)), x, 255);
-  }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function wrappingLayers12(): readonly WrapLayerName[] {
-  return ["sky", "clouds", "mid", "fg", "props"];
-}
+const [fgScratch, fgScratchG] = mk();
 
-export function wrappingLayerCanvas12(
-  layer: WrapLayerName,
-  progress: number,
-  scroll: number,
-  seal = true,
-  offOverride?: number,
-): PixelCanvas {
-  const opts: LayerBuildOpts = { seal };
-  if (offOverride !== undefined) opts.offOverride = offOverride;
-  if (layer === "sky") return sky12(progress, opts);
-  if (layer === "clouds") return clouds12(scroll, progress, opts);
-  if (layer === "mid") return mid12(scroll, progress, opts);
-  if (layer === "fg") return fg12(scroll, opts);
-  if (layer === "props") {
-    return props12(propsSlots12(progress, scroll), opts);
+export function fg12(scroll: number): PixelCanvas {
+  const off = parallaxOffset(scroll, PARALLAX.fg, "gameplay", FG_LOOP);
+  const g = fgScratchG;
+  g.clearRect(0, 0, fgScratch.width, fgScratch.height);
+  g.drawImage(cachedLayer("s12:fg:road", buildFgBase), 0, 0);
+  // Mile numbers restart every 160 px, so the posts do not slide as one
+  // 480 px tile; they are placed each frame over the cached road.
+  for (let x = 24 - off; x < ART_W; x += FG_LOOP) {
+    blit(g, milePostArt(2800 + Math.floor((x + off) / FG_LOOP)), x, 255);
   }
-  return mk()[0];
+  return fgScratch;
 }
 
 export function skyStack12(p: number, scroll: number): PixelCanvas {
