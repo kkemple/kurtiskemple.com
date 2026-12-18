@@ -1,0 +1,53 @@
+[
+  {
+    "title": "Phase portrait",
+    "interval": "Perfect fifth",
+    "p": 3,
+    "q": 2,
+    "notes": [
+      0,
+      7,
+      12,
+      16,
+      19,
+      16,
+      12,
+      7
+    ],
+    "stepSeconds": 0.36
+  },
+  {
+    "title": "Low tide",
+    "interval": "Perfect fourth",
+    "p": 4,
+    "q": 3,
+    "notes": [
+      0,
+      5,
+      12,
+      14,
+      12,
+      9,
+      5,
+      2
+    ],
+    "stepSeconds": 0.48
+  },
+  {
+    "title": "After hours",
+    "interval": "Major third",
+    "p": 5,
+    "q": 4,
+    "notes": [
+      0,
+      4,
+      7,
+      11,
+      14,
+      19,
+      11,
+      7
+    ],
+    "stepSeconds": 0.27
+  }
+]

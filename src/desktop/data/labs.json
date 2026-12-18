@@ -1,0 +1,48 @@
+[
+  {
+    "title": "Standing waves",
+    "type": "Acoustics",
+    "desc": "Combine two vibration modes of a square membrane. The bright lines mark points that stay still as the rest of the surface moves.",
+    "params": [
+      [
+        "Horizontal mode",
+        1,
+        10,
+        4
+      ],
+      [
+        "Vertical mode",
+        1,
+        10,
+        7
+      ],
+      [
+        "Second mode (%)",
+        -100,
+        100,
+        75
+      ]
+    ],
+    "note": "The edges are fixed. Each mode swaps the two frequencies of the other, so their superposition can produce a stationary pattern."
+  },
+  {
+    "title": "Maurer roses",
+    "type": "Geometry",
+    "desc": "Pick a point on a rose curve and jump ahead by a fixed angle. Join the points with straight lines and see where the chords accumulate.",
+    "params": [
+      [
+        "Rose frequency",
+        1,
+        16,
+        6
+      ],
+      [
+        "Step angle (°)",
+        1,
+        179,
+        71
+      ]
+    ],
+    "note": "The point at angle θ has radius sin(nθ). A step that divides 360° evenly visits fewer distinct angles before the path repeats."
+  }
+]
