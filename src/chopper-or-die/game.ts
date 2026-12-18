@@ -38,6 +38,8 @@ import {
   RUN_TRAFFIC_TIMER,
   TRICKS,
   VIEW_H,
+  WHIP_RECOVER_S,
+  WHIP_SWING_S,
   VIEW_W,
   WIPEOUT_DELAY_S,
   WIPEOUT_RETURN_HEALTH,
@@ -145,7 +147,6 @@ export interface Session {
   keys: InputKeys;
   spacePressed: boolean;
   whipPressed: boolean;
-  dirPressedInAir: boolean;
   stateSigns: StateSign[];
   save: ChopperSave;
   saveStatus: SaveReadStatus;
@@ -165,6 +166,7 @@ export interface Session {
 
 function createGameState(): GameState {
   return {
+    stageTime: 0,
     mode: "title",
     score: INITIAL_SCORE,
     scoreCarry: 0,
@@ -214,6 +216,8 @@ function createPlayerState(): PlayerState {
     wheelie: false,
     wheelieAngle: 0,
     whipTimer: 0,
+    whipCooldown: 0,
+    slideDir: 1,
     trickTimer: 0,
     trickPose: "none",
     airTricks: 0,
@@ -309,7 +313,6 @@ export function createSession(audio: SoundEngine, hud: HudNodes): Session {
     },
     spacePressed: false,
     whipPressed: false,
-    dirPressedInAir: false,
     stateSigns: [],
     save: initial.save,
     saveStatus: initial.status,
@@ -505,6 +508,8 @@ function resetPlayerForRide(session: Session): void {
   session.player.wheelie = false;
   session.player.wheelieAngle = 0;
   session.player.whipTimer = 0;
+  session.player.whipCooldown = 0;
+  session.game.stageTime = 0;
   session.player.trickTimer = 0;
   session.player.trickPose = "none";
   session.player.airTricks = 0;
@@ -671,7 +676,6 @@ export function releaseAllInput(session: Session): void {
   }
   session.spacePressed = false;
   session.whipPressed = false;
-  session.dirPressedInAir = false;
 }
 
 export function persistSession(session: Session): void {
@@ -1271,21 +1275,87 @@ function randomLane(): number {
   return lane;
 }
 
-function waveIntervalScale(progress: number): number {
-  if (progress < 0.15) return 1.25;
-  if (progress >= 0.6 && progress < 0.9) return 0.9;
-  if (progress >= 0.92) return 1.35;
+// Each stage opens at its own calm pace and ramps over RAMP_S of riding
+// toward an arcade peak that gets fiercer along the trip. After the ramp,
+// waves keyed to time (not stage fraction, which made a 40-minute stage's
+// "calm opener" last 6 minutes) alternate a rush and a breather.
+const BAIL_WINDOW_S = 0.15;
+const OIL_SLIDE_S = 1.1;
+
+// Up, down, left and right pick a trick; no arrow cycles through them.
+function trickIndex(keys: Session["keys"], airTricks: number): number {
+  if (keys.up) return 2;
+  if (keys.down) return 0;
+  if (keys.left) return 3;
+  if (keys.right) return 1;
+  return airTricks % TRICKS.length;
+}
+
+const RAMP_S = 90;
+const WAVE_S = 75;
+const SPAWN_PEAK = [0.62, 0.48] as const;
+const TRAFFIC_PEAK = [2.7, 2.1] as const;
+const SPEED_RAMP = 1.2;
+
+function stageRamp(session: Session): number {
+  const t = Math.min(1, session.game.stageTime / RAMP_S);
+  return t * t * (3 - 2 * t);
+}
+
+function waveScale(session: Session): number {
+  const t = session.game.stageTime - RAMP_S;
+  if (t < 0) return 1;
+  const phase = t % WAVE_S;
+  if (phase < 15) return 0.78; // rush
+  if (phase < 27) return 1.45; // breather
   return 1;
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function paceIntervals(session: Session): { spawn: number; traffic: number } {
+  const stage = currentStage(session);
+  const along = session.game.stageIndex / Math.max(1, STAGE_COUNT - 1);
+  const ramp = stageRamp(session);
+  const wave = waveScale(session);
+  const spawnPeak = Math.min(stage.pacing.spawnInterval, lerp(SPAWN_PEAK[0], SPAWN_PEAK[1], along));
+  const trafficPeak = Math.min(
+    stage.pacing.trafficInterval,
+    lerp(TRAFFIC_PEAK[0], TRAFFIC_PEAK[1], along),
+  );
+  return {
+    spawn: Math.max(0.4, lerp(stage.pacing.spawnInterval, spawnPeak, ramp) * wave),
+    traffic: Math.max(1.8, lerp(stage.pacing.trafficInterval, trafficPeak, ramp) * wave),
+  };
+}
+
+function weighted<T>(weights: readonly (readonly [T, number])[]): T {
+  const total = weights.reduce((sum, [, w]) => sum + w, 0);
+  let roll = Math.random() * total;
+  for (const [value, w] of weights) {
+    roll -= w;
+    if (roll < 0) return value;
+  }
+  const last = weights[weights.length - 1];
+  if (last === undefined) throw new Error("weighted needs weights");
+  return last[0];
 }
 
 function nextRoadType(session: Session): RoadType {
   const stage = currentStage(session);
   const p = stageProgress(session.game.stageDistance, stage);
   if (session.game.stageIndex === 0) {
-    if (p < 0.2) return Math.random() < 0.5 ? "ramp" : "pothole";
-    if (p < 0.4) return Math.random() < 0.5 ? "oil" : "pothole";
-    if (p < 0.55) return Math.random() < 0.55 ? "trash" : "oil";
-    if (p < 0.7) return Math.random() < 0.5 ? "rival" : "trash";
+    // A gentler first stage, but with something to collect from early on.
+    if (p < 0.2) return weighted<RoadType>([["ramp", 1], ["pothole", 1]]);
+    if (p < 0.4) return weighted<RoadType>([["oil", 4], ["pothole", 4], ["pick", 2], ["ramp", 1]]);
+    if (p < 0.55) {
+      return weighted<RoadType>([["trash", 3], ["oil", 2.5], ["rival", 1.5], ["soda", 1.5], ["pick", 1.5]]);
+    }
+    if (p < 0.7) {
+      return weighted<RoadType>([["rival", 3.5], ["trash", 3], ["pick", 1.5], ["soda", 1], ["wrench", 1]]);
+    }
   }
   if (stage.id === 10 && !session.game.sluggerSpawned && p >= 0.85) {
     return "slugger";
@@ -1304,11 +1374,16 @@ function nextRoadType(session: Session): RoadType {
   return "wrench";
 }
 
+// A short quiet stretch either side of a gas station, the same on every
+// stage. (A fraction of the stage left long stages empty for up to 100 s.)
+const STATION_QUIET_UNITS = 1200;
+
 function nearStation(session: Session): boolean {
   const stage = currentStage(session);
-  const p = stageProgress(session.game.stageDistance, stage);
   for (const frac of stage.stationFractions) {
-    if (Math.abs(p - frac) < 0.02) return true;
+    if (Math.abs(session.game.stageDistance - frac * stage.distanceUnits) < STATION_QUIET_UNITS) {
+      return true;
+    }
   }
   return false;
 }
@@ -1327,7 +1402,11 @@ function spawnAheadEntity(session: Session): void {
     x: VIEW_W + 90,
     y,
     vx: type === "rival" ? -rand(1.2, 2.4) : 0,
-    vy: 0,
+    // Sheep and deer wander across the lanes, away from the nearer edge.
+    vy:
+      type === "sheep" || type === "deer"
+        ? (y < (ROAD_TOP + ROAD_BOTTOM) / 2 ? 1 : -1) * rand(0.35, 0.7)
+        : 0,
     z: 0,
     vz: 0,
     rot: 0,
@@ -1515,7 +1594,6 @@ export function update(session: Session, dt: number): void {
   if (game.mode !== "playing") {
     session.spacePressed = false;
     session.whipPressed = false;
-    session.dirPressedInAir = false;
   }
 
   if (game.mode === "title") {
@@ -1598,6 +1676,7 @@ export function update(session: Session, dt: number): void {
   if (player.wipeoutTimer > 0) player.wipeoutTimer -= dt;
   if (player.wobbleTimer > 0) player.wobbleTimer -= dt;
   if (player.whipTimer > 0) player.whipTimer -= dt;
+  if (player.whipCooldown > 0) player.whipCooldown -= dt;
   if (player.boostTimer > 0) player.boostTimer -= dt;
   if (player.trickTimer > 0) {
     player.trickTimer -= dt;
@@ -1611,7 +1690,6 @@ export function update(session: Session, dt: number): void {
       showWipeout(session);
       session.spacePressed = false;
       session.whipPressed = false;
-      session.dirPressedInAir = false;
       return;
     }
   }
@@ -1624,7 +1702,7 @@ export function update(session: Session, dt: number): void {
     ? game.maxSpeed + boostAdd
     : keys.left
       ? game.minSpeed
-      : game.baseSpeed + 3.4 * R + boostAdd;
+      : game.baseSpeed + 3.4 * R + SPEED_RAMP * stageRamp(session) + boostAdd;
 
   if (game.outOfGasPending || game.sputterTimer > 0) {
     game.sputterTimer += dt;
@@ -1633,7 +1711,6 @@ export function update(session: Session, dt: number): void {
       showOutOfGas(session);
       session.spacePressed = false;
       session.whipPressed = false;
-      session.dirPressedInAir = false;
       return;
     }
   } else if (player.wipeoutTimer > 0) {
@@ -1692,7 +1769,8 @@ export function update(session: Session, dt: number): void {
   );
 
   if (player.wipeoutTimer <= 0) {
-    const steerY = 250;
+    // On oil the bike slides sideways and steers at half strength.
+    const steerY = player.wobbleTimer > 0 ? 125 : 250;
     if (keys.up) player.y -= steerY * dt;
     if (keys.down) player.y += steerY * dt;
     if (keys.right) player.x += 120 * dt;
@@ -1700,7 +1778,8 @@ export function update(session: Session, dt: number): void {
     else player.x += (PLAYER_START_X - player.x) * 0.04 * f;
 
     if (player.wobbleTimer > 0) {
-      player.y += Math.sin(game.time * 28) * 145 * dt;
+      const left = player.wobbleTimer / OIL_SLIDE_S;
+      player.y += player.slideDir * 95 * left * dt + Math.sin(game.time * 22) * 260 * dt;
     }
 
     player.x = Math.max(145, Math.min(330, player.x));
@@ -1726,11 +1805,10 @@ export function update(session: Session, dt: number): void {
     } else {
       player.wheelie = false;
       player.wheelieAngle += (-0.16 - player.wheelieAngle) * 0.1 * f;
-      if (
-        (session.spacePressed || session.dirPressedInAir) &&
-        player.trickTimer <= 0.05
-      ) {
-        const trick = at(TRICKS, player.airTricks % TRICKS.length);
+      // Space in the air does a trick; an arrow held picks which. Steering in
+      // the air no longer fires tricks, since landing mid-trick is a bail.
+      if (session.spacePressed && player.trickTimer <= 0.05) {
+        const trick = at(TRICKS, trickIndex(keys, player.airTricks));
         player.airTricks += 1;
         player.airHadTrick = true;
         player.trickPose = trick.pose;
@@ -1750,8 +1828,11 @@ export function update(session: Session, dt: number): void {
       }
     }
 
-    if (session.whipPressed && player.whipTimer <= 0) {
-      player.whipTimer = 0.28;
+    // A short recovery after each swing; mashing X kept the whip out
+    // permanently.
+    if (session.whipPressed && player.whipTimer <= 0 && player.whipCooldown <= 0) {
+      player.whipTimer = WHIP_SWING_S;
+      player.whipCooldown = WHIP_SWING_S + WHIP_RECOVER_S;
       session.audio.sfxWhip();
     }
   }
@@ -1763,11 +1844,22 @@ export function update(session: Session, dt: number): void {
       player.z = 0;
       const impact = Math.abs(player.vz);
       player.vz = 0;
+      // Landing while a trick is still being held is a bail: combo and speed
+      // go, health doesn't.
+      const bailed = player.trickTimer > BAIL_WINDOW_S;
       player.trickPose = "none";
+      player.trickTimer = 0;
       player.airTricks = 0;
-      // A jump with tricks counts once for the big-air-trick goals, however
-      // many tricks it held.
-      if (player.airHadTrick) {
+      if (bailed) {
+        game.combo = INITIAL_COMBO;
+        game.comboTimer = 0;
+        game.speed *= 0.55;
+        addPopup(session, player.x, player.y - 76, "BAIL!", "#ff2a85", 16);
+        shake(session, 8, 0.22);
+        spawnSparks(session, player.x - 20, player.y + 4, 16, "#94a3b8");
+      } else if (player.airHadTrick) {
+        // A clean jump with tricks counts once for the big-air-trick goals,
+        // however many tricks it held.
         onGoalComplete(session, noteBigAirTrick(session.goals, currentStage(session)));
       }
       player.airHadTrick = false;
@@ -1787,19 +1879,18 @@ export function update(session: Session, dt: number): void {
     spawnExhaust(session, player.x - 48, player.y - player.z - 8);
   }
 
-  const wave = waveIntervalScale(progress);
+  game.stageTime += dt;
+  const pace = paceIntervals(session);
   game.spawnTimer -= dt;
   if (game.spawnTimer <= 0) {
     spawnAheadEntity(session);
-    const pace = Math.max(0.48, stage.pacing.spawnInterval * wave);
-    game.spawnTimer = rand(pace * 0.72, pace * 1.28);
+    game.spawnTimer = rand(pace.spawn * 0.72, pace.spawn * 1.28);
   }
 
   game.trafficTimer -= dt;
   if (game.trafficTimer <= 0) {
     spawnTrafficWarning(session);
-    const trafficPace = Math.max(2.1, stage.pacing.trafficInterval * wave);
-    game.trafficTimer = rand(trafficPace * 0.75, trafficPace * 1.25);
+    game.trafficTimer = rand(pace.traffic * 0.75, pace.traffic * 1.25);
   }
 
   for (let index = session.warnings.length - 1; index >= 0; index -= 1) {
@@ -1867,6 +1958,10 @@ export function update(session: Session, dt: number): void {
       }
     } else {
       entity.x -= (game.speed - entity.vx) * f;
+      if ((entity.type === "sheep" || entity.type === "deer") && !entity.hit) {
+        entity.y += entity.vy * f;
+        if (entity.y < ROAD_TOP + 18 || entity.y > ROAD_BOTTOM - 12) entity.vy = 0;
+      }
       if (entity.x < -120) {
         session.entities.splice(index, 1);
         continue;
@@ -1876,10 +1971,13 @@ export function update(session: Session, dt: number): void {
     const dx = Math.abs(entity.x - player.x);
     const dy = Math.abs(entity.y - player.y);
 
+    // The whip reaches forward only, as far as it's drawn (plus a little).
+    const ahead = entity.x - player.x;
     if (
       player.whipTimer > 0 &&
       !entity.bashed &&
-      dx < 92 &&
+      ahead > -20 &&
+      ahead < 72 &&
       dy < 44 &&
       player.z < 45 &&
       (entity.type === "rival" ||
@@ -2002,7 +2100,9 @@ export function update(session: Session, dt: number): void {
       } else if (entity.type === "oil") {
         if (player.z < 12 && !player.wheelie && player.boostTimer <= 0) {
           entity.hit = true;
-          player.wobbleTimer = 1.1;
+          player.wobbleTimer = OIL_SLIDE_S;
+          player.slideDir = Math.random() < 0.5 ? -1 : 1;
+          game.speed *= 0.82;
           session.audio.sfxLand();
           addPopup(session, player.x, player.y - 68, "OIL SLICK!", "#ff2a85", 14);
         } else if (player.wheelie && player.z === 0) {
@@ -2057,5 +2157,4 @@ export function update(session: Session, dt: number): void {
 
   session.spacePressed = false;
   session.whipPressed = false;
-  session.dirPressedInAir = false;
 }

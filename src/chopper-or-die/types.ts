@@ -115,6 +115,8 @@ export interface GameState {
   fuelGal: number;
   ridesTaken: number;
   stageScore: number;
+  /** Seconds ridden since this stage (or its last checkpoint) began. */
+  stageTime: number;
   lowFuelWarned: boolean;
   sputterTimer: number;
   outOfGasPending: boolean;
@@ -153,6 +155,10 @@ export interface PlayerState {
   wheelie: boolean;
   wheelieAngle: number;
   whipTimer: number;
+  /** Time until the whip can swing again. */
+  whipCooldown: number;
+  /** Which way an oil slick is sliding the bike: -1 up, 1 down. */
+  slideDir: number;
   trickTimer: number;
   trickPose: PlayerPose;
   airTricks: number;

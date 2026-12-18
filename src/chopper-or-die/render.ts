@@ -8,6 +8,7 @@ import {
   ROAD_TOP,
   VIEW_H,
   VIEW_W,
+  WHIP_RECOVER_S,
 } from "./constants";
 import {
   dissolveLayerWeight,
@@ -984,6 +985,13 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
     ctx.lineTo(58, -16);
     ctx.stroke();
     ctx.setLineDash([]);
+  } else if (player.whipCooldown > 0) {
+    // The whip is recovering: a small bar under the bike fills back up.
+    const ready = 1 - player.whipCooldown / WHIP_RECOVER_S;
+    ctx.fillStyle = outline;
+    ctx.fillRect(-22, 27, 44, 6);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(-21, 28, 42 * Math.max(0, Math.min(1, ready)), 4);
   }
 
   ctx.restore();
