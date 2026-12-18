@@ -1,0 +1,150 @@
+---
+/**
+ * Every desktop address except the home page and the essays (those are
+ * src/pages/index.astro and src/pages/blog/[slug].astro). The desktop opens
+ * the view for the address; the content below is the plain version of it.
+ */
+import { getCollection } from "astro:content";
+import Desktop from "../components/Desktop.astro";
+import { compareByDate, isPublishedPost } from "../blog";
+import { blogCategories } from "../content.config";
+import { photographs } from "../data/photography";
+import { desktopRoutes, type DesktopRoute } from "../desktop/routes";
+import { buildSource } from "../desktop/source";
+
+export async function getStaticPaths() {
+  const source = await buildSource();
+  return desktopRoutes(source)
+    .filter((route) => !route.code.startsWith("read:"))
+    .map((route) => ({ params: { route: route.path.slice(1, -1) }, props: { route } }));
+}
+
+const { route } = Astro.props as { route: DesktopRoute };
+const source = await buildSource();
+const [kind, key] = route.code.split(":");
+const paths = source.routes;
+const posts = (await getCollection("blog", ({ data }) => isPublishedPost(data))).sort(compareByDate);
+const book = kind === "volume" ? source.books.find((b) => b.id === key) : undefined;
+const record = kind === "record" ? source.records[Number(key)] : undefined;
+const photo = kind === "picture" ? photographs[Number(key) - 1] : undefined;
+const shelves = [
+  ["currently-reading", "Currently reading"],
+  ["read", "Read"],
+  ["to-read", "To read"],
+  ["did-not-finish", "Did not finish"],
+] as const;
+const image =
+  kind === "archive" || kind === "bookmarks"
+    ? "/images/og/metrics-and-reporting.png"
+    : kind === "library" || kind === "volume"
+      ? "/images/og/library.png"
+      : kind === "gallery" || kind === "picture"
+        ? "/images/profile.jpg"
+        : undefined;
+const heading = route.title.replace(/ \| Kurtis Kemple$/, "").replace(/ \| [^|]+$/, "");
+---
+
+<Desktop title={route.title} description={route.description} image={image}>
+  <h1>{heading}</h1>
+  <p>{route.description}</p>
+  {
+    (kind === "archive" || kind === "bookmarks") &&
+      blogCategories.map((category) => (
+        <section>
+          <h2>{category}</h2>
+          <ul>
+            {posts
+              .filter((post) => post.data.category === category)
+              .map((post) => (
+                <li>
+                  <a href={`/blog/${post.id}/`}>{post.data.title}</a> — {post.data.description}
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))
+  }
+  {
+    kind === "gallery" && (
+      <ul>
+        {source.order.map((id) => (
+          <li>
+            <a href={paths[`picture:${id}`]}>{source.data.pics[id]}</a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  {photo && <img src={source.images[Number(key)]} alt={photo.alt} />}
+  {
+    kind === "library" &&
+      shelves.map(([id, name]) => (
+        <section>
+          <h2>{name}</h2>
+          <ul>
+            {source.books
+              .filter((b) => b.shelf === id)
+              .map((b) => (
+                <li>
+                  <a href={paths[`volume:${b.id}`]}>{b.title}</a> — {b.author}
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))
+  }
+  {
+    book && (
+      <dl>
+        <dt>Author</dt>
+        <dd>{[book.author, ...book.additionalAuthors].join(", ")}</dd>
+        {book.year && (
+          <>
+            <dt>Published</dt>
+            <dd>{book.year}</dd>
+          </>
+        )}
+        {book.review && (
+          <>
+            <dt>Review</dt>
+            <dd>{book.review}</dd>
+          </>
+        )}
+      </dl>
+    )
+  }
+  {
+    kind === "vinyl" && (
+      <ul>
+        {source.records.map((r, i) => (
+          <li>
+            <a href={paths[`record:${i}`]}>
+              {r[0]} — {r[1]}
+            </a>{" "}
+            ({r[2]}, {r[3]})
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  {
+    record && (
+      <p>
+        {record[4]}
+        {record[9] && (
+          <>
+            {" "}
+            · <a href={record[9]}>Spotify</a>
+          </>
+        )}
+        {record[8] && (
+          <>
+            {" "}
+            · <a href={record[8]}>Discogs</a>
+          </>
+        )}
+      </p>
+    )
+  }
+  <p><a href="/">Kurtis Kemple</a></p>
+</Desktop>

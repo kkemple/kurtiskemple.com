@@ -1,16 +1,17 @@
 ---
 /**
- * The Personal Computer VIII desktop. Every top-level page (/, /blog,
- * /photography, /library, /vinyl) renders this shell; `route` opens an app on
- * arrival when the URL has no #/ fragment of its own.
+ * The Personal Computer VIII desktop. Every desktop address renders this
+ * shell; app.js reads the address and opens the matching view.
  *
- * The slot is a plain, server-rendered index of the page's content. It is what
- * crawlers and no-JS visitors read; app.js replaces it when the desktop boots.
+ * The slot is a plain, server-rendered version of the page's content. It is
+ * what crawlers and no-JS visitors read; app.js replaces it when the desktop
+ * boots (keeping an essay's body, which the reader shows straight away).
  */
+import { createHash } from "node:crypto";
 import BaseHead from "./BaseHead.astro";
 import { role, summary } from "../data/bio";
 import { requireSite } from "../site";
-import { buildSource, sourceScript } from "../desktop/source";
+import { sourceScript } from "../desktop/source";
 import wallpaperUrl from "../desktop/wallpaper.js?url";
 import appUrl from "../desktop/app.js?url";
 import "../desktop/desktop.css";
@@ -19,12 +20,15 @@ interface Props {
   title: string;
   description?: string;
   image?: string;
-  route?: string;
+  ogTitle?: string;
+  ogType?: "website" | "article";
+  publishedTime?: string;
+  noindex?: boolean;
+  jsonLd?: unknown;
 }
 
-const { title, description = summary, image, route = "" } = Astro.props;
+const { title, description = summary, image, ogTitle, ogType, publishedTime, noindex, jsonLd } = Astro.props;
 const siteUrl = requireSite(Astro.site);
-const source = await buildSource();
 const personSchema = {
   "@context": "https://schema.org",
   "@type": "Person",
@@ -32,15 +36,9 @@ const personSchema = {
   description: summary,
   jobTitle: role,
   url: siteUrl.origin,
-  sameAs: [
-    "https://www.linkedin.com/in/kurtiskemple/",
-    "https://x.com/_digitalvandal",
-    siteUrl.origin,
-  ],
+  sameAs: ["https://www.linkedin.com/in/kurtiskemple/", "https://x.com/_digitalvandal", siteUrl.origin],
 };
-// Before app.js reads the fragment: open this page's app, and turn the old
-// Library deep link (#book=<id>) into the desktop's (#/library/<id>).
-const routeScript = `(function(){var h=location.hash,m=/^#book=(\\d+)$/.exec(h),r=${JSON.stringify(route)};if(m)h="#/library/"+m[1];else if(!h.startsWith("#/")&&r)h=r;if(h!==location.hash)history.replaceState(null,"",location.pathname+location.search+h);})();`;
+const version = createHash("sha256").update(await sourceScript()).digest("hex").slice(0, 10);
 ---
 
 <!doctype html>
@@ -50,7 +48,11 @@ const routeScript = `(function(){var h=location.hash,m=/^#book=(\\d+)$/.exec(h),
       title={title}
       description={description}
       image={image}
-      jsonLd={personSchema}
+      ogTitle={ogTitle}
+      ogType={ogType}
+      publishedTime={publishedTime}
+      noindex={noindex}
+      jsonLd={jsonLd ?? personSchema}
       preloadSiteFonts={false}
     />
     <meta name="theme-color" content="#22223d" />
@@ -63,8 +65,7 @@ const routeScript = `(function(){var h=location.hash,m=/^#book=(\\d+)$/.exec(h),
     </main>
     <dialog></dialog>
     <div role="status" id="status"></div>
-    <script is:inline set:html={routeScript} />
-    <script is:inline set:html={sourceScript(source)} />
+    <script is:inline src={`/desktop-data.js?v=${version}`} defer></script>
     <script is:inline src={wallpaperUrl} defer></script>
     <script is:inline src={appUrl} defer></script>
   </body>

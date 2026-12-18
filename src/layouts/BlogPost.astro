@@ -1,19 +1,16 @@
 ---
 /**
- * An essay on its own page: one Writing window from the desktop, open over
- * the same wallpaper. The `.essayBody` element is also what the desktop's
- * reader fetches, so keep that class on the essay's rendered content.
+ * The layout every post's MDX names. A published essay is a desktop address:
+ * /blog/<slug>/ opens the desktop with the essay in the reader, and the essay
+ * is in the page for crawlers and for the reader to show straight away.
+ * Posts with hide: true get a standalone page instead.
  */
 import { getCollection } from "astro:content";
-import BaseHead from "../components/BaseHead.astro";
-import { compareByDate, isPublishedPost, markdownTwinPath } from "../blog";
+import Desktop from "../components/Desktop.astro";
+import EssayPage from "../components/EssayPage.astro";
+import { isPublishedPost } from "../blog";
 import { role, summary } from "../data/bio";
-import { readingMinutes } from "../desktop/source";
 import { requireSite } from "../site";
-import themes from "../desktop/data/themes.json";
-import wallpaperUrl from "../desktop/wallpaper.js?url";
-import katexCss from "katex/dist/katex.min.css?url";
-import "../styles/reader.css";
 
 interface Props {
   frontmatter: {
@@ -27,21 +24,12 @@ interface Props {
 }
 
 const { frontmatter } = Astro.props;
-const siteUrl = requireSite(Astro.site);
-const canonicalUrl = new URL(Astro.url.pathname, siteUrl).href;
-const ogImage = new URL(frontmatter.image ?? "/images/og/homepage.png", siteUrl).href;
-const published = new Date(frontmatter.pubDate);
-const publishedDate = published.toISOString();
-const markdownPath = markdownTwinPath(Astro.url.pathname);
 const slug = Astro.url.pathname.split("/").filter(Boolean).at(-1) ?? "";
-
-const posts = (await getCollection("blog", ({ data }) => isPublishedPost(data))).sort(compareByDate);
-const at = posts.findIndex((post) => post.id === slug);
-const entry = posts[at];
-const next = at >= 0 && posts.length > 1 ? posts[(at + 1) % posts.length] : undefined;
-const category = entry?.data.category;
-const minutes = entry ? readingMinutes(entry.body) : undefined;
-
+const published =
+  frontmatter.hide !== true &&
+  (await getCollection("blog", ({ id, data }) => id === slug && isPublishedPost(data))).length > 0;
+const siteUrl = requireSite(Astro.site);
+const publishedDate = new Date(frontmatter.pubDate).toISOString();
 const articleSchema = {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
@@ -55,98 +43,38 @@ const articleSchema = {
     jobTitle: role,
     url: siteUrl.origin,
   },
-  image: ogImage,
-  mainEntityOfPage: canonicalUrl,
+  image: new URL(frontmatter.image ?? "/images/og/homepage.png", siteUrl).href,
+  mainEntityOfPage: new URL(Astro.url.pathname, siteUrl).href,
 };
-
-const displayDate = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-}).format(published);
-const wallpaperData = "window.SOURCE=" + JSON.stringify({ themes }).replaceAll("<", "\\u003c") + ";";
-const nav = [
-  ["Writing", "/blog/"],
-  ["Photography", "/photography/"],
-  ["Library", "/library/"],
-  ["Vinyl", "/vinyl/"],
-] as const;
+const displayDate = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" }).format(
+  new Date(frontmatter.pubDate),
+);
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <BaseHead
+{
+  published ? (
+    <Desktop
       title={`${frontmatter.title} | Kurtis Kemple`}
       ogTitle={frontmatter.title}
       description={frontmatter.description}
       image={frontmatter.image}
       ogType="article"
       publishedTime={publishedDate}
-      noindex={frontmatter.hide === true}
       jsonLd={articleSchema}
-      preloadSiteFonts={false}
-    />
-    <meta name="theme-color" content="#22223d" />
-    {frontmatter.math === true && <link rel="stylesheet" href={katexCss} />}
-  </head>
-  <body class="essayPage">
-    <a class="skip" href="#essay">Skip to essay</a>
-    <canvas id="mountains" aria-hidden="true"></canvas>
-    <header class="top">
-      <a class="brand" href="/">
-        <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.25">
-          <rect x="5" y="4" width="22" height="19" rx="2" fill="#fffbed"></rect>
-          <rect x="9" y="8" width="14" height="10" fill="#c5b4f6"></rect>
-          <path d="M8 27h16M12 23v4m8-4v4"></path>
-        </svg>
-        Kurtis Kemple
-      </a>
-      <nav aria-label="Site">
-        {nav.map(([label, href]) => <a href={href}>{label}</a>)}
-      </nav>
-    </header>
-    <div class="desk">
-      <article class="win readerWin" aria-labelledby="essay-title">
-        <div class="bar">
-          <a class="barButton" href="/blog/" aria-label="Close and go to all writing" title="All writing">×</a>
-          <i></i><span>Writing</span><i></i>
-          <a class="barButton" href={`/#/writing/${slug}`} aria-label="Open on the desktop" title="Open on the desktop">□</a>
-        </div>
-        <div class="paper">
-          <div class="texttools">
-            <a href="/blog/">← All writing</a>
-            <div>
-              <button type="button" data-size="-2" aria-label="Decrease type size">A−</button>
-              <button type="button" data-size="2" aria-label="Increase type size">A+</button>
-              <button id="copy-markdown-btn" type="button" data-markdown-path={markdownPath}>Copy post</button>
-            </div>
-            <span class="readingProgress"></span>
-          </div>
-          <header>
-            <small>
-              {category && <>{category} &nbsp;/&nbsp; </>}
-              <time datetime={publishedDate}>{displayDate}</time>
-              {minutes && <> &nbsp;/&nbsp; {minutes} min</>}
-            </small>
-            <h1 id="essay-title">{frontmatter.title}</h1>
-            <i>By Kurtis Kemple</i>
-          </header>
-          <div class="words essayBody" id="essay" tabindex="-1">
-            <slot />
-          </div>
-          <footer class="articleend">
-            <a href="/blog/">All writing</a>
-            {next && <a href={`/blog/${next.id}/`}>Next essay: {next.data.title} →</a>}
-          </footer>
+    >
+      <article>
+        <h1>{frontmatter.title}</h1>
+        <p>
+          By Kurtis Kemple · <time datetime={publishedDate}>{displayDate}</time>
+        </p>
+        <div class="essayBody" data-slug={slug}>
+          <slot />
         </div>
       </article>
-    </div>
-    <script is:inline set:html={wallpaperData} />
-    <script is:inline src={wallpaperUrl}></script>
-  </body>
-  <script>
-    import { mountEssayPage } from "../scripts/essay-page";
-    mountEssayPage();
-  </script>
-</html>
+    </Desktop>
+  ) : (
+    <EssayPage frontmatter={frontmatter}>
+      <slot />
+    </EssayPage>
+  )
+}

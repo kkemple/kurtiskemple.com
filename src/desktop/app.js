@@ -315,30 +315,10 @@ const sections6 = {
   labs: 'labs',
   vinyl: 'vinyl',
 };
-const shortPath = {
-  archive: 'writing',
-  read: 'writing',
-  gallery: 'photography',
-  picture: 'photography',
-  volume: 'library',
-  record: 'vinyl',
-  soundlab: 'sound-lab',
-  experiment: 'labs',
-  figure: 'science',
-  book: 'effective-devrel',
-};
-const pathOf = (code) => {
-  const [k, n] = code.split(':');
-  const slug =
-    k === 'read'
-      ? P[n]?.slug
-      : k === 'figure'
-        ? ['torus-knots', 'lissajous-curves', 'mobius-strip'][n]
-        : k === 'experiment'
-          ? ['standing-waves', 'maurer-roses'][n]
-          : n;
-  return '#/' + (shortPath[k] || k) + (slug !== undefined ? '/' + slug : '');
-};
+// Every view has a real address. src/desktop/routes.ts builds them, with a page for each.
+const pathOf = (code) => SOURCE.routes[code] || '/';
+const routeAt = Object.fromEntries(Object.entries(SOURCE.routes).map(([code, path]) => [path, code]));
+const here = () => location.pathname.replace(/\/?$/, '/');
 const linkSection = (code, content, cls = '', label = '') =>
   '<a draggable="false" href="' +
   pathOf(code) +
@@ -351,24 +331,6 @@ const linkSection = (code, content, cls = '', label = '') =>
   '>' +
   content +
   '</a>';
-const routes6 = () => {
-  let paths = {};
-  for (const k of Object.keys(menus))
-    if (!['read', 'volume', 'record', 'picture', 'figure', 'experiment'].includes(k)) paths[pathOf(k)] = k;
-  for (const [type, ns] of Object.entries({
-    read: P.map((_, i) => i),
-    volume: shelfApp.ids,
-    record: records.map((_, i) => i),
-    picture: film,
-    figure: [0, 1, 2],
-    experiment: [0, 1],
-  }))
-    for (const n of ns) {
-      let r = type + ':' + n;
-      paths[pathOf(r)] = r;
-    }
-  return paths;
-};
 const sectionsParent = {
   read: 'archive',
   volume: 'library',
@@ -380,16 +342,16 @@ const sectionsParent = {
 let followingURL = false;
 function writePath(replace = false) {
   if (followingURL || typeof location === 'undefined' || typeof history === 'undefined') return;
-  const path = route ? pathOf(route) : '';
-  if (path === location.hash) return;
+  const target = route ? pathOf(route) : '/';
+  if (target === here()) return;
   try {
-    history[replace ? 'replaceState' : 'pushState'](null, '', location.pathname + location.search + path);
+    history[replace ? 'replaceState' : 'pushState'](null, '', target);
   } catch {}
 }
 function loadPath() {
   if (typeof location === 'undefined') return;
-  const code = routes6()[location.hash];
-  if (!code && location.hash) return;
+  const code = routeAt[here()];
+  if (!code && here() !== '/') return;
   followingURL = true;
   try {
     if (!code) {
@@ -563,6 +525,17 @@ function swipePhoto() {
 }
 /* Essays are fetched from their own /blog/<slug>/ pages the first time they open. */
 const essayCache = new Map();
+function prepEssay(body) {
+  for (const a of body.querySelectorAll('a[href^="http"]')) {
+    if (/^https?:\/\/(www\.)?kurtiskemple\.com(\/|$)/.test(a.getAttribute('href'))) continue;
+    a.target = '_blank';
+    a.rel = 'noopener';
+  }
+  return body.innerHTML;
+}
+// /blog/<slug>/ ships its essay in the page; keep it before the desktop replaces <main>.
+const pageEssay = document.querySelector('main .essayBody[data-slug]');
+if (pageEssay) essayCache.set(pageEssay.dataset.slug, prepEssay(pageEssay));
 function essayBody(slug) {
   if (essayCache.has(slug)) return essayCache.get(slug);
   const page = URLs.archive + '/' + slug + '/';
@@ -574,14 +547,10 @@ function essayBody(slug) {
     .then((html) => {
       const body = new DOMParser().parseFromString(html, 'text/html').querySelector('.essayBody');
       if (!body) throw new Error('missing body');
-      for (const a of body.querySelectorAll('a[href^="http"]')) {
-        a.target = '_blank';
-        a.rel = 'noopener';
-      }
-      essayCache.set(slug, body.innerHTML);
+      essayCache.set(slug, prepEssay(body));
     })
     .catch(() => {
-      essayCache.set(slug, '<p>This essay didn’t load. <a href="' + page + '" data-own-page>Read it on its own page →</a></p>');
+      essayCache.set(slug, '<p>This essay didn’t load. <a href="' + page + '" data-own-page>Reload it →</a></p>');
     })
     .finally(() => {
       for (const el of $$('.words[data-essay="' + slug + '"]')) el.innerHTML = essayCache.get(slug);
@@ -614,7 +583,7 @@ function reader(i) {
     'px">' +
     essayBody(p.slug) +
     '</div><div class="articleend">' +
-    '<a href="' + URLs.archive + '/' + p.slug + '/" data-own-page>Open as a page ↗</a>' +
+    key('copypost:' + i, 'Copy post as Markdown') +
     linkPost((i + 1) % P.length, 'Next essay →') +
     '</div></article>'
   );
@@ -852,6 +821,16 @@ function navigate(a) {
     return openPage(a);
   }
   if (kind === 'step') return advance(i);
+  if (kind === 'copypost') {
+    fetch(URLs.archive + '/' + P[i].slug + '/md')
+      .then((r) => (r.ok ? r.text() : Promise.reject()))
+      .then((md) => navigator.clipboard.writeText(md))
+      .then(
+        () => report('Post copied as Markdown'),
+        () => report('Couldn’t copy the post'),
+      );
+    return;
+  }
   if (kind === 'return') return goBack();
   if (kind === 'dismiss') return closePage();
   if (kind === 'save') {
@@ -910,19 +889,14 @@ document.addEventListener('click', (e) => {
       el.scrollIntoView({ block: 'start' });
     }
   }
+  // In-site links to a desktop address open that view here.
   url = url.replace(/^https?:\/\/(www\.)?kurtiskemple\.com/, '');
-  if (
-    url.startsWith(URLs.archive + '/') &&
-    !anchor.hasAttribute('data-own-page') &&
-    !e.metaKey &&
-    !e.ctrlKey &&
-    !e.shiftKey
-  ) {
-    let i = P.findIndex((p) => url.split('/').filter(Boolean).at(-1) === p.slug);
-    if (i >= 0) {
-      e.preventDefault();
-      openPage('read:' + i);
-    }
+  if (!url.startsWith('/') || anchor.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const [path, fragment] = url.split('#');
+  const code = routeAt[path.split('?')[0].replace(/\/?$/, '/')];
+  if (code && !fragment && !anchor.hasAttribute('data-own-page')) {
+    e.preventDefault();
+    openPage(code);
   }
 });
 addEventListener('keydown', (e) => {
@@ -3106,13 +3080,15 @@ function releaseApp(w) {
     trail = [];
   }
 }
+// After a window closes or shrinks, the address follows what is now on top.
+// It is a new history entry, so Back reopens what was closed.
 function syncPathToTop() {
   const top = overlay();
   if (top) useApp(top);
-  if (top && route) writePath(true);
-  else if (typeof location !== 'undefined' && location.hash.startsWith('#/') && !followingURL) {
+  if (top && route) writePath();
+  else if (typeof location !== 'undefined' && here() !== '/' && !followingURL) {
     try {
-      history.replaceState(null, '', location.pathname + location.search);
+      history.pushState(null, '', '/');
     } catch {}
   }
 }
@@ -3712,5 +3688,5 @@ tick();
 setInterval(tick, 15000);
 updatePlayer();
 paintLayers();
-addEventListener('hashchange', loadPath);
+addEventListener('popstate', loadPath);
 loadPath();
