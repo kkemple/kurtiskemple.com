@@ -131,6 +131,7 @@ export interface GameState {
   time: number;
   shakeTime: number;
   shakeMag: number;
+  wipeoutDelay: number;
   spawnTimer: number;
   trafficTimer: number;
   dissolveTime: number;

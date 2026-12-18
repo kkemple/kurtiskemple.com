@@ -820,6 +820,12 @@ canvas {
   margin-top: 0;
 }
 
+/* .undo-toast sets display after .hidden at equal specificity, so without this
+   the toast always shows (and sits over the route map's RIDE button). */
+.undo-toast.hidden {
+  display: none;
+}
+
 .map-poster .poster-inner {
   gap: 8px;
 }

@@ -1,6 +1,7 @@
 import {
   HI_SCORE_KEY,
   INITIAL_HI_SCORE,
+  MAX_HEALTH,
   SAVE_CORRUPT_KEY,
   SAVE_KEY,
   SAVE_PREV_KEY,
@@ -202,16 +203,50 @@ function parseCheckpoint(value: unknown): SaveCheckpoint | null | undefined {
   return { stage, kind, station, progress };
 }
 
-function parseRun(value: unknown): SaveRun | undefined {
+/**
+ * Set when a parser repairs a value (clamps it into range or drops a bad
+ * entry) so the repaired save is written back. A value of the wrong type is
+ * still a shape failure and makes the save corrupt; an out-of-range value is
+ * not, so retuning a constant (tank size, max health) never wipes a save.
+ */
+interface ParseRepairs {
+  repaired: boolean;
+}
+
+function clampInt(value: number, min: number, max: number, repairs: ParseRepairs): number {
+  const next = Math.min(max, Math.max(min, Math.floor(value)));
+  if (next !== value) repairs.repaired = true;
+  return next;
+}
+
+function clampNum(value: number, min: number, max: number, repairs: ParseRepairs): number {
+  const next = Math.min(max, Math.max(min, value));
+  if (next !== value) repairs.repaired = true;
+  return next;
+}
+
+function parseRun(value: unknown, repairs: ParseRepairs): SaveRun | undefined {
   if (!isObject(value)) return undefined;
   const { score, health, fuelGal, bestCombo, wipeouts, outOfGas } = value;
-  if (!isSafeInt(score) || score < 0) return undefined;
-  if (!isSafeInt(health) || health < 0 || health > 5) return undefined;
-  if (!isFiniteNumber(fuelGal) || fuelGal < 0 || fuelGal > TANK_GALLONS) return undefined;
-  if (!isSafeInt(bestCombo) || bestCombo < 1) return undefined;
-  if (!isSafeInt(wipeouts) || wipeouts < 0) return undefined;
-  if (!isSafeInt(outOfGas) || outOfGas < 0) return undefined;
-  return { score, health, fuelGal, bestCombo, wipeouts, outOfGas };
+  if (
+    !isFiniteNumber(score) ||
+    !isFiniteNumber(health) ||
+    !isFiniteNumber(fuelGal) ||
+    !isFiniteNumber(bestCombo) ||
+    !isFiniteNumber(wipeouts) ||
+    !isFiniteNumber(outOfGas)
+  ) {
+    return undefined;
+  }
+  const big = Number.MAX_SAFE_INTEGER;
+  return {
+    score: clampInt(score, 0, big, repairs),
+    health: clampInt(health, 0, MAX_HEALTH, repairs),
+    fuelGal: clampNum(fuelGal, 0, TANK_GALLONS, repairs),
+    bestCombo: clampInt(bestCombo, 1, big, repairs),
+    wipeouts: clampInt(wipeouts, 0, big, repairs),
+    outOfGas: clampInt(outOfGas, 0, big, repairs),
+  };
 }
 
 function parseStageGoals(value: unknown): SaveStageGoals | undefined {
@@ -231,28 +266,36 @@ function parseStageGoals(value: unknown): SaveStageGoals | undefined {
   };
 }
 
-function parseGoals(value: unknown): Record<string, SaveStageGoals> | undefined {
+function parseGoals(
+  value: unknown,
+  repairs: ParseRepairs,
+): Record<string, SaveStageGoals> | undefined {
   if (!isObject(value)) return undefined;
   const out: Record<string, SaveStageGoals> = {};
   for (const key of Object.keys(value)) {
-    if (!/^\d+$/.test(key)) return undefined;
-    const stageNum = Number(key);
-    if (!Number.isSafeInteger(stageNum) || stageNum < 1 || stageNum > STAGE_COUNT) {
-      return undefined;
+    const stageNum = /^\d+$/.test(key) ? Number(key) : NaN;
+    const parsed =
+      Number.isSafeInteger(stageNum) && stageNum >= 1 && stageNum <= STAGE_COUNT
+        ? parseStageGoals(value[key])
+        : undefined;
+    if (parsed === undefined) {
+      // Lose this one stage's goal progress, not the whole trip.
+      repairs.repaired = true;
+      continue;
     }
-    const parsed = parseStageGoals(value[key]);
-    if (parsed === undefined) return undefined;
     out[key] = parsed;
   }
   return out;
 }
 
-function parseStageList(value: unknown): number[] | undefined {
+function parseStageList(value: unknown, repairs: ParseRepairs): number[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const out: number[] = [];
   for (const item of value) {
-    if (!isSafeInt(item) || item < 1 || item > STAGE_COUNT) return undefined;
-    if (out.includes(item)) return undefined;
+    if (!isSafeInt(item) || item < 1 || item > STAGE_COUNT || out.includes(item)) {
+      repairs.repaired = true;
+      continue;
+    }
     out.push(item);
   }
   return out;
@@ -337,21 +380,23 @@ export function migrate(value: Record<string, unknown>): {
   save: ChopperSave;
   changed: boolean;
 } | null {
+  const repairs: ParseRepairs = { repaired: false };
   const savedAt = value.savedAt;
   if (!isString(savedAt) || savedAt.length === 0) return null;
-  const checkpoint = parseCheckpoint(value.checkpoint);
-  if (checkpoint === undefined) return null;
-  const furthestStage = value.furthestStage;
-  if (!isSafeInt(furthestStage) || furthestStage < 1 || furthestStage > STAGE_COUNT) {
-    return null;
-  }
-  const run = parseRun(value.run);
+  const parsedCheckpoint = parseCheckpoint(value.checkpoint);
+  // An unreadable checkpoint falls back to "continue from the furthest stage".
+  if (parsedCheckpoint === undefined) repairs.repaired = true;
+  const checkpoint = parsedCheckpoint ?? null;
+  const rawFurthest = value.furthestStage;
+  if (!isFiniteNumber(rawFurthest)) return null;
+  const furthestStage = clampInt(rawFurthest, 1, STAGE_COUNT, repairs);
+  const run = parseRun(value.run, repairs);
   if (run === undefined) return null;
-  const goals = parseGoals(value.goals);
+  const goals = parseGoals(value.goals, repairs);
   if (goals === undefined) return null;
-  const cleared = parseStageList(value.cleared);
+  const cleared = parseStageList(value.cleared, repairs);
   if (cleared === undefined) return null;
-  const bonusDone = parseStageList(value.bonusDone);
+  const bonusDone = parseStageList(value.bonusDone, repairs);
   if (bonusDone === undefined) return null;
   const hadTripId = isString(value.tripId) && value.tripId.length > 0;
   const tripId = hadTripId ? (value.tripId as string) : newTripId();
@@ -368,6 +413,7 @@ export function migrate(value: Record<string, unknown>): {
   const normalizedGoals = normalizeGoalsAgainstRoute(goals);
   const v = value.v;
   const changed =
+    repairs.repaired ||
     !isSafeInt(v) ||
     v < SAVE_SCHEMA_VERSION ||
     !hadTripId ||
