@@ -54,6 +54,8 @@ export interface PassingEntity extends SpriteBase {
   variant: string;
   color: string;
   whooshed: boolean;
+  /** Passed within a lane of the bike: only these count as dodges. */
+  nearMiss: boolean;
   dodged: boolean;
 }
 
@@ -206,6 +208,7 @@ export interface HudNodes {
   clearRides: HTMLElement;
   clearFuel: HTMLElement;
   clearMiles: HTMLElement;
+  nextStageBtn: HTMLButtonElement;
   failedTitle: HTMLElement;
   failedGoals: HTMLElement;
   failedRide: HTMLElement;

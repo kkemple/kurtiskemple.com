@@ -829,6 +829,13 @@ canvas {
 /* The map has more to show than the 16:9 frame holds: the poster is capped
    at the frame's height, the body scrolls, and RIDE and CLOSE stay pinned
    below it so they can always be reached. */
+/* The map opens over other screens (pause, victory). It sits earlier in the
+   page than they do, so without this the pause screen covered it and took
+   its clicks. */
+#mapOverlay {
+  z-index: 50;
+}
+
 .map-poster {
   max-height: 100%;
 }

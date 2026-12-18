@@ -155,6 +155,12 @@ export interface Session {
   wipeouts: number;
   outOfGasCount: number;
   stageStartHealth: number;
+  /**
+   * Replaying a stage already cleared, from the route map. A practice ride
+   * scores for show only: the saved run, its checkpoint and the hi score are
+   * left as they were, so replays can't be farmed for points.
+   */
+  practice: boolean;
 }
 
 function createGameState(): GameState {
@@ -237,6 +243,7 @@ function asPersistHost(session: Session): PersistHost {
     tripId: session.tripId,
     storageBlocked: session.storageBlocked,
     hiScore: session.hiScore,
+    practice: session.practice,
     betweenStages:
       session.game.mode === "stageClear" ||
       session.game.mode === "rest" ||
@@ -264,9 +271,16 @@ function writeCheckpoint(session: Session): void {
   // A fresh browser starts with no save ("missing"). Once one is written the
   // title must offer Continue, not a START TRIP that wipes the run.
   if (result === "saved" && !session.storageBlocked) session.saveStatus = "ok";
-  if (session.game.score > session.hiScore) {
-    session.hiScore = session.game.score;
-  }
+}
+
+/**
+ * Record a hi score only from a score the run has committed to: a checkpoint,
+ * a stage clear or the win. Points that a wipeout or running out of gas takes
+ * back, and points from a practice ride, never reach it.
+ */
+function commitHiScore(session: Session, score: number): void {
+  if (session.practice || score <= session.hiScore) return;
+  session.hiScore = score;
   saveHiScore(session.hiScore);
 }
 
@@ -305,6 +319,7 @@ export function createSession(audio: SoundEngine, hud: HudNodes): Session {
     wipeouts: initial.save.run.wipeouts,
     outOfGasCount: initial.save.run.outOfGas,
     stageStartHealth: INITIAL_HEALTH,
+    practice: false,
   };
 }
 
@@ -468,7 +483,11 @@ function renderProgressStrip(session: Session): void {
 
 export function updateHud(session: Session): void {
   setText(session.hud.score, formatScore(session.game.score));
-  setText(session.hud.hiScore, formatScore(session.hiScore));
+  // Shown live, but only saved from committed scores (commitHiScore).
+  setText(
+    session.hud.hiScore,
+    formatScore(session.practice ? session.hiScore : Math.max(session.hiScore, session.game.score)),
+  );
   setText(session.hud.speed, formatSpeed(session.game.speed));
   setText(session.hud.combo, formatCombo(session.game.combo));
   setText(session.hud.zone, formatStageLabel(session.game.stageIndex));
@@ -584,11 +603,13 @@ function beginStage(
 
 export function startGame(session: Session): void {
   session.audio.unlock();
+  session.practice = false;
   beginStage(session, INITIAL_STAGE_INDEX, null, false);
 }
 
 export function continueGame(session: Session): void {
   session.audio.unlock();
+  session.practice = false;
   const save = session.save;
   const stageIndex = continueStageIndex(save);
   const stage = stageAt(stageIndex);
@@ -694,18 +715,40 @@ export function rideStageFromMap(session: Session, stageNumber: number): void {
   }
   session.audio.unlock();
   const stageIndex = stageNumber - 1;
+  const cleared = session.save.cleared.includes(stageNumber);
+  if (!cleared && !session.practice && session.game.mode === "paused" &&
+      stageIndex === session.game.stageIndex) {
+    // The stage being ridden right now: the same as RESTART STAGE, which takes
+    // back this ride's points. RIDE used to keep them.
+    restartCurrentStage(session);
+    return;
+  }
+  if (!cleared && stageIndex === continueStageIndex(session.save)) {
+    // The trip's next stage: carry on from its checkpoint, gas station
+    // included, rather than starting the stage over.
+    continueGame(session);
+    return;
+  }
   const stage = stageAt(stageIndex);
   const entry = session.save.goals[String(stageNumber)];
   const goals = goalsFromSave(stage, entry);
-  const keepScore = session.save.run.score > 0 || session.save.cleared.length > 0;
-  // Set the run before beginStage so its stage-start checkpoint, stage score
-  // and stage-start health capture these values, not the previous session's.
-  if (keepScore) {
-    session.game.score = session.save.run.score;
+  session.practice = cleared;
+  if (cleared) {
+    session.game.score = INITIAL_SCORE;
+    session.game.scoreCarry = 0;
     session.game.health = Math.max(session.save.run.health, WIPEOUT_RETURN_HEALTH);
-    session.game.bestCombo = session.save.run.bestCombo;
+    beginStage(session, stageIndex, goals, true);
+  } else {
+    const keepScore = session.save.run.score > 0 || session.save.cleared.length > 0;
+    // Set the run before beginStage so its stage-start checkpoint, stage score
+    // and stage-start health capture these values, not the previous session's.
+    if (keepScore) {
+      session.game.score = session.save.run.score;
+      session.game.health = Math.max(session.save.run.health, WIPEOUT_RETURN_HEALTH);
+      session.game.bestCombo = session.save.run.bestCombo;
+    }
+    beginStage(session, stageIndex, goals, keepScore);
   }
-  beginStage(session, stageIndex, goals, keepScore);
   session.game.ridesTaken = (entry?.rides ?? 0) + 1;
   writeCheckpoint(session);
 }
@@ -784,10 +827,6 @@ function showWipeout(session: Session): void {
   session.game.mode = "gameover";
   session.audio.updateEngine(0, false, false);
   session.audio.stopMusic();
-  if (session.game.score > session.hiScore) {
-    session.hiScore = session.game.score;
-    saveHiScore(session.hiScore);
-  }
   session.game.wipeoutReturnLabel = wipeoutReturnLine(session);
   session.hud.wipeoutLine.textContent = session.game.wipeoutReturnLabel;
   session.hud.goScore.textContent = formatFinalScore(session.game.score);
@@ -841,18 +880,22 @@ function showStageClear(session: Session): void {
   session.game.mode = "stageClear";
   session.audio.updateEngine(0, false, false);
   session.audio.stopMusic();
-  const bonus = stageClearBonus(session.game.ridesTaken);
+  const bonus = session.practice ? 0 : stageClearBonus(session.game.ridesTaken);
   const hadBonus = bonusGoalDone(session.goals, stage);
-  if (hadBonus) {
+  if (hadBonus && !session.practice) {
     session.game.score += BONUS_GOAL_SCORE;
   }
   session.game.score += bonus;
   const host = asPersistHost(session);
   markStageCleared(host, session.game.stageIndex, hadBonus);
   session.save = host.save;
+  commitHiScore(session, session.game.score);
   writeCheckpoint(session);
-  session.hud.clearTitle.textContent = "STAGE CLEAR!";
-  session.hud.clearSubtitle.textContent = `WELCOME TO ${stage.toCity.toUpperCase()}.`;
+  session.hud.clearTitle.textContent = session.practice ? "PRACTICE CLEAR!" : "STAGE CLEAR!";
+  session.hud.clearSubtitle.textContent = session.practice
+    ? "REPLAYS DON'T CHANGE YOUR TRIP SCORE."
+    : `WELCOME TO ${stage.toCity.toUpperCase()}.`;
+  session.hud.nextStageBtn.textContent = session.practice ? "BACK TO TRIP" : "NEXT STAGE";
   renderGoalList(session, session.hud.clearGoals, false);
   session.hud.clearScore.textContent = formatFinalScore(
     session.game.score - session.game.stageScore,
@@ -940,10 +983,7 @@ function recordWin(session: Session): void {
       outOfGas: session.outOfGasCount,
     },
   };
-  if (session.game.score > session.hiScore) {
-    session.hiScore = session.game.score;
-  }
-  saveHiScore(session.hiScore);
+  commitHiScore(session, session.game.score);
   if (!session.storageBlocked) {
     noteSaveResult(session, writeSave(session.save));
   }
@@ -1014,6 +1054,11 @@ export function advanceFromRest(session: Session): void {
 
 export function advanceFromStageClear(session: Session): void {
   if (session.game.mode !== "stageClear") return;
+  if (session.practice) {
+    // Back to where the trip was: the save was left untouched by the replay.
+    continueGame(session);
+    return;
+  }
   if (session.game.stageIndex >= STAGE_COUNT - 1) {
     startFinaleRide(session);
     return;
@@ -1029,6 +1074,10 @@ export function rerideStage(session: Session): void {
   if (session.game.mode !== "stageFailed") return;
   const kept = session.goals.map((goal) => ({ ...goal }));
   session.game.ridesTaken += 1;
+  // Like RESTART STAGE, the failed ride's points go: keeping them made failing
+  // on purpose the best way to score.
+  session.game.score = session.game.stageScore;
+  session.game.scoreCarry = 0;
   beginStage(session, session.game.stageIndex, kept, true);
   session.game.health = Math.max(session.game.health, WIPEOUT_RETURN_HEALTH);
   renderHealthBar(session);
@@ -1297,6 +1346,7 @@ function spawnPassingVehicle(session: Session, warning: Warning): void {
         variant: warning.variant,
         color: warning.color,
         whooshed: false,
+        nearMiss: false,
         dodged: false,
         x: -135,
         y: warning.y,
@@ -1314,6 +1364,7 @@ function spawnPassingVehicle(session: Session, warning: Warning): void {
         variant: warning.variant,
         color: warning.color,
         whooshed: false,
+        nearMiss: false,
         dodged: false,
         x: -135,
         y: warning.y,
@@ -1429,6 +1480,7 @@ function checkStations(session: Session): void {
         health: session.game.health,
         goalProgress: session.goals.map((goal) => ({ ...goal })),
       };
+      commitHiScore(session, session.game.score);
       writeCheckpoint(session);
       addPopup(
         session,
@@ -1713,6 +1765,11 @@ export function update(session: Session, dt: number): void {
       player.vz = 0;
       player.trickPose = "none";
       player.airTricks = 0;
+      // A jump with tricks counts once for the big-air-trick goals, however
+      // many tricks it held.
+      if (player.airHadTrick) {
+        onGoalComplete(session, noteBigAirTrick(session.goals, currentStage(session)));
+      }
       player.airHadTrick = false;
       if (impact > 180) {
         shake(session, Math.min(10, impact / 50), 0.18);
@@ -1778,6 +1835,7 @@ export function update(session: Session, dt: number): void {
       entity.x += entity.vx * f;
       if (!entity.whooshed && entity.x > player.x - 40) {
         entity.whooshed = true;
+        entity.nearMiss = Math.abs(entity.y - player.y) <= LANE_H * 1.1;
         session.audio.sfxWhoosh();
       }
       for (let n = spawnCount(0.3, f); n > 0; n -= 1) {
@@ -1794,8 +1852,11 @@ export function update(session: Session, dt: number): void {
         session.particles.push(exhaust);
       }
       if (entity.x > VIEW_W + 170) {
-        if (!entity.hit && !entity.bashed && !entity.dodged) {
+        // Only a vehicle that came by in the bike's lane or the next one
+        // counts; ones three lanes over used to count just for surviving.
+        if (!entity.hit && !entity.bashed && !entity.dodged && entity.nearMiss) {
           entity.dodged = true;
+          addPopup(session, player.x + 40, player.y - 70, "DODGE!", "#00c4b4", 13);
           onGoalComplete(
             session,
             noteDodge(session.goals, currentStage(session)),
@@ -1911,11 +1972,12 @@ export function update(session: Session, dt: number): void {
       } else if (entity.type === "wrench") {
         entity.hit = true;
         session.entities.splice(index, 1);
-        if (game.health < game.maxHealth) {
+        const healed = game.health < game.maxHealth;
+        if (healed) {
           game.health += 1;
           renderHealthBar(session);
         }
-        addPoints(session, 200, "+1 HEALTH!", "#00c4b4");
+        addPoints(session, 200, healed ? "+1 HEALTH!" : "HEALTH FULL", "#00c4b4");
         session.audio.sfxPickup();
         onGoalComplete(
           session,
@@ -1986,14 +2048,6 @@ export function update(session: Session, dt: number): void {
         }
       }
     }
-  }
-
-  if (player.airHadTrick && player.z > 20) {
-    onGoalComplete(
-      session,
-      noteBigAirTrick(session.goals, currentStage(session)),
-    );
-    player.airHadTrick = false;
   }
 
   checkStageEnd(session);
