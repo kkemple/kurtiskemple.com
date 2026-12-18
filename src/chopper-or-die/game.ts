@@ -325,27 +325,41 @@ function announce(session: Session, text: string): void {
   session.hud.liveRegion.textContent = text;
 }
 
+// The HUD is refreshed every frame, so each writer below touches the DOM only
+// when the value it shows has changed. Rebuilding it per frame churned
+// thousands of nodes a second and re-announced the aria-live goal list.
+
+function setText(node: HTMLElement, text: string): void {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+function setClass(node: Element, className: string): void {
+  if (node.className !== className) node.className = className;
+}
+
+function syncChildCount(host: HTMLElement, count: number, tag: string): void {
+  while (host.children.length > count) host.lastElementChild?.remove();
+  while (host.children.length < count) host.appendChild(document.createElement(tag));
+}
+
 export function renderHealthBar(session: Session): void {
   const host = session.hud.health;
-  host.replaceChildren();
+  syncChildCount(host, session.game.maxHealth, "span");
   for (let index = 0; index < session.game.maxHealth; index += 1) {
-    const pip = document.createElement("span");
-    pip.className = healthPipClass(index, session.game.health);
-    host.appendChild(pip);
+    const pip = host.children[index];
+    if (pip !== undefined) setClass(pip, healthPipClass(index, session.game.health));
   }
 }
 
 function renderFuelGauge(session: Session): void {
   const host = session.hud.fuelSegments;
-  host.replaceChildren();
+  syncChildCount(host, TANK_GALLONS, "span");
   const filled = Math.ceil(session.game.fuelGal);
   for (let index = 0; index < TANK_GALLONS; index += 1) {
-    const seg = document.createElement("span");
-    seg.className =
-      index < filled ? "fuel-seg" : "fuel-seg empty";
-    host.appendChild(seg);
+    const seg = host.children[index];
+    if (seg !== undefined) setClass(seg, index < filled ? "fuel-seg" : "fuel-seg empty");
   }
-  session.hud.fuelValue.textContent = formatFuel(session.game.fuelGal);
+  setText(session.hud.fuelValue, formatFuel(session.game.fuelGal));
   const low = session.game.fuelGal < LOW_FUEL_GAL;
   session.hud.fuelGauge.classList.toggle("low", low);
   const blinkOn =
@@ -353,55 +367,83 @@ function renderFuelGauge(session: Session): void {
   session.hud.fuelGauge.classList.toggle("blink", blinkOn);
 }
 
-function goalRowHtml(
+function createGoalRow(): HTMLElement {
+  const row = document.createElement("li");
+  const mark = document.createElement("span");
+  mark.className = "goal-mark";
+  row.append(mark, document.createTextNode(""));
+  return row;
+}
+
+function fillGoalRow(
+  row: Element,
   progress: GoalProgress,
   stage: StageDef,
   compact: boolean,
-): HTMLElement {
+): void {
   const def = stage.goals.find((goal) => goal.id === progress.id);
   if (def === undefined) {
     throw new Error(`Missing goal ${progress.id}`);
   }
-  const row = document.createElement("li");
-  row.className = "goal-row";
-  if (progress.done) row.classList.add("done");
-  if (!def.required) row.classList.add("bonus");
+  let className = "goal-row";
+  if (progress.done) className += " done";
+  if (!def.required) className += " bonus";
+  setClass(row, className);
+  const mark = row.firstElementChild;
+  const text = row.lastChild;
+  if (!(mark instanceof HTMLElement) || !(text instanceof Text)) {
+    throw new Error("Goal row is missing its mark or text");
+  }
+  setText(mark, progress.done ? "✓" : "•");
   const label = compact ? def.shortLabel : def.label;
-  const mark = document.createElement("span");
-  mark.className = "goal-mark";
-  mark.textContent = progress.done ? "✓" : "•";
   const count = `${Math.min(progress.count, def.target)}/${def.target}`;
   const bonus = def.required ? "" : " BONUS";
-  row.append(mark, document.createTextNode(` ${label} ${count}${bonus}`));
-  return row;
+  const line = ` ${label} ${count}${bonus}`;
+  if (text.data !== line) text.data = line;
 }
 
 function renderGoalList(session: Session, host: HTMLElement, compact: boolean): void {
   const stage = currentStage(session);
-  host.replaceChildren();
-  for (const progress of session.goals) {
-    host.appendChild(goalRowHtml(progress, stage, compact));
+  const key = String(stage.id);
+  // Rows are rebuilt only for a new stage; otherwise each row is edited in
+  // place, so a live region announces just the row that changed.
+  if (host.dataset.stage !== key || host.children.length !== session.goals.length) {
+    host.replaceChildren(...session.goals.map(() => createGoalRow()));
+    host.dataset.stage = key;
   }
+  session.goals.forEach((progress, index) => {
+    const row = host.children[index];
+    if (row !== undefined) fillGoalRow(row, progress, stage, compact);
+  });
+}
+
+function renderProgressTicks(host: HTMLElement, stage: StageDef): void {
+  const key = String(stage.id);
+  if (host.dataset.stage === key) return;
+  host.dataset.stage = key;
+  host.replaceChildren();
+  for (const frac of stage.stationFractions) {
+    const tick = document.createElement("span");
+    tick.className = "progress-tick station";
+    tick.style.left = `${(frac * 100).toFixed(2)}%`;
+    host.appendChild(tick);
+  }
+  const city = document.createElement("span");
+  city.className = "progress-tick city";
+  city.style.left = "100%";
+  host.appendChild(city);
 }
 
 function renderProgressStrip(session: Session): void {
   const stage = currentStage(session);
   const p = stageProgress(session.game.stageDistance, stage);
-  session.hud.progressFill.style.width = `${(p * 100).toFixed(2)}%`;
-  const milesDone = session.game.stageDistance / MILES_TO_UNITS;
-  session.hud.progressLabel.textContent = `${Math.floor(milesDone)} / ${stage.miles} MI`;
-  const ticks = session.hud.progressTicks;
-  ticks.replaceChildren();
-  for (const frac of stage.stationFractions) {
-    const tick = document.createElement("span");
-    tick.className = "progress-tick station";
-    tick.style.left = `${(frac * 100).toFixed(2)}%`;
-    ticks.appendChild(tick);
+  const width = `${(p * 100).toFixed(2)}%`;
+  if (session.hud.progressFill.style.width !== width) {
+    session.hud.progressFill.style.width = width;
   }
-  const city = document.createElement("span");
-  city.className = "progress-tick city";
-  city.style.left = "100%";
-  ticks.appendChild(city);
+  const milesDone = session.game.stageDistance / MILES_TO_UNITS;
+  setText(session.hud.progressLabel, `${Math.floor(milesDone)} / ${stage.miles} MI`);
+  renderProgressTicks(session.hud.progressTicks, stage);
 
   let ahead = false;
   for (let index = 0; index < stage.stationFractions.length; index += 1) {
@@ -416,11 +458,11 @@ function renderProgressStrip(session: Session): void {
 }
 
 export function updateHud(session: Session): void {
-  session.hud.score.textContent = formatScore(session.game.score);
-  session.hud.hiScore.textContent = formatScore(session.hiScore);
-  session.hud.speed.textContent = formatSpeed(session.game.speed);
-  session.hud.combo.textContent = formatCombo(session.game.combo);
-  session.hud.zone.textContent = formatStageLabel(session.game.stageIndex);
+  setText(session.hud.score, formatScore(session.game.score));
+  setText(session.hud.hiScore, formatScore(session.hiScore));
+  setText(session.hud.speed, formatSpeed(session.game.speed));
+  setText(session.hud.combo, formatCombo(session.game.combo));
+  setText(session.hud.zone, formatStageLabel(session.game.stageIndex));
   renderFuelGauge(session);
   renderGoalList(session, session.hud.goalList, true);
   renderGoalList(session, session.hud.pauseGoals, false);
