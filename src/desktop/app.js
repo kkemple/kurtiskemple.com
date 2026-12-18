@@ -393,6 +393,7 @@ function loadPath() {
   followingURL = true;
   try {
     if (!code) {
+      for (const w of apps) if (!w.hidden && previewOf(w)) shrinkApp(w);
       if (overlay()) {
         tuckApps(null);
         paintLayers();
@@ -696,11 +697,11 @@ function help() {
   const topics = [
     [
       'Move between apps',
-      'Select a desktop icon, a preview title, or an item in File. Each app keeps its place while it’s open. The bottom bar switches between windows. On a phone, use Menu to switch apps or the minus button to return to the desktop.',
+      'Each app has one window. Select a desktop icon to bring its window back to the desktop. Select its title, anything inside it, or the square button to open it full screen. The minus button returns it to its place on the desktop and the × closes it. The bottom bar switches between windows.',
     ],
     [
       'Arrange the desktop',
-      'Drag a title bar to move a window, or right-click to bring it forward. Double-click the striped area to expand. Use the corner to resize. Reset layout closes the apps and restores the eight previews.',
+      'Drag a title bar to move a window, or right-click to bring it forward. Double-click the striped area to open it full screen. Use the corner to resize. Reset layout puts every window back in its place.',
     ],
     [
       'Read and save essays',
@@ -894,6 +895,8 @@ document.addEventListener('click', (e) => {
       dest.session.returnTo = source || null;
     }
     e.preventDefault();
+    if (a.closest('.space nav.apps') && Object.values(sections6).includes(a.dataset.action))
+      return showWindow(a.dataset.action);
     navigate(a.dataset.action);
     return;
   }
@@ -3006,6 +3009,58 @@ function tuckApps(except) {
       w.classList.remove('active');
     }
 }
+/* One window per app. A preview on the desktop and its app window are the same
+   window in two sizes: the preview is its desktop size, the app is full screen. */
+const previewOf = (app) => {
+  const id = Object.keys(sections6).find((p) => 'app-' + sections6[p] === app?.id);
+  return id ? document.getElementById(id) : null;
+};
+const appOf = (preview) => (sections6[preview?.id] ? instance(sections6[preview.id]) : null);
+// Put a preview back at its desktop size and place.
+function restoreSize(p) {
+  if (p.id === 'science') Science.setExpanded(false);
+  p.classList.remove('enlarged');
+  p.removeAttribute('style');
+}
+// Close an app window without stopping its sound or releasing it to the dock.
+function dropApp(w) {
+  if (w === dragOwner) stopDrag();
+  w.hidden = true;
+  w.dataset.min = 'n';
+  w.classList.remove('active', 'enlarged');
+  releaseApp(w);
+}
+// Shrink a full-screen app back to its window on the desktop.
+function shrinkApp(w) {
+  const p = previewOf(w);
+  if (!p) return hideWin(w, true);
+  restoreSize(p);
+  p.hidden = false;
+  p.dataset.min = 'n';
+  dropApp(w);
+  front(p);
+  syncPathToTop();
+  clearTitle();
+}
+// A desktop icon: show that app's window at its desktop size.
+function showWindow(section) {
+  const app = instance(section);
+  const p = previewOf(app);
+  if (!p) return openPage(section);
+  if (app && (!app.hidden || app.dataset.min === 'y')) dropApp(app);
+  restoreSize(p);
+  front(p);
+  paintLayers();
+  syncPathToTop();
+  clearTitle();
+}
+// □ and double-click: a preview opens full screen, a full-screen app shrinks back.
+function maximize(w) {
+  if (small()) return zoom(w);
+  if (isApp(w)) return previewOf(w) ? shrinkApp(w) : zoom(w);
+  if (w.id === 'science' || !appOf(w)) return zoom(w);
+  openPage(sections6[w.id]);
+}
 function front(w, lift = true) {
   if (!w) return;
   if (lift) {
@@ -3017,6 +3072,15 @@ function front(w, lift = true) {
     if (small()) tuckApps(w);
     w.hidden = false;
     w.dataset.min = 'n';
+    const p = isApp(w) && previewOf(w);
+    if (p) {
+      if (p.id === 'science') Science.pause();
+      if (p === dragOwner) stopDrag();
+      p.hidden = true;
+      p.dataset.min = 'n';
+      p.classList.remove('active');
+      if (!small()) w.classList.add('enlarged');
+    }
   }
   raise(w);
   if (lift) {
@@ -3374,8 +3438,15 @@ function act(k, v) {
       syncPathToTop();
     }
   }
-  if (k === 'close' || k === 'min') hideWin(w, k === 'min');
-  if (k === 'max') zoom(w);
+  if (k === 'close') hideWin(w, false);
+  if (k === 'min') {
+    if (isApp(w)) shrinkApp(w);
+    else if (appOf(w)) {
+      restoreSize(w);
+      front(w);
+    } else hideWin(w, true);
+  }
+  if (k === 'max') maximize(w);
   if (k === 'snap') {
     shot = (shot + Number(v) + film.length) % film.length;
     refreshShot();
@@ -3446,7 +3517,7 @@ windows.forEach((w) => {
     raise(w);
   };
   bar.ondblclick = (e) => {
-    if (!small() && !e.target.closest('button,a')) zoom(w);
+    if (!small() && !e.target.closest('button,a')) maximize(w);
   };
   bar.onpointerdown = (e) => {
     if (
