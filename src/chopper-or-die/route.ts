@@ -29,11 +29,11 @@ export const STAGE_SEMITONE_OFFSETS: readonly number[] = [
 ];
 export const MILES_TO_UNITS = 1000;
 export const TANK_GALLONS = 5;
-export const MPG = 47;
-export const USABLE_TANK_FRACTION = 0.8;
-export const SAFE_RANGE_MI = TANK_GALLONS * USABLE_TANK_FRACTION * MPG;
+const MPG = 47;
+const USABLE_TANK_FRACTION = 0.8;
+const SAFE_RANGE_MI = TANK_GALLONS * USABLE_TANK_FRACTION * MPG;
 export const BONUS_GOAL_SCORE = 1000;
-export const STAGE_CLEAR_BONUS_BASE = 5000;
+const STAGE_CLEAR_BONUS_BASE = 5000;
 export const OUT_OF_GAS_SCORE_FRACTION = 0.1;
 export const LOW_FUEL_GAL = 1;
 export const GAS_CAN_GAL = 1;
@@ -55,7 +55,7 @@ export type GoalKind =
   | "big_air_trick"
   | "slugger";
 
-export interface StageColors {
+interface StageColors {
   skyTop: string;
   skyMid: string;
   skyBot: string;
@@ -73,7 +73,7 @@ export interface StageGoalDef {
   required: boolean;
 }
 
-export interface StagePacing {
+interface StagePacing {
   trafficInterval: number;
   spawnInterval: number;
 }

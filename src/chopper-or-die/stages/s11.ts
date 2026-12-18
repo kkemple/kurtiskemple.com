@@ -9,14 +9,14 @@ import {
   STATE_CROSSING_S11,
   WHITE,
   scrollForParallaxBand,
-} from "./palette";
+} from "../palette";
 
 import {
   billboard,
   gasSign,
   pineTree,
   sign,
-} from "./scenery-props";
+} from "../scenery-props";
 import {
   bayer,
   blit,
@@ -32,13 +32,19 @@ import {
   smooth,
   wrap,
   type PixelCanvas,
-} from "./pixel";
-import { cachedLayer, tiledLayer } from "./layer-cache";
+} from "../pixel";
+import { cachedLayer, tiledLayer } from "../layer-cache";
+import {
+  type Bounds,
+  boxesOverlap,
+  parallaxOffset,
+  stackArt,
+  type StageArt,
+} from "./common";
 
-export const STAGE_ID = 11;
-export const STATE_CROSSING = STATE_CROSSING_S11;
+const STATE_CROSSING = STATE_CROSSING_S11;
 
-export const S11 = {
+const S11 = {
   skyTop: "#3b5b7a",
   skyHigh: "#5a7a96",
   skyMid: "#8aa3b4",
@@ -69,20 +75,10 @@ const CLOUD_LOOP = ART_W;
 
 type PropSlot = readonly [string, number];
 
-function parallaxOffset(
-  scroll: number,
-  parallax: number,
-  band: "far" | "mid" | "gameplay",
-  loop: number,
-): number {
-  const s = scrollForParallaxBand(scroll, band);
-  return wrap(Math.round((s * parallax) / 2), loop);
-}
+const NR_W = 160;
+const NR_H = 70;
 
-export const NR_W = 160;
-export const NR_H = 70;
-
-export function newRiverGorge(): PixelCanvas {
+function newRiverGorge(): PixelCanvas {
   const [c, g] = mk(NR_W + 2, NR_H + 2);
   g.translate(1, 1);
   const deckY = 28;
@@ -124,10 +120,10 @@ export function newRiverGorge(): PixelCanvas {
   return outline(c, S11.steelShadow);
 }
 
-export const CAP_W = 72;
-export const CAP_H = 78;
+const CAP_W = 72;
+const CAP_H = 78;
 
-export function capitolDome(): PixelCanvas {
+function capitolDome(): PixelCanvas {
   const [c, g] = mk(CAP_W + 2, CAP_H + 2);
   g.translate(1, 1);
   const cx = Math.floor(CAP_W / 2);
@@ -196,7 +192,7 @@ function roadsidePine(): PixelCanvas {
 const propArt = new Map<string, PixelCanvas | undefined>();
 
 /** Prop art by kind, built once. Shared: draw it, never draw onto it. */
-export function propImage(kind: string): PixelCanvas | undefined {
+function propImage(kind: string): PixelCanvas | undefined {
   if (!propArt.has(kind)) propArt.set(kind, buildPropImage(kind));
   return propArt.get(kind);
 }
@@ -212,7 +208,7 @@ function buildPropImage(kind: string): PixelCanvas | undefined {
   return undefined;
 }
 
-export const FRAME_PROPS = {
+const FRAME_PROPS = {
   p05: [
     ["ky", 40],
     ["fence", 120],
@@ -265,7 +261,7 @@ function propsForProgress(p: number): readonly PropSlot[] {
   return FRAME_PROPS.p90;
 }
 
-export function propsForStage(p: number, scroll: number): readonly PropSlot[] {
+function propsForStage(p: number, scroll: number): readonly PropSlot[] {
   const scrollS = scrollForParallaxBand(scroll, "gameplay");
   const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
   return propsForProgress(p).map(
@@ -273,20 +269,14 @@ export function propsForStage(p: number, scroll: number): readonly PropSlot[] {
   );
 }
 
-export type Bounds = { x0: number; y0: number; x1: number; y1: number };
-
-export function gorgeIdentifyingBox(progress: number): Bounds {
+function gorgeIdentifyingBox(progress: number): Bounds {
   const cx = Math.round(heroCenterX(NR_W * 2, progress) / 2);
   const x = Math.round(cx - NR_W / 2 - 1);
   const y = HORIZON - NR_H - 1;
   return { x0: x, y0: y, x1: x + NR_W + 2, y1: y + NR_H + 2 };
 }
 
-function boxesOverlap(a: Bounds, b: Bounds): boolean {
-  return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-}
-
-export function propSlotDrawBounds(slot: PropSlot): Bounds | null {
+function propSlotDrawBounds(slot: PropSlot): Bounds | null {
   const kind = slot[0];
   const x = slot[1];
   const img = propImage(kind);
@@ -307,7 +297,7 @@ function filterPropSlots(
   });
 }
 
-export function placedPropSlots(p: number, scroll: number): readonly PropSlot[] {
+function placedPropSlots(p: number, scroll: number): readonly PropSlot[] {
   const exclude =
     p >= 0.2 && p <= 0.8 ? gorgeIdentifyingBox(p) : undefined;
   return filterPropSlots(propsForStage(p, scroll), exclude);
@@ -523,7 +513,7 @@ function capitolCx(p: number): number {
   return 960 + CAP_W - ((p - 0.42) / 0.28) * (960 + CAP_W * 2);
 }
 
-export function hero(p: number): PixelCanvas {
+function hero(p: number): PixelCanvas {
   const [c, g] = mk();
   if (p >= 0.42 && p <= 0.72) {
     const img = capitolCached();
@@ -567,36 +557,30 @@ function buildFg(): PixelCanvas {
   return c;
 }
 
-function stack(layers: readonly PixelCanvas[]): PixelCanvas {
-  const [c, g] = mk();
-  for (const layer of layers) g.drawImage(layer, 0, 0);
-  return c;
-}
-
-export function skyLayer(p: number, scroll: number): PixelCanvas {
+function skyLayer(p: number, scroll: number): PixelCanvas {
   const mist = mistBands(scroll);
-  return stack([sky(), sunDisk(p), clouds(scroll), mist.back]);
+  return stackArt([sky(), sunDisk(p), clouds(scroll), mist.back]);
 }
 
-export function midLayer(p: number, scroll: number): PixelCanvas {
+function midLayer(p: number, scroll: number): PixelCanvas {
   return mid(scroll, p);
 }
 
-export function heroLayer(p: number): PixelCanvas {
+function heroLayer(p: number): PixelCanvas {
   return hero(p);
 }
 
-export function propsLayer(p: number, scroll: number): PixelCanvas {
+function propsLayer(p: number, scroll: number): PixelCanvas {
   const mist = mistBands(scroll);
-  return stack([mist.front, props(placedPropSlots(p, scroll))]);
+  return stackArt([mist.front, props(placedPropSlots(p, scroll))]);
 }
 
-export function fgLayer(scroll: number): PixelCanvas {
+function fgLayer(scroll: number): PixelCanvas {
   void scroll;
   return fg();
 }
 
-export function composeBackground(
+function composeBackground(
   g: CanvasRenderingContext2D,
   progress: number,
   scroll: number,
@@ -617,6 +601,16 @@ export function composeBackground(
   }
 }
 
-export function composeForeground(g: CanvasRenderingContext2D): void {
+function composeForeground(g: CanvasRenderingContext2D): void {
   g.drawImage(fg(), 0, 0, ART_W * 2, ART_H * 2);
 }
+
+export const art: StageArt = {
+  sky: skyLayer,
+  mid: midLayer,
+  hero: heroLayer,
+  props: propsLayer,
+  fg: fgLayer,
+  composeBackground,
+  composeForeground: (g) => composeForeground(g),
+};

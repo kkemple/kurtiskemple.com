@@ -8,7 +8,7 @@ import {
   TANK_GALLONS,
 } from "./route";
 
-export function milesFromDistanceUnits(units: number): number {
+function milesFromDistanceUnits(units: number): number {
   return units / MILES_TO_UNITS;
 }
 

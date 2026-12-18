@@ -44,7 +44,7 @@ function stageKey(stageNumber: number): string {
   return String(stageNumber);
 }
 
-export function goalsToSave(
+function goalsToSave(
   stage: StageDef,
   progress: readonly GoalProgress[],
   rides: number,
@@ -84,7 +84,7 @@ export function goalsFromSave(
   });
 }
 
-export function checkpointToSave(
+function checkpointToSave(
   memory: CheckpointMemory | null,
   stageIndex: number,
   stageDistance: number,
@@ -131,7 +131,7 @@ export function checkpointFromSave(
   };
 }
 
-export function syncSaveFromHost(host: PersistHost): ChopperSave {
+function syncSaveFromHost(host: PersistHost): ChopperSave {
   const stageNumber = host.stageIndex + 1;
   const stage = stageAt(host.stageIndex);
   const goals = { ...host.save.goals };
@@ -159,7 +159,7 @@ export function syncSaveFromHost(host: PersistHost): ChopperSave {
  * "conflict": the stored save belongs to another trip or a newer game version
  * and was left alone. "failed": the write itself failed.
  */
-export type PersistResult = "saved" | "conflict" | "failed";
+type PersistResult = "saved" | "conflict" | "failed";
 
 export function persistHost(host: PersistHost): PersistResult {
   if (host.storageBlocked) {

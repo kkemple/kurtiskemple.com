@@ -9,13 +9,13 @@ import {
 } from "./constants.ts";
 import { STAGE_COUNT, stageAt, TANK_GALLONS } from "./route.ts";
 
-export interface ScoreStorage {
+interface ScoreStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem?(key: string): void;
 }
 
-export type CheckpointKind = "start" | "gas";
+type CheckpointKind = "start" | "gas";
 
 export interface SaveCheckpoint {
   stage: number;
@@ -24,7 +24,7 @@ export interface SaveCheckpoint {
   progress: number;
 }
 
-export interface SaveRun {
+interface SaveRun {
   score: number;
   health: number;
   fuelGal: number;
@@ -40,19 +40,19 @@ export interface SaveStageGoals {
   rides: number;
 }
 
-export interface SaveUndo {
+interface SaveUndo {
   available: boolean;
   clearedInTrip: number;
 }
 
-export interface SaveCompleted {
+interface SaveCompleted {
   count: number;
   bestScore: number;
 }
 
-export type ReducedMotionSetting = "auto" | "on" | "off";
+type ReducedMotionSetting = "auto" | "on" | "off";
 
-export interface SaveSettings {
+interface SaveSettings {
   muted: boolean;
   reducedMotion: ReducedMotionSetting;
   seenTutorial: boolean;
@@ -80,7 +80,7 @@ export type SaveReadStatus =
   | "newer"
   | "blocked";
 
-export interface SaveReadResult {
+interface SaveReadResult {
   status: SaveReadStatus;
   save: ChopperSave | null;
   raw: string | null;
@@ -154,7 +154,7 @@ export function saveHiScore(value: number, storage?: ScoreStorage): boolean {
   }
 }
 
-export function storageIsBlocked(storage?: ScoreStorage): boolean {
+function storageIsBlocked(storage?: ScoreStorage): boolean {
   if (storage != null) return false;
   try {
     const candidate: unknown = globalThis.localStorage;
@@ -355,7 +355,7 @@ function normalizeGoalsAgainstRoute(
   return out;
 }
 
-export function parseChopperSave(raw: string): {
+function parseChopperSave(raw: string): {
   status: "ok" | "corrupt" | "newer";
   save: ChopperSave | null;
   changed: boolean;
@@ -376,7 +376,7 @@ export function parseChopperSave(raw: string): {
   return { status: "ok", save: migrated.save, changed: migrated.changed };
 }
 
-export function migrate(value: Record<string, unknown>): {
+function migrate(value: Record<string, unknown>): {
   save: ChopperSave;
   changed: boolean;
 } | null {
@@ -441,7 +441,7 @@ export function migrate(value: Record<string, unknown>): {
   };
 }
 
-export function newTripId(): string {
+function newTripId(): string {
   const hex = Math.floor(Math.random() * 0xffffff)
     .toString(16)
     .padStart(6, "0");
@@ -616,7 +616,7 @@ export function deletePrev(storage?: ScoreStorage): boolean {
   }
 }
 
-export function readPrevRaw(storage?: ScoreStorage): string | null {
+function readPrevRaw(storage?: ScoreStorage): string | null {
   try {
     return openStorage(storage).getItem(SAVE_PREV_KEY);
   } catch (error) {

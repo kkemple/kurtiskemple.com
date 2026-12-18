@@ -9,8 +9,8 @@ import {
   scrollForParallaxBand,
   WHITE,
   YELLOW,
-} from "./palette";
-import { billboard, gasSign, milePost, sign } from "./scenery-props";
+} from "../palette";
+import { billboard, gasSign, sign } from "../scenery-props";
 import {
   blit,
   disc,
@@ -25,10 +25,16 @@ import {
   rect,
   wrap,
   type PixelCanvas,
-} from "./pixel";
-import { cachedLayer, tiledLayer } from "./layer-cache";
+} from "../pixel";
+import { cachedLayer, tiledLayer } from "../layer-cache";
+import {
+  boxesOverlap,
+  milePostCached,
+  parallaxOffset,
+  type StageArt,
+} from "./common";
 
-export const S8 = {
+const S8 = {
   skyTop: "#4a3f6b",
   skyHigh: "#5a5080",
   skyMid: "#6b5f8a",
@@ -52,29 +58,19 @@ export const S8 = {
   fieldEdge: "#c8c07a",
 } as const;
 
-export const STATE_CROSSING_S8 = 0.93;
-export const CF_W = 150;
-export const CF_H = 92;
-export const CF_CANVAS_W = CF_W * 2;
-export const LM_W = 48;
-export const LM_H = 88;
-export const US_W = 160;
-export const US_H = 56;
+const STATE_CROSSING_S8 = 0.93;
+const CF_W = 150;
+const CF_H = 92;
+const CF_CANVAS_W = CF_W * 2;
+const LM_W = 48;
+const LM_H = 88;
+const US_W = 160;
+const US_H = 56;
 
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
 
 type PropSlot = readonly [string, number];
-
-function parallaxOffset(
-  scroll: number,
-  parallax: number,
-  band: "far" | "mid" | "gameplay",
-  loop: number,
-): number {
-  const s = scrollForParallaxBand(scroll, band);
-  return wrap(Math.round((s * parallax) / 2), loop);
-}
 
 function tower(
   g: CanvasRenderingContext2D,
@@ -117,7 +113,7 @@ function tower(
   pxl(g, x + Math.floor(w / 2), tip - 28, S8.limestoneLight);
 }
 
-export function cathedralOfThePlains(): PixelCanvas {
+function cathedralOfThePlains(): PixelCanvas {
   const [c, g] = mk(CF_W + 2, CF_H + 2);
   g.translate(1, 1);
   const base = CF_H - 2;
@@ -170,7 +166,7 @@ export function cathedralOfThePlains(): PixelCanvas {
   return outline(c, S8.limestoneShadow);
 }
 
-export function libertyMemorial(): PixelCanvas {
+function libertyMemorial(): PixelCanvas {
   const [c, g] = mk(LM_W, LM_H);
   rect(g, 8, LM_H - 18, 32, 18, S8.limestone);
   rect(g, 8, LM_H - 18, 32, 2, S8.limestoneLight);
@@ -187,7 +183,7 @@ export function libertyMemorial(): PixelCanvas {
   return outline(c, S8.limestoneShadow);
 }
 
-export function unionStationSkyline(): PixelCanvas {
+function unionStationSkyline(): PixelCanvas {
   const [c, g] = mk(US_W, US_H);
   rect(g, 0, US_H - 28, US_W, 28, S8.steelDark);
   rect(g, 0, US_H - 28, US_W, 2, S8.steel);
@@ -311,7 +307,7 @@ function fencePost(): PixelCanvas {
   );
 }
 
-export function sky8(_p: number): PixelCanvas {
+function sky8(_p: number): PixelCanvas {
   return cachedLayer("s8:sky", buildSky8);
 }
 
@@ -341,7 +337,7 @@ function buildSky8(): PixelCanvas {
   return c;
 }
 
-export function sun8(p: number): PixelCanvas {
+function sun8(p: number): PixelCanvas {
   const day = p < 0.7;
   return cachedLayer(day ? "s8:sun:day" : "s8:sun:dusk", () => buildSun8(day));
 }
@@ -358,7 +354,7 @@ function buildSun8(day: boolean): PixelCanvas {
   return c;
 }
 
-export function clouds8(scroll: number): PixelCanvas {
+function clouds8(scroll: number): PixelCanvas {
   const off = parallaxOffset(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
   return tiledLayer("s8:clouds", off, buildClouds8);
 }
@@ -379,7 +375,7 @@ function buildClouds8(off: number): PixelCanvas {
   return c;
 }
 
-export function mid8(scroll: number): PixelCanvas {
+function mid8(scroll: number): PixelCanvas {
   const off = parallaxOffset(scroll, PARALLAX.mid, "mid", ART_W);
   return tiledLayer("s8:mid", off, buildMid8);
 }
@@ -444,7 +440,7 @@ function libertyCx(p: number): number {
   return 960 + LM_W - ((p - 0.72) / 0.26) * (960 + LM_W * 2);
 }
 
-export function cathedralIdentifyingBox(progress: number): {
+function cathedralIdentifyingBox(progress: number): {
   x0: number;
   y0: number;
   x1: number;
@@ -456,7 +452,7 @@ export function cathedralIdentifyingBox(progress: number): {
   return { x0: x, y0: y, x1: x + CF_W + 2, y1: y + CF_H + 2 };
 }
 
-export function hero8(p: number): PixelCanvas {
+function hero8(p: number): PixelCanvas {
   const [c, g] = mk();
   if (p <= 0.92) {
     const img = cathedralCached();
@@ -494,7 +490,7 @@ function buildPropImage8(kind: string): PixelCanvas | undefined {
   return undefined;
 }
 
-export const FRAME_PROPS_S8 = {
+const FRAME_PROPS_S8 = {
   p10: [
     ["barn", 24],
     ["bb", 8],
@@ -546,7 +542,7 @@ function propsForStage8(p: number): readonly PropSlot[] {
   return FRAME_PROPS_S8.p93;
 }
 
-export function propsSlots8(p: number, scroll: number): readonly PropSlot[] {
+function propsSlots8(p: number, scroll: number): readonly PropSlot[] {
   const scrollS = scrollForParallaxBand(scroll, "gameplay");
   const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
   return propsForStage8(p).map(
@@ -554,14 +550,7 @@ export function propsSlots8(p: number, scroll: number): readonly PropSlot[] {
   );
 }
 
-function boxesOverlap(
-  a: { x0: number; y0: number; x1: number; y1: number },
-  b: { x0: number; y0: number; x1: number; y1: number },
-): boolean {
-  return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-}
-
-export function propSlotDrawBounds8(
+function propSlotDrawBounds8(
   slot: PropSlot,
 ): { x0: number; y0: number; x1: number; y1: number } | null {
   const img = propImage8(slot[0]);
@@ -570,7 +559,7 @@ export function propSlotDrawBounds8(
   return { x0: slot[1], y0, x1: slot[1] + img.width, y1: y0 + img.height };
 }
 
-export function placedPropSlots8(p: number, scroll: number): readonly PropSlot[] {
+function placedPropSlots8(p: number, scroll: number): readonly PropSlot[] {
   const slots = propsSlots8(p, scroll);
   const exclude =
     p >= 0.15 && p <= 0.85 ? cathedralIdentifyingBox(p) : undefined;
@@ -582,7 +571,7 @@ export function placedPropSlots8(p: number, scroll: number): readonly PropSlot[]
   });
 }
 
-export function props8(slots: readonly PropSlot[]): PixelCanvas {
+function props8(slots: readonly PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const img = propImage8(slot[0]);
@@ -592,26 +581,15 @@ export function props8(slots: readonly PropSlot[]): PixelCanvas {
   return c;
 }
 
-const milePosts8 = new Map<number, PixelCanvas>();
-
-function milePost8(n: number): PixelCanvas {
-  let img = milePosts8.get(n);
-  if (img === undefined) {
-    img = milePost(n);
-    milePosts8.set(n, img);
-  }
-  return img;
-}
-
 // The posts repeat every 160 art pixels and their numbers step at the wrap,
 // so they are not a 480-pixel tile: the road is cached, the posts drawn on it.
-export function fg8(scroll: number): PixelCanvas {
+function fg8(scroll: number): PixelCanvas {
   const [c, g] = mk();
   g.drawImage(cachedLayer("s8:fg:road", buildRoad8), 0, 0);
   const loop = 160;
   const off = parallaxOffset(scroll, PARALLAX.fg, "gameplay", loop);
   for (let x = 24 - off; x < ART_W; x += loop) {
-    blit(g, milePost8(168 + Math.floor((x + off) / loop)), x, 255);
+    blit(g, milePostCached(168 + Math.floor((x + off) / loop)), x, 255);
   }
   return c;
 }
@@ -626,7 +604,7 @@ function buildRoad8(): PixelCanvas {
   return c;
 }
 
-export function composeStage8(
+function composeStage8(
   g: CanvasRenderingContext2D,
   progress: number,
   scroll: number,
@@ -644,17 +622,27 @@ export function composeStage8(
   }
 }
 
-export function composeFg8(
+function composeFg8(
   g: CanvasRenderingContext2D,
   scroll: number,
 ): void {
   g.drawImage(fg8(scroll), 0, 0, ART_W * 2, ART_H * 2);
 }
 
-export function skyStack8(p: number, scroll: number): PixelCanvas {
+function skyStack8(p: number, scroll: number): PixelCanvas {
   const [c, g] = mk();
   g.drawImage(sky8(p), 0, 0);
   g.drawImage(sun8(p), 0, 0);
   g.drawImage(clouds8(scroll), 0, 0);
   return c;
 }
+
+export const art: StageArt = {
+  sky: skyStack8,
+  mid: (_p, scroll) => mid8(scroll),
+  hero: hero8,
+  props: (p, scroll) => props8(placedPropSlots8(p, scroll)),
+  fg: fg8,
+  composeBackground: composeStage8,
+  composeForeground: composeFg8,
+};

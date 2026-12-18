@@ -1,4 +1,4 @@
-export type GameMode =
+type GameMode =
   | "title"
   | "playing"
   | "paused"
@@ -27,7 +27,7 @@ export type RoadType =
   | "sheep"
   | "deer";
 
-export type PassingType = "pass_moto" | "pass_car";
+type PassingType = "pass_moto" | "pass_car";
 
 export type ControlKey = "up" | "down" | "left" | "right" | "space" | "whip";
 
@@ -43,7 +43,7 @@ interface SpriteBase {
   hit: boolean;
 }
 
-export interface RoadEntity extends SpriteBase {
+interface RoadEntity extends SpriteBase {
   type: RoadType;
   passing: false;
 }

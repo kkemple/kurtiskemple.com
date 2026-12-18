@@ -850,7 +850,7 @@ function showStageFailed(session: Session): void {
   updateHud(session);
 }
 
-export function outOfGasPushLine(stage: StageDef, stationIndex: number | null): string {
+function outOfGasPushLine(stage: StageDef, stationIndex: number | null): string {
   if (stationIndex != null && stationIndex >= 0) {
     const state = stage.stationStates[stationIndex];
     if (state === undefined) {
@@ -1234,7 +1234,7 @@ function nearStation(session: Session): boolean {
   return false;
 }
 
-export function spawnAheadEntity(session: Session): void {
+function spawnAheadEntity(session: Session): void {
   if (nearStation(session)) return;
   const y = laneCenterY(randomLane());
   const type = nextRoadType(session);

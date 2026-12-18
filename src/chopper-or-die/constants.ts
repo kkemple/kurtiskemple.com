@@ -1,7 +1,7 @@
 import type { PlayerPose } from "./types";
 import { formatStageLabel, STAGE_COUNT, stageAt, TANK_GALLONS } from "./route";
 
-export interface Trick {
+interface Trick {
   name: string;
   call: string;
   pts: number;
@@ -19,8 +19,8 @@ export const LANE_H = (ROAD_BOTTOM - ROAD_TOP) / LANE_COUNT;
 export const BASE_SPEED = 7;
 export const MIN_SPEED = 4.4;
 export const MAX_SPEED = 13.5;
-export const SPEED_TO_MPH = 8.5;
-export const REF_FPS = 60;
+const SPEED_TO_MPH = 8.5;
+const REF_FPS = 60;
 
 export function frames(dt: number): number {
   return dt * REF_FPS;
