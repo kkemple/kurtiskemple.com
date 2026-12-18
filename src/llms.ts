@@ -27,6 +27,7 @@ export function renderLlmsTxt(input: {
   sectionTitles: readonly string[];
   photographyDescription: string;
   libraryDescription?: string;
+  vinylDescription?: string;
   posts: readonly LlmsPost[];
 }): string {
   const {
@@ -37,6 +38,7 @@ export function renderLlmsTxt(input: {
     sectionTitles,
     photographyDescription,
     libraryDescription = "Personal library with shelves for currently reading, read, to read, and did not finish.",
+    vinylDescription = "Personal vinyl collection searchable by artist and title.",
     posts,
   } = input;
   const lines = [
@@ -54,6 +56,7 @@ export function renderLlmsTxt(input: {
     `- [Blog](${pageUrl(site, "/blog")}): Full archive of published writing.`,
     `- [Photography](${pageUrl(site, "/photography")}): ${photographyDescription}`,
     `- [Library](${pageUrl(site, "/library")}): ${libraryDescription}`,
+    `- [Vinyl](${pageUrl(site, "/vinyl")}): ${vinylDescription}`,
     "- [Work](https://linkedin.com/in/kurtiskemple)",
     "- [Research](https://scienceandmathematics.com)",
     "",
