@@ -15,6 +15,7 @@ const links = [
     current: pathname === "/photography",
   },
   { href: "/library", label: "Library", current: pathname === "/library" },
+  { href: "/vinyl", label: "Vinyl", current: pathname === "/vinyl" },
   {
     href: "https://linkedin.com/in/kurtiskemple",
     label: "Work",
@@ -46,9 +47,9 @@ const externalLinks = links.filter((link) => "external" in link && link.external
       >
     </a>
     {/*
-      Below md the five links cannot fit on one row at phone widths
-      (~427px nowrap). Two labeled groups keep a stable 3+2 wrap:
-      site pages, then external links. From md up they sit on one row.
+      Below md the six links cannot fit on one row at phone widths.
+      Two labeled groups keep a stable 4+2 wrap: site pages, then
+      external links. From md up they sit on one row.
     */}
     <nav aria-label="Main" class="site-main-nav">
       <div class="site-main-nav-group">
