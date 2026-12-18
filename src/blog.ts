@@ -18,3 +18,7 @@ export function postMarkdown(title: string, body: string | undefined): string {
 export function markdownTwinPath(pathname: string): string {
   return `${pathname.replace(/\/$/, "")}/md`;
 }
+
+export function compareByDate<T extends { data: { pubDate: Date } }>(a: T, b: T): number {
+  return b.data.pubDate.getTime() - a.data.pubDate.getTime();
+}

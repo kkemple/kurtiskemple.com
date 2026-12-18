@@ -1,63 +1,33 @@
 ---
-import Layout from "../../layouts/Layout.astro";
-import ContentCard from "../../components/ContentCard.astro";
 import { getCollection } from "astro:content";
-import { compareBlogPosts, isPublishedPost } from "../../blog";
+import Desktop from "../../components/Desktop.astro";
+import { compareByDate, isPublishedPost } from "../../blog";
+import { blogCategories } from "../../content.config";
 
-const posts = await getCollection("blog", ({ data }) => isPublishedPost(data));
-
-const sortedPosts = posts.sort(compareBlogPosts);
-
-const featuredPosts = sortedPosts.filter((post) => post.data.featured);
-const regularPosts = sortedPosts.filter((post) => !post.data.featured);
+const posts = (await getCollection("blog", ({ data }) => isPublishedPost(data))).sort(compareByDate);
 ---
 
-<Layout
-  title="Blog | Kurtis Kemple"
-  description="Writing by Kurtis Kemple on agentic experience design, platform engineering, DevRel strategy, and the market dynamics of B2B SaaS."
+<Desktop
+  title="Writing | Kurtis Kemple"
+  description="Writing by Kurtis Kemple on agentic experience design, platform engineering, DevRel strategy, markets, power and the mind."
   image="/images/og/metrics-and-reporting.png"
+  route="#/writing"
 >
-  <div class="flex flex-col">
-    <div class="container mx-auto px-4 md:px-0 py-8 flex-grow">
-      <h1 class="text-5xl mt-8 mb-16 text-honey-crusted-chicken">
-        Writings & Musings
-      </h1>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {
-          featuredPosts.length > 0 && (
-            <section class="col-span-full">
-              <h2 class="text-3xl mb-8">Featured Posts</h2>
-              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {featuredPosts.map((post) => (
-                  <ContentCard
-                    slug={`/blog/${post.id}`}
-                    title={post.data.title}
-                    description={post.data.description}
-                  />
-                ))}
-              </div>
-            </section>
-          )
-        }
-
-        {
-          featuredPosts.length > 0 && regularPosts.length > 0 && (
-            <div class="my-12 flex justify-center col-span-full">
-              <div class="w-1/2 h-1 bg-honey-crusted-chicken rounded-full" />
-            </div>
-          )
-        }
-
-        {
-          regularPosts.map((post) => (
-            <ContentCard
-              slug={`/blog/${post.id}`}
-              title={post.data.title}
-              description={post.data.description}
-            />
-          ))
-        }
-      </div>
-    </div>
-  </div>
-</Layout>
+  <h1>Writing</h1>
+  {
+    blogCategories.map((category) => (
+      <section>
+        <h2>{category}</h2>
+        <ul>
+          {posts
+            .filter((post) => post.data.category === category)
+            .map((post) => (
+              <li>
+                <a href={`/blog/${post.id}/`}>{post.data.title}</a> — {post.data.description}
+              </li>
+            ))}
+        </ul>
+      </section>
+    ))
+  }
+</Desktop>

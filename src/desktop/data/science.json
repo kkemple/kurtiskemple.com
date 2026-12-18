@@ -1,0 +1,83 @@
+[
+  {
+    "title": "Torus knots",
+    "name": "Trefoil knot",
+    "type": "Topology",
+    "desc": "Follow the green line around the ring and through the hole. The two winding numbers determine which knot it draws.",
+    "formula": "x = (R + r cos qt) cos pt<br>y = (R + r cos qt) sin pt<br>z = r sin qt",
+    "params": [
+      [
+        "Winding (p, q)",
+        0,
+        3,
+        1,
+        0
+      ],
+      [
+        "Tube radius r",
+        32,
+        84,
+        1,
+        65
+      ]
+    ],
+    "labels": [
+      "2, 3",
+      "2, 5",
+      "3, 4",
+      "3, 7"
+    ]
+  },
+  {
+    "title": "Lissajous curves",
+    "name": "Harmonic motion",
+    "type": "Oscillations",
+    "desc": "Three perpendicular oscillations trace one curve. Change the phase to see how the same frequencies can produce different crossings in projection.",
+    "formula": "x = sin(pt + δ)<br>y = sin(qt)<br>z = cos(st)",
+    "params": [
+      [
+        "Ratio (p, q, s)",
+        0,
+        3,
+        1,
+        1
+      ],
+      [
+        "Phase δ",
+        0,
+        360,
+        1,
+        48
+      ]
+    ],
+    "labels": [
+      "1, 2, 3",
+      "2, 3, 5",
+      "3, 4, 7",
+      "5, 7, 9"
+    ]
+  },
+  {
+    "title": "Möbius strip",
+    "name": "A single boundary",
+    "type": "Topology",
+    "desc": "An odd number of half-turns gives the strip one continuous edge. Follow the green curve. It takes two trips around the center to return to the starting point.",
+    "formula": "ρ = R + v cos(nt / 2)<br>(x, y) = ρ (cos t, sin t)<br>z = v sin(nt / 2)",
+    "params": [
+      [
+        "Half-turns n",
+        1,
+        5,
+        2,
+        1
+      ],
+      [
+        "Half-width",
+        26,
+        82,
+        1,
+        63
+      ]
+    ]
+  }
+]

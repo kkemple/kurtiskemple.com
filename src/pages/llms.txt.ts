@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { compareBlogPosts, isPublishedPost } from "../blog";
 import { bio, role, summary } from "../data/bio";
-import { homepageSections } from "../data/homepage";
+import { blogCategories } from "../content.config";
 import { photographyDescription } from "../data/photography";
 import { renderLlmsTxt } from "../llms";
 import { requireSite } from "../site";
@@ -20,7 +20,7 @@ export const GET: APIRoute = async ({ site }) => {
       role,
       summary,
       bio,
-      sectionTitles: homepageSections.map((section) => section.title),
+      sectionTitles: blogCategories,
       photographyDescription,
       posts: posts.map((post) => ({
         slug: post.id,

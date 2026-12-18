@@ -1,80 +1,29 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import ContentCard from "../components/ContentCard.astro";
 import { getCollection } from "astro:content";
-import { isPublishedPost } from "../blog";
-import { bio, role, summary } from "../data/bio";
-import { homepageSections } from "../data/homepage";
+import Desktop from "../components/Desktop.astro";
+import { compareByDate, isPublishedPost } from "../blog";
+import { summary } from "../data/bio";
 
-const posts = await getCollection("blog", ({ data }) => isPublishedPost(data));
-
-const sectionsWithPosts = homepageSections.map((section) => ({
-  ...section,
-  posts: posts
-    .filter((post) => post.data.homepage?.section === section.key)
-    .sort(
-      (a, b) =>
-        (a.data.homepage?.order ?? Number.MAX_SAFE_INTEGER) -
-        (b.data.homepage?.order ?? Number.MAX_SAFE_INTEGER)
-    ),
-}));
+const featured = (await getCollection("blog", ({ data }) => isPublishedPost(data) && data.featured === true))
+  .sort(compareByDate)
+  .slice(0, 3);
 ---
 
-<Layout
-  title="Home | Kurtis Kemple"
-  description={summary}
-  image="/images/og/homepage.png"
->
-  <div class="container mx-auto px-4">
-    <div class="mb-24">
-      <div class="text-center">
-        <h1 class="text-5xl lg:text-7xl mb-6">Hey, I'm Kurt.</h1>
-        <p
-          class="text-3xl lg:text-4xl mb-8 font-heading max-w-xl mx-auto"
-          style="line-height: 1.15;"
-        >
-          <span>I'm a</span>
-          <span class="text-honey-crusted-chicken">
-            <a href="https://www.businessinsider.com/aws-jail-formerly-incarcrated-kurt-kemple-developer-advocate-2021-4" class="text-honey-crusted-chicken" target="_blank" rel="noopener noreferrer">formerly incarcerated</a>
-          </span>
-          <span>tech leader, <a href="https://www.lensculture.com/kurtis-kemple" class="text-honey-crusted-chicken">photographer</a>, builder, and</span>
-          <span class="text-autumn-fire">advocate
-          for second chances.</span>
-          <span class="block text-base -rotate-2 mt-4 font-sans font-semibold"
-            >(and lately I've been getting into some <a
-              class="text-honey-crusted-chicken" href="https://doi.org/10.1016/j.physletb.2026.140493">theoretical physics</a
-            > 😅)</span
-          >
-        </p>
-      </div>
-    </div>
-
-    {
-      sectionsWithPosts.map((section, index) => (
-        <>
-          <h2 class="text-4xl font-semibold mt-8 mb-8 text-raptures-light" id={section.id}>
-            {section.title}
-          </h2>
-
-          <div class="mb-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {section.posts.map((post) => (
-              <ContentCard
-                slug={`/blog/${post.id}`}
-                title={post.data.title}
-                description={post.data.description}
-              />
-            ))}
-          </div>
-
-          {
-            index < sectionsWithPosts.length - 1 && (
-              <div class="my-24 flex justify-center">
-                <div class="w-1/2 h-1 bg-honey-crusted-chicken rounded-full"></div>
-              </div>
-            )
-          }
-        </>
-      ))
-    }
-  </div>
-</Layout>
+<Desktop title="Kurtis Kemple">
+  <h1>Hey, I’m Kurt.</h1>
+  <p>{summary}</p>
+  <h2>Featured writing</h2>
+  <ul>
+    {featured.map((post) => <li><a href={`/blog/${post.id}/`}>{post.data.title}</a></li>)}
+  </ul>
+  <nav aria-label="Site">
+    <ul>
+      <li><a href="/blog/">Writing</a></li>
+      <li><a href="/photography/">Photography</a></li>
+      <li><a href="/library/">Library</a></li>
+      <li><a href="/vinyl/">Vinyl</a></li>
+      <li><a href="https://scienceandmathematics.com/">Research</a></li>
+      <li><a href="https://linkedin.com/in/kurtiskemple">Work</a></li>
+    </ul>
+  </nav>
+</Desktop>
