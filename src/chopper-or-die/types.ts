@@ -121,6 +121,9 @@ export interface GameState {
   sputterTimer: number;
   outOfGasPending: boolean;
   sluggerSpawned: boolean;
+  /** Seconds until another soda or wrench may spawn. */
+  sodaCooldown: number;
+  wrenchCooldown: number;
   stationsVisited: number[];
   speed: number;
   baseSpeed: number;

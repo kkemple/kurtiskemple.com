@@ -32,12 +32,23 @@ export const TANK_GALLONS = 5;
 const MPG = 47;
 const USABLE_TANK_FRACTION = 0.8;
 const SAFE_RANGE_MI = TANK_GALLONS * USABLE_TANK_FRACTION * MPG;
-export const BONUS_GOAL_SCORE = 1000;
-const STAGE_CLEAR_BONUS_BASE = 5000;
+// Stage-clear and bonus-goal payouts scale with the stage's miles, so a clean
+// clear is worth about a fifth of what riding the stage earns on any stage.
+// (Flat 5,000 and 1,000 were 1-3% of a long stage's score.)
+const CLEAR_BONUS_PER_MI = 180;
+const BONUS_GOAL_PER_MI = 45;
+const MIN_BONUS_GOAL_SCORE = 1000;
 export const OUT_OF_GAS_SCORE_FRACTION = 0.1;
 export const LOW_FUEL_GAL = 1;
 export const GAS_CAN_GAL = 1;
 export const FUEL_DRAIN_PER_MI = 1 / MPG;
+/** Gallons a leg between fill-ups burns at cruising speed, on legs of at
+ * least SHORT_LEG_MI. Arrives with a little over LOW_FUEL_GAL left. */
+export const LEG_CRUISE_GAL = 3.7;
+export const SHORT_LEG_MI = 90;
+/** Burn scales with speed against cruise; clamped to this range. */
+export const SPEED_BURN_MIN = 0.6;
+export const SPEED_BURN_MAX = 1.8;
 export const FUEL_BOOST_MULT = 1.5;
 export const FUEL_WHEELIE_MULT = 1.25;
 export const STATION_AHEAD_FRAC = 0.05;
@@ -776,7 +787,15 @@ export function formatStageLabel(stageIndex: number): string {
   return `${stageIndex + 1}/${STAGE_COUNT}`;
 }
 
-export function stageClearBonus(ridesTaken: number): number {
+function roundToHundred(value: number): number {
+  return Math.round(value / 100) * 100;
+}
+
+export function stageClearBonus(stageDef: StageDef, ridesTaken: number): number {
   const rides = Math.max(1, ridesTaken);
-  return Math.round(STAGE_CLEAR_BONUS_BASE / rides);
+  return roundToHundred((stageDef.miles * CLEAR_BONUS_PER_MI) / rides);
+}
+
+export function bonusGoalScore(stageDef: StageDef): number {
+  return Math.max(MIN_BONUS_GOAL_SCORE, roundToHundred(stageDef.miles * BONUS_GOAL_PER_MI));
 }
