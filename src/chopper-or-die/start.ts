@@ -650,21 +650,15 @@ export function startChopper(): ReturnType<typeof createSession> {
       event.preventDefault();
     }
     if (code === "ArrowUp" || code === "KeyW") {
-      if (!session.keys.up && session.player.z > 0) session.dirPressedInAir = true;
       session.keys.up = true;
     }
     if (code === "ArrowDown" || code === "KeyS") {
-      if (!session.keys.down && session.player.z > 0) session.dirPressedInAir = true;
       session.keys.down = true;
     }
     if (code === "ArrowLeft" || code === "KeyA") {
-      if (!session.keys.left && session.player.z > 0) session.dirPressedInAir = true;
       session.keys.left = true;
     }
     if (code === "ArrowRight" || code === "KeyD") {
-      if (!session.keys.right && session.player.z > 0) {
-        session.dirPressedInAir = true;
-      }
       session.keys.right = true;
     }
     if (code === "Space") {
@@ -738,12 +732,6 @@ export function startChopper(): ReturnType<typeof createSession> {
       node.classList.add("pressed");
       if (key === "space" && !session.keys.space) session.spacePressed = true;
       if (key === "whip" && !session.keys.whip) session.whipPressed = true;
-      if (
-        (key === "up" || key === "down" || key === "left" || key === "right") &&
-        session.player.z > 0
-      ) {
-        session.dirPressedInAir = true;
-      }
       session.keys[key] = true;
     };
     const up = (event: PointerEvent): void => {

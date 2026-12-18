@@ -142,3 +142,7 @@ export function healthPipClass(index: number, health: number): string {
   }
   return index < health ? "health-pip" : "health-pip empty";
 }
+
+/** How long a whip swing lasts, and the recovery before the next one. */
+export const WHIP_SWING_S = 0.28;
+export const WHIP_RECOVER_S = 0.5;
