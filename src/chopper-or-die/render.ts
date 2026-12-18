@@ -42,7 +42,7 @@ import type {
 const FONT = '"Courier New", monospace';
 const OUTLINE_W = 2;
 
-export interface DrawState {
+interface DrawState {
   game: GameState;
   player: PlayerState;
   entities: readonly Entity[];
@@ -314,7 +314,7 @@ function drawPlaceholderBackground(
   }
 }
 
-export function formatGasAheadSign(aheadFrac: number, stageMiles: number): string {
+function formatGasAheadSign(aheadFrac: number, stageMiles: number): string {
   const milesAhead = Math.max(1, Math.round(aheadFrac * stageMiles));
   return `GAS ${milesAhead} MI`;
 }

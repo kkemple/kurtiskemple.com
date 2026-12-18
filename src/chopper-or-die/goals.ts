@@ -39,7 +39,7 @@ export function createGoalProgress(
   });
 }
 
-export function goalDef(stage: StageDef, id: string): StageGoalDef {
+function goalDef(stage: StageDef, id: string): StageGoalDef {
   const found = stage.goals.find((goal) => goal.id === id);
   if (found === undefined) {
     throw new Error(`Missing goal ${id}`);

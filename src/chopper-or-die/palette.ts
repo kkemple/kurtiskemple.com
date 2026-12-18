@@ -2,10 +2,8 @@ export const INK = "#121212";
 export const PAPER = "#fdfaf0";
 export const YELLOW = "#ffd400";
 export const PINK = "#ff2a85";
-export const TEAL = "#00c4b4";
-export const BLUE = "#0088ff";
 export const WHITE = "#ffffff";
-export const LIGHT_OUTLINE = "#e2e8f0";
+const LIGHT_OUTLINE = "#e2e8f0";
 
 export const S1 = {
   skyTop: "#f6b48a",
@@ -75,9 +73,6 @@ export const S3 = {
 export const WW_CANVAS_W = 150;
 export const WW_P_IN = 0.65;
 export const WW_P_OUT = 1.0;
-export const WW_FULLY_VISIBLE_FRAC =
-  ((960 - WW_CANVAS_W) / (960 + WW_CANVAS_W)) * (WW_P_OUT - WW_P_IN);
-
 export const S7 = {
   skyTop: "#4aa3e8",
   skyHigh: "#7bb8e8",
@@ -165,7 +160,7 @@ export const PARALLAX = {
   fg: 1.3,
 } as const;
 
-export const BLINK_HZ = 3;
+const BLINK_HZ = 3;
 const BLINK_RATE = BLINK_HZ * 2;
 
 export function blinkOn(time: number): boolean {
@@ -173,8 +168,6 @@ export function blinkOn(time: number): boolean {
 }
 
 export const LANDMARK_LABEL_FONT_PX = 48;
-export const MOBILE_CANVAS_CSS_W = 390 - 8 * 2 - 4 * 2;
-
 const REDUCED_MOTION_DISSOLVE_DURATION_S = 2;
 
 let reducedMotionQuery: MediaQueryList | null | undefined;
@@ -203,7 +196,7 @@ export function scrollForParallaxBand(
   return scroll;
 }
 
-export const DISSOLVE_SHORT_DURATION_S = 4;
+const DISSOLVE_SHORT_DURATION_S = 4;
 
 export function dissolveDurationS(short = false): number {
   if (reducedMotion()) return REDUCED_MOTION_DISSOLVE_DURATION_S;
@@ -212,23 +205,11 @@ export function dissolveDurationS(short = false): number {
 
 export const DISSOLVE_DURATION_S = 8;
 
-export const GG_FULLY_VISIBLE_FRAC = 0.364;
-export const GG_FULLY_VISIBLE_MI = 10.9;
 export const STATE_CROSSING_S2 = 0.94;
 export const STATE_CROSSING_S4 = 0.04;
-export const STATE_CROSSING_S8 = 0.93;
-export const CF_FULLY_VISIBLE_FRAC = ((960 - 300) / (960 + 300)) * 0.8;
-export const STATE_CROSSING_S6 = 0.2;
 export const STATE_CROSSING_S7 = 0.47;
 export const STATE_CROSSING_S11 = 0.58;
 export const STATE_CROSSING_S12_FRAC = 0.08;
-export const TEAL_ON_WHITE_RATIO = 2.2;
-export const SNOW_ON_GRANITE_RATIO = 2.3;
-export const BB_W_CANVAS = 144;
-export const BB_FULLY_VISIBLE_FRAC = 0.591;
-
-export const ROAD_OUTLINE_MIN_RATIO = 3;
-
 export function roadOutlineColor(stageId: number): string {
   return stageId === 2 || stageId === 5 || stageId === 6 || stageId === 11 ? LIGHT_OUTLINE : INK;
 }
@@ -250,69 +231,6 @@ export function isPixelStage(stageId: number): boolean {
   );
 }
 
-function channel(hex: string, index: number): number {
-  return parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16);
-}
-
-function linearize(value: number): number {
-  const c = value / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-}
-
-function relativeLuminance(hex: string): number {
-  const r = linearize(channel(hex, 0));
-  const g = linearize(channel(hex, 1));
-  const b = linearize(channel(hex, 2));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-export function contrastRatio(fg: string, bg: string): number {
-  const a = relativeLuminance(fg);
-  const b = relativeLuminance(bg);
-  const lighter = Math.max(a, b);
-  const darker = Math.min(a, b);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-export const S11_ROAD = "#4a5058";
-
-export const ROAD_OBJECT_CONTRAST = {
-  stage1Outline: contrastRatio(INK, S1.road),
-  stage2Outline: contrastRatio(LIGHT_OUTLINE, S2.road),
-  stage3Outline: contrastRatio(INK, S3.road),
-  stage5Outline: contrastRatio(LIGHT_OUTLINE, "#8a5540"),
-  stage6Outline: contrastRatio(LIGHT_OUTLINE, "#5a6068"),
-  stage7Outline: contrastRatio(INK, S7.road),
-  stage11Outline: contrastRatio(LIGHT_OUTLINE, S11_ROAD),
-  stage12Outline: contrastRatio(INK, S12.road),
-  padS2: contrastRatio(LIGHT_OUTLINE, S2.road),
-  padS3: contrastRatio(INK, S3.road),
-  padS5: contrastRatio(LIGHT_OUTLINE, "#8a5540"),
-  padS6: contrastRatio(LIGHT_OUTLINE, "#5a6068"),
-  padS7: contrastRatio(INK, S7.road),
-  padS11: contrastRatio(LIGHT_OUTLINE, S11_ROAD),
-} as const;
-
-export function outlineMeetsRoadRule(stageId: number): boolean {
-  const ratio =
-    stageId === 2
-      ? ROAD_OBJECT_CONTRAST.stage2Outline
-      : stageId === 3
-        ? ROAD_OBJECT_CONTRAST.stage3Outline
-        : stageId === 5
-          ? ROAD_OBJECT_CONTRAST.stage5Outline
-          : stageId === 6
-            ? ROAD_OBJECT_CONTRAST.stage6Outline
-            : stageId === 7
-              ? ROAD_OBJECT_CONTRAST.stage7Outline
-              : stageId === 11
-                ? ROAD_OBJECT_CONTRAST.stage11Outline
-                : stageId === 12
-                  ? ROAD_OBJECT_CONTRAST.stage12Outline
-                  : ROAD_OBJECT_CONTRAST.stage1Outline;
-  return ratio >= ROAD_OUTLINE_MIN_RATIO;
-}
-
 export function heroCenterX(
   widthCanvas: number,
   progress: number,
@@ -321,8 +239,4 @@ export function heroCenterX(
 ): number {
   const t = (progress - p0) / (p1 - p0);
   return 960 + widthCanvas / 2 - t * (960 + widthCanvas);
-}
-
-export function fullyVisibleFraction(widthCanvas: number, span = 0.8): number {
-  return ((960 - widthCanvas) / (960 + widthCanvas)) * span;
 }

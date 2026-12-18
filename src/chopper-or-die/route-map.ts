@@ -2,13 +2,13 @@ import { TOTAL_ROUTE_MILES } from "./constants";
 import { STAGE_COUNT, STAGES, stageAt } from "./route";
 import type { ChopperSave } from "./storage";
 
-export interface MapCity {
+interface MapCity {
   name: string;
   x: number;
   y: number;
 }
 
-export const MAP_CITIES: readonly MapCity[] = [
+const MAP_CITIES: readonly MapCity[] = [
   { name: "San Francisco", x: 54.5, y: 169.7 },
   { name: "Reno", x: 86.5, y: 153.9 },
   { name: "Wendover", x: 146.8, y: 150.8 },
