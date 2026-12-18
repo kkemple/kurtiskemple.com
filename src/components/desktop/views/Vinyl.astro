@@ -1,0 +1,30 @@
+---
+/** The crate: every record in collection order. The desktop filters and sorts these in place. */
+import Key from "../Key.astro";
+import ViewLink from "../ViewLink.astro";
+import FindField from "../FindField.astro";
+import Sleeve from "../Sleeve.astro";
+import { glyph } from "../../../desktop/shared/art";
+import { buildSource } from "../../../desktop/source";
+
+const { records } = await buildSource();
+const formats = ["All formats", ...new Set(records.map((r) => r[3]))];
+---
+
+<section class="collection waxPage">
+  <div class="crateTop"><Fragment set:html={glyph("disc")} /><h2>Vinyl</h2><span class="pageTag">{records.length} records</span></div>
+  <div class="catalogTools">
+    <FindField id="crateQ" placeholder="Artist or album" label="Search vinyl" />
+    <select id="crateG" aria-label="Format">{formats.map((g) => <option>{g}</option>)}</select>
+    <select id="crateS" aria-label="Sort records"><option value="index">Collection order</option><option value="artist">Artist</option><option value="title">Album</option><option value="year">Year</option></select>
+  </div>
+  <div class="countline" id="crateCount" role="status">{`${records.length} ${records.length === 1 ? "record" : "records"}`}</div>
+  <div id="crate">
+    {
+      records.map(([artist, title, year], i) => (
+        <ViewLink code={`record:${i}`} class="waxCard"><Sleeve n={i} /><strong>{title}</strong><small>{`${artist} · ${year}`}</small></ViewLink>
+      ))
+    }
+    <div class="noMatch" hidden>No records match. <Key action="resetCrate" class="sectionBack">Clear filters</Key></div>
+  </div>
+</section>

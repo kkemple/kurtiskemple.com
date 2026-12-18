@@ -1,0 +1,58 @@
+---
+/**
+ * Writing: every essay, newest first. The desktop filters, sorts and stars
+ * these entries in place; on /blog/bookmarks/ it opens on the Bookmarks topic.
+ */
+import Key from "../Key.astro";
+import ViewLink from "../ViewLink.astro";
+import FindField from "../FindField.astro";
+import { glyph } from "../../../desktop/shared/art";
+import { buildSource } from "../../../desktop/source";
+import { postDate } from "../lib";
+
+interface Props {
+  bookmarks?: boolean;
+}
+const { bookmarks = false } = Astro.props;
+const { data } = await buildSource();
+const posts = data.posts;
+const tags = ["All", ...data.category, "Bookmarks"];
+const collection = (t: string) => (t === "All" ? "All essays" : t);
+const current = bookmarks ? "Bookmarks" : "All";
+---
+
+<section class="fileCabinet">
+  <aside class="fileRail">
+    <h2>Writing</h2>
+    <nav aria-label="Writing topics">
+      {
+        tags.map((t, i) => (
+          <Key action={`topic:${i}`} class="topicKey" pressed={t === current}><Fragment set:html={glyph(t === "Bookmarks" ? "star" : t === "All" ? "page" : "folder")} />{collection(t)}</Key>
+        ))
+      }
+    </nav>
+  </aside>
+  <div class="fileList">
+    <div class="fileTools">
+      <FindField id="filter" placeholder="Search essays" label="Search essays" />
+      <select id="cat" aria-label="Filter by topic">
+        {tags.map((t) => <option value={t} selected={t === current}>{collection(t)}</option>)}
+      </select>
+      <select id="sort" aria-label="Sort essays">
+        {["Recent", "Title", "Shortest"].map((t) => <option>{t}</option>)}
+      </select>
+    </div>
+    <div id="results" aria-live="polite" data-topic={current}>
+      <div class="fileHead"><span>{collection(current)}</span><small>{posts.length} essays</small></div>
+      {
+        posts.map((p, i) => (
+          <div class="entry" data-post={i}>
+            <ViewLink code={`read:${i}`}><Fragment set:html={glyph("page")} /><span class="fileWords"><span class="itemTitle">{p.title}</span><small>{`${p.cat} · ${postDate(p.date)} · ${p.min} min`}</small></span></ViewLink><Key action={`save:${i}`} class="star" label={`Bookmark ${p.title}`} pressed={false}>☆</Key>
+          </div>
+        ))
+      }
+      <div class="noMatch" data-empty="search" hidden><Fragment set:html={glyph("search")} /><strong>No essays found</strong><span>Try another title, year, or topic.</span><Key action="allWriting" class="sectionBack">Show all writing</Key></div>
+      <div class="noMatch" data-empty="bookmarks" hidden><Fragment set:html={glyph("search")} /><strong>No bookmarks yet</strong><span>Use the star beside an essay to save it here.</span><Key action="allWriting" class="sectionBack">Show all writing</Key></div>
+    </div>
+  </div>
+</section>

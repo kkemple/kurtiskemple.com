@@ -1,0 +1,15 @@
+---
+import Key from "../Key.astro";
+import Glyph from "../Glyph.astro";
+import { buildSource } from "../../../desktop/source";
+import { pad } from "../lib";
+
+const { data, images, order } = await buildSource();
+const id = order[0];
+const title = data.pics[id];
+---
+
+<div class="print">
+  <button id="polaroid" data-action="gallery" aria-label={`Open Photography · ${title}`}><img class="" src={images[id]} alt={title} loading="lazy" decoding="async" /></button>
+  <div class="caption"><Key action="snap:-1" label="Previous picture"><Glyph icon="l" /></Key><span aria-live="polite">{title + " "}<small class="filmnumber">{` ${pad(1)}/${pad(order.length)}`}</small></span><Key action="snap:1" label="Next picture"><Glyph icon="r" /></Key></div>
+</div>

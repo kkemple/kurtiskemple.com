@@ -1,0 +1,35 @@
+---
+/**
+ * An app's full-screen window. The slot is the view the address opens, when
+ * it opens this app; then its title bar has the focus, as when the desktop
+ * opens an app.
+ */
+import Key from "./Key.astro";
+import { appStyle, apps, viewTitles, type AppId } from "../../desktop/shared/desk";
+import { hasBack, zIndex, type DeskState } from "./state";
+
+interface Props {
+  id: AppId;
+  state: DeskState;
+}
+const { id, state } = Astro.props;
+const [name, , glyph] = apps[id];
+const open = state.app === id;
+const kind = open ? state.code!.split(":")[0] : undefined;
+---
+
+<section
+  id={`app-${id}`}
+  class:list={["win appWindow", { enlarged: open && !!state.preview, active: state.active === `app-${id}` }]}
+  aria-label={kind ? viewTitles[kind] : name}
+  data-app={id}
+  data-view={kind}
+  data-min={open ? "n" : undefined}
+  hidden={!open}
+  style={`${appStyle(id)}; z-index: ${zIndex(state, `app-${id}`)};`}
+>
+  <div class="bar" tabindex="-1" title="Drag to move · Right-click to bring forward · Double-click to expand" autofocus={open}>
+    <Key action={`close:app-${id}`} class="cross" label={`Close ${name}`}>×</Key><Key action={`backApp:${id}`} class="back" label="Go back" hidden={!(open && hasBack(state.code!))}>←</Key><i></i><div class="appName"><Fragment set:html={glyph} /><span>{name}</span></div><i></i><Key action={`min:app-${id}`} class="mini" label={`Minimize ${name}`}>−</Key><Key action={`max:app-${id}`} class="max" label="Toggle window size">□</Key>
+  </div>
+  <div class="content" tabindex="-1"><slot /></div>
+</section>

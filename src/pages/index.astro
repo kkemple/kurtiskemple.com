@@ -1,29 +1,5 @@
 ---
-import { getCollection } from "astro:content";
 import Desktop from "../components/Desktop.astro";
-import { compareByDate, isPublishedPost } from "../blog";
-import { summary } from "../data/bio";
-
-const featured = (await getCollection("blog", ({ data }) => isPublishedPost(data) && data.featured === true))
-  .sort(compareByDate)
-  .slice(0, 3);
 ---
 
-<Desktop title="Kurtis Kemple">
-  <h1>Hey, I’m Kurt.</h1>
-  <p>{summary}</p>
-  <h2>Featured writing</h2>
-  <ul>
-    {featured.map((post) => <li><a href={`/blog/${post.id}/`}>{post.data.title}</a></li>)}
-  </ul>
-  <nav aria-label="Site">
-    <ul>
-      <li><a href="/blog/">Writing</a></li>
-      <li><a href="/photography/">Photography</a></li>
-      <li><a href="/library/">Library</a></li>
-      <li><a href="/vinyl/">Vinyl</a></li>
-      <li><a href="https://scienceandmathematics.com/">Research</a></li>
-      <li><a href="https://linkedin.com/in/kurtiskemple">Work</a></li>
-    </ul>
-  </nav>
-</Desktop>
+<Desktop title="Kurtis Kemple" />

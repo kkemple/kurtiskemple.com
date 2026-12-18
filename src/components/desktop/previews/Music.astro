@@ -1,0 +1,18 @@
+---
+/** The player on the desktop, on its first study. The wave is an SVG the desktop redraws while it plays. */
+import Key from "../Key.astro";
+import Shapes from "../Shapes.astro";
+import { waveFrame, waveSize } from "../../../desktop/shared/scope";
+import { buildSource } from "../../../desktop/source";
+
+const { tunes } = await buildSource();
+const [name, p, q] = tunes[0] as [string, number, number];
+---
+
+<div class="deck">
+  <div class="tune">
+    <div class="spk" aria-hidden="true"></div>
+    <div><small id="channel">{`Study 01 · ${p} / ${q}`}</small><b id="track">{name}</b><svg id="wave" width={waveSize.width} height={waveSize.height} viewBox={`0 0 ${waveSize.width} ${waveSize.height}`} preserveAspectRatio="none" role="img" aria-label="Two synthesized harmonic voices"><Shapes shapes={waveFrame(p, q, 0)} /></svg></div>
+  </div>
+  <div class="transport"><Key action="tone:-1" label="Previous track">◀◀</Key><button id="play" aria-label="Play sound" data-action="play">▶</button><Key action="tone:1" label="Next track">▶▶</Key><input type="range" id="vol" value="32" min="0" max="100" aria-label="Music volume" /></div>
+</div>

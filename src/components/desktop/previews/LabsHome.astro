@@ -1,0 +1,15 @@
+---
+import ViewLink from "../ViewLink.astro";
+import Glyph from "../Glyph.astro";
+import LabPlot from "../LabPlot.astro";
+import { labDefaults, labsData } from "../../../desktop/shared/labs";
+import { pad } from "../lib";
+---
+
+<div class="labHome">
+  {
+    labsData.map((l, i) => (
+      <ViewLink code={`experiment:${i}`} class="labRow"><LabPlot n={i} args={labDefaults(i)} size={55} /><span><small>{`${l.type.toUpperCase()} / ${pad(i + 1)}`}</small><strong>{l.title}</strong></span><Glyph icon="up" /></ViewLink>
+    ))
+  }
+</div>

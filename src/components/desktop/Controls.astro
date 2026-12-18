@@ -1,0 +1,21 @@
+---
+/** Range controls for a figure or a lab: [label, min, max, (step,) value]. */
+interface Props {
+  params: (string | number)[][];
+  values: number[];
+  prefix?: string;
+  labels?: string[];
+}
+const { params, values, prefix = "", labels = [] } = Astro.props;
+const idOf = (name: string, k: number) => (prefix ? prefix + name[0].toUpperCase() + name.slice(1) : name) + k;
+---
+
+{
+  params.map((p, k) => (
+    <label class="tweak" for={idOf("param", k)}>
+      <span>{p[0]}</span>
+      <output for={idOf("param", k)} id={idOf("reading", k)}>{labels[k] ?? values[k]}</output>
+      <input type="range" id={idOf("param", k)} min={p[1]} max={p[2]} step={p.length === 5 ? p[3] : 1} value={values[k]} aria-valuetext={labels[k]} />
+    </label>
+  ))
+}

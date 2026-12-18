@@ -1,0 +1,15 @@
+---
+import Jacket from "./Jacket.astro";
+import ViewLink from "./ViewLink.astro";
+import { buildSource } from "../../desktop/source";
+
+interface Props {
+  book: any;
+  preview?: boolean;
+}
+const { book: b, preview = false } = Astro.props;
+const { briefs } = await buildSource();
+const [title, description, short, author] = (briefs as Record<string, string[]>)[b.id] || [b.title, b.author, b.author, b.author];
+---
+
+<ViewLink code={`volume:${b.id}`} class={preview ? "lrJacket" : "lrCard nowCard"} label={`${title}. ${description}`}><Jacket book={b} /><span class="currentText"><strong>{title}</strong><span class="currentAuthor">{author}</span><span class="currentLong">{description}</span><span class="currentShort">{short}</span></span></ViewLink>

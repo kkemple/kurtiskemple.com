@@ -1,0 +1,22 @@
+---
+/** A desktop control: a button that names its action. Other attributes pass through. */
+
+interface Props {
+  action: string;
+  label?: string;
+  pressed?: boolean;
+  expanded?: boolean;
+  class?: string;
+  [attribute: string]: unknown;
+}
+const { action, class: cls = "", label, pressed, expanded, ...rest } = Astro.props;
+---
+
+<button
+  data-action={action}
+  class={cls}
+  aria-label={label}
+  title={label}
+  aria-pressed={pressed === undefined ? undefined : pressed ? "true" : "false"}
+  aria-expanded={expanded === undefined ? undefined : expanded ? "true" : "false"}
+  {...rest}><slot /></button>

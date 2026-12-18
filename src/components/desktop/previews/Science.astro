@@ -1,0 +1,52 @@
+---
+/**
+ * The Science workspace on the desktop, on its first figure. Each figure's
+ * notes and controls are in the page; the desktop shows the chosen one.
+ */
+import Key from "../Key.astro";
+import Glyph from "../Glyph.astro";
+import Figure from "../Figure.astro";
+import { sliderIcon } from "../../../desktop/shared/art";
+import { diagram, figureDefaults, figureNumbers, figurePlates, paramLabel } from "../../../desktop/shared/figures";
+
+const first = figurePlates[0];
+const fig = diagram(0, figureDefaults(0));
+---
+
+<div class="bpBody">
+  <div class="bpStage">
+    <div class="bpHead">
+      <Key action="bp:prev" class="bpArrow" label="Previous figure"><Glyph icon="l" /></Key>
+      <div class="bpNames"><span id="bpNum">Fig. {figureNumbers[0]}</span><select id="bpSelect" aria-label="Choose a diagram">{figurePlates.map((p, i) => <option value={i}>{p.title}</option>)}</select><span aria-hidden="true">⌄</span></div>
+      <Key action="bp:next" class="bpArrow" label="Next figure"><Glyph icon="r" /></Key>
+    </div>
+    <div class="bpView"><div id="bpCanvas" tabindex="0" role="img" aria-label={`${first.title}. Drag or use the arrow keys to rotate.`}><Figure n={0} /></div><span id="bpMetric">{fig.caption}</span><span id="bpValue">{fig.legend}</span></div>
+    <div class="bpStrip">
+      <Key action="bp:spin" class="bpPlay" label="Play rotation" pressed={false}><Glyph icon="play" /><Glyph icon="pause" hidden />Play</Key>
+      <Key action="bp:tools" class="bpTools" label="Open controls and notes" expanded={false}><Fragment set:html={sliderIcon} /><Glyph icon="l" hidden /><span>Controls</span></Key>
+      <Key action="bp:save" class="bpSave" label="Export current figure as SVG">SVG ↓</Key>
+    </div>
+  </div>
+  <aside class="bpNotes">
+    <div class="bpMeta">{`${first.type}  /  Fig. ${figureNumbers[0]}`}</div>
+    <h2 id="bpTitle">{fig.remark}</h2>
+    <p id="bpNotes">{first.desc}</p>
+    {figurePlates.map((p, i) => <div class="bpFormula" data-plate={i} hidden={i > 0} set:html={p.formula} />)}
+    <div id="bpParams">
+      {
+        figurePlates.map((p, n) => {
+          const values = figureDefaults(n).params;
+          return p.params.map(([text, min, max, step], i) => (
+            <div data-plate={n} hidden={n > 0}>
+              <label for={`adjust${n}-${i}`}>{text}</label>
+              <output for={`adjust${n}-${i}`} id={`answer${n}-${i}`}>{paramLabel(n, i, values[i])}</output>
+              <input type="range" id={`adjust${n}-${i}`} min={min} max={max} step={step} value={values[i]} aria-valuetext={paramLabel(n, i, values[i])} />
+            </div>
+          ));
+        })
+      }
+    </div>
+    <div class="bpUtilities"><Key action="bp:guides" class="bpGuides" pressed={true}>Guides</Key><Key action="bp:reset" class="bpReset">↺ Reset</Key></div>
+    <small>Drag the drawing or use the arrow keys to rotate it.</small>
+  </aside>
+</div>

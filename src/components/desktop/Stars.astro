@@ -1,0 +1,8 @@
+---
+interface Props {
+  rating?: number | null;
+}
+const { rating } = Astro.props;
+---
+
+{rating ? <span class="lrStars" aria-label={`${rating} out of five stars`}>{"★".repeat(rating) + "☆".repeat(5 - rating)}</span> : null}

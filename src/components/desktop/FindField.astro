@@ -1,0 +1,12 @@
+---
+import { glyph } from "../../desktop/shared/art";
+
+interface Props {
+  id: string;
+  placeholder: string;
+  label: string;
+}
+const { id, placeholder, label } = Astro.props;
+---
+
+<label class="finder7"><Fragment set:html={glyph("search")} /><input type="search" id={id} aria-label={label} placeholder={placeholder} value="" autocomplete="off" /></label>

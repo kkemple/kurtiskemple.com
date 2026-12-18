@@ -1,0 +1,14 @@
+---
+import Shapes from "./Shapes.astro";
+import { plotLab } from "../../desktop/shared/labs";
+
+interface Props {
+  n: number;
+  args: number[];
+  size?: number;
+}
+const { n, args, size } = Astro.props;
+const plot = plotLab(n, args, size);
+---
+
+<svg viewBox="0 0 400 400" {...plot.svg}><Shapes shapes={plot.shapes} /></svg>

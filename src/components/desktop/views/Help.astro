@@ -1,0 +1,31 @@
+---
+import { mac } from "../../../desktop/shared/art";
+
+const topics = [
+  [
+    "Move between apps",
+    "Each app has one window. Select a desktop icon to bring its window back to the desktop. Select its title, anything inside it, or the square button to open it full screen. The minus button returns it to its place on the desktop and the × closes it. The bottom bar switches between windows.",
+  ],
+  [
+    "Arrange the desktop",
+    "Drag a title bar to move a window, or right-click to bring it forward. Double-click the striped area to open it full screen. Use the corner to resize. Reset layout puts every window back in its place.",
+  ],
+  [
+    "Read and save essays",
+    "Press / to search writing. Select a topic to narrow the list. Use the star to bookmark an essay and the type controls to adjust its size. Bookmarks, wallpaper, and type size stay in this browser when local storage is available.",
+  ],
+  [
+    "Browse collections",
+    "Select a book, a photograph, or a record to see its details. Use the arrow keys to step through the results. On a phone, swipe left or right over a photograph. Use the arrow in the title bar to go back.",
+  ],
+  [
+    "Try the instruments",
+    "Sound Lab plays synthesized loops. Minimize it to keep listening or close it to stop. In Science, drag a figure or use its arrow keys to rotate it. Labs lets you change the patterns with sliders. Use SVG to save a drawing.",
+  ],
+];
+---
+
+<section class="manual">
+  <div class="manualTitle"><Fragment set:html={mac} /><h2>Desktop help</h2></div>
+  {topics.map(([h, t], i) => <details open={i === 0}><summary>{h}</summary><p>{t}</p></details>)}
+</section>

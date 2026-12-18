@@ -1,0 +1,50 @@
+---
+/**
+ * One book. Its place counts through the books it was opened among: the
+ * build counts through the books being read when it is one of them, else the
+ * whole library; the desktop recounts when it was opened from a search.
+ */
+import Key from "../Key.astro";
+import SectionBack from "../SectionBack.astro";
+import Glyph from "../Glyph.astro";
+import Jacket from "../Jacket.astro";
+import Stars from "../Stars.astro";
+import { buildSource } from "../../../desktop/source";
+import { credit, shelfStatus } from "../books";
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const { books, briefs } = await buildSource();
+const b = books.find((x) => String(x.id) === String(id))!;
+const current = books.filter((x) => x.shelf === "currently-reading");
+const group = current.includes(b) ? current : books;
+const facts = [
+  ["Pages", b.pages?.toLocaleString("en-US")],
+  ["First published", b.year == null ? null : b.year < 0 ? Math.abs(b.year) + " BCE" : b.year],
+  ["Publisher", b.author && b.publisher],
+  ["Format", b.format],
+  ["ISBN", b.isbn13],
+].filter((x) => x[1]);
+const brief = (briefs as Record<string, string[]>)[b.id];
+---
+
+<section class="collection lrDetail">
+  <div class="lrNav between">
+    <SectionBack parent="library" label="Library" /><span>{`${group.indexOf(b) + 1} / ${group.length}`}</span>
+    <div class="row"><Key action="turnbook:-1" label="Previous book" hidden={group.length < 2}><Glyph icon="l" /></Key><Key action="turnbook:1" label="Next book" hidden={group.length < 2}><Glyph icon="r" /></Key></div>
+  </div>
+  <div class="lrSpread">
+    <Jacket book={b} />
+    <div>
+      <div class="lrSmall">{shelfStatus[b.shelf]}</div>
+      <h2>{b.title}</h2>
+      <p class="lrBy">{[credit(b), ...b.additionalAuthors].join(", ")}</p>
+      {brief ? <p class="bookSynopsis">{brief[1]}</p> : null}
+      <Stars rating={b.rating} />
+      {b.review ? <blockquote>{b.review}</blockquote> : null}
+      <dl>{facts.map(([k, v]) => <Fragment><dt>{k}</dt><dd>{String(v)}</dd></Fragment>)}</dl>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,17 @@
+---
+import Key from "../Key.astro";
+import ViewLink from "../ViewLink.astro";
+import { fileArt } from "../../../desktop/shared/art";
+import { buildSource } from "../../../desktop/source";
+
+const { data, featured } = await buildSource();
+---
+
+<div class="favorites">
+  {
+    featured.map((i) => (
+      <ViewLink code={`read:${i}`}><Fragment set:html={fileArt} /><span>{data.posts[i].title}</span><time>{`${data.posts[i].min} min`}</time></ViewLink>
+    ))
+  }
+  <div class="between"><Key action="archive">{`All ${data.posts.length} essays →`}</Key><Key action="bookmarks">☆ Bookmarks</Key></div>
+</div>

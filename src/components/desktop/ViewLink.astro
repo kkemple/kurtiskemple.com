@@ -1,0 +1,15 @@
+---
+/** A link to a desktop view: its real address, which the desktop opens in place. */
+import { buildSource } from "../../desktop/source";
+
+interface Props {
+  code: string;
+  label?: string;
+  class?: string;
+  [attribute: string]: unknown;
+}
+const { code, class: cls = "", label, ...rest } = Astro.props;
+const { routes } = await buildSource();
+---
+
+<a draggable="false" href={routes[code] ?? "/"} data-action={code} class={cls} aria-label={label} title={label} {...rest}><slot /></a>

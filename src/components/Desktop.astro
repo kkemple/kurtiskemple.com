@@ -1,19 +1,20 @@
 ---
 /**
  * The Personal Computer VIII desktop. Every desktop address renders this
- * shell; app.js reads the address and opens the matching view.
+ * page: the whole desktop, rendered from the build's data, with the
+ * address's view open in its app (./desktop/Shell.astro). The wallpaper is
+ * a CSS background painted at build time. src/desktop/app.js only adds
+ * behavior to this markup.
  *
- * The slot is a plain, server-rendered version of the page's content. It is
- * what crawlers and no-JS visitors read; app.js replaces it when the desktop
- * boots (keeping an essay's body, which the reader shows straight away).
+ * The slot is an essay's body, for /blog/<slug>/.
  */
 import { createHash } from "node:crypto";
 import BaseHead from "./BaseHead.astro";
+import Shell from "./desktop/Shell.astro";
 import { role, summary } from "../data/bio";
 import { requireSite } from "../site";
-import { sourceScript } from "../desktop/source";
-import wallpaperUrl from "../desktop/wallpaper.js?url";
-import appUrl from "../desktop/app.js?url";
+import { buildSource, sourceModule } from "../desktop/source";
+import { wallpaperCss } from "../desktop/wallpaper-images";
 import "../desktop/desktop.css";
 
 interface Props {
@@ -38,7 +39,12 @@ const personSchema = {
   url: siteUrl.origin,
   sameAs: ["https://www.linkedin.com/in/kurtiskemple/", "https://x.com/_digitalvandal", siteUrl.origin],
 };
-const version = createHash("sha256").update(await sourceScript()).digest("hex").slice(0, 10);
+const { routes } = await buildSource();
+const path = Astro.url.pathname.replace(/\/?$/, "/");
+const code = path === "/" ? undefined : Object.keys(routes).find((c) => routes[c] === path);
+if (path !== "/" && !code) throw new Error(`${path} is not a desktop address`);
+const version = createHash("sha256").update(await sourceModule()).digest("hex").slice(0, 10);
+const dataUrl = `/desktop-data.js?v=${version}`;
 ---
 
 <!doctype html>
@@ -56,17 +62,71 @@ const version = createHash("sha256").update(await sourceScript()).digest("hex").
       preloadSiteFonts={false}
     />
     <meta name="theme-color" content="#22223d" />
+    <link rel="modulepreload" href={dataUrl} />
+    <style is:inline set:html={wallpaperCss("#mountains")}></style>
+    <script is:inline>
+      try {
+        document.documentElement.dataset.sky = JSON.parse(localStorage.getItem("kk-sky")) ?? 0;
+      } catch {}
+    </script>
   </head>
   <body>
-    <main>
-      <div class="ssr-index">
-        <slot />
-      </div>
-    </main>
+    <main data-source={dataUrl}><Shell code={code}><slot /></Shell></main>
     <dialog></dialog>
     <div role="status" id="status"></div>
-    <script is:inline src={`/desktop-data.js?v=${version}`} defer></script>
-    <script is:inline src={wallpaperUrl} defer></script>
-    <script is:inline src={appUrl} defer></script>
+    <script is:inline>
+      // Before the first paint: what the build can't know about this visitor
+      // and this screen. app.js keeps these up to date afterwards.
+      (() => {
+        const main = document.querySelector("main");
+        const stored = (name) => {
+          try {
+            return JSON.parse(localStorage.getItem("kk-" + name));
+          } catch {}
+        };
+        const now = new Date();
+        const clock = main.querySelector(".top time");
+        clock.firstChild.textContent =
+          now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "\u00a0 ";
+        clock.append(now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }));
+        main.querySelector(".theme").textContent = ["◒", "☼", "☾"][stored("sky")] ?? "◒";
+        const size = stored("text");
+        if (size) for (const words of main.querySelectorAll(".words")) words.style.fontSize = size + "px";
+        const saved = new Set(stored("saved") ?? []);
+        for (const star of main.querySelectorAll('[data-action^="save:"]')) {
+          if (!saved.has(+star.dataset.action.slice(5))) continue;
+          star.textContent = "★";
+          star.setAttribute("aria-pressed", "true");
+          star.title = star.title.replace(/^Bookmark /, "Remove bookmark for ");
+          star.setAttribute("aria-label", star.title);
+        }
+        // /blog/bookmarks/ lists this browser's bookmarks.
+        const results = main.querySelector('#results[data-topic="Bookmarks"]');
+        if (results) {
+          const entries = [...results.querySelectorAll(".entry")];
+          for (const entry of entries) entry.hidden = !saved.has(+entry.dataset.post);
+          const count = entries.filter((entry) => !entry.hidden).length;
+          results.querySelector(".fileHead small").textContent = count + (count === 1 ? " essay" : " essays");
+          results.querySelector('[data-empty="bookmarks"]').hidden = count > 0;
+        }
+        // The build lays out a large screen. On a small one an open app fills the
+        // screen without being enlarged, over the dock (app.js: appLock).
+        if (matchMedia("(max-width:850px),(max-height:585px)").matches) {
+          for (const win of main.querySelectorAll(".win.enlarged")) win.classList.remove("enlarged");
+          main.classList.toggle("inApp", !!main.querySelector(".appWindow:not([hidden])"));
+        } else {
+          // Keep the Science title clear of the greeting when it wraps (app.js: clearTitle).
+          const area = main.querySelector(".space"),
+            hello = main.querySelector("#hello");
+          if (!hello.hidden) {
+            const limit = Math.min(area.clientHeight * 0.56, area.clientHeight - 219);
+            area.style.setProperty("--under", Math.max(0, Math.min(limit, hello.offsetTop + hello.offsetHeight + 11)) + "px");
+          }
+        }
+      })();
+    </script>
+    <script>
+      import "../desktop/app.js";
+    </script>
   </body>
 </html>

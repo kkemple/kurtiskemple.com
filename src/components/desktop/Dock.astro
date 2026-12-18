@@ -1,0 +1,33 @@
+---
+/**
+ * The bar along the bottom: a tab for every app and every desktop window.
+ * The desktop shows the tabs for what is open; the build shows them for the
+ * address's starting state.
+ */
+import Key from "./Key.astro";
+import Glyph from "./Glyph.astro";
+import { appIds, apps, previewIds, previewNames, previewPaint, sections } from "../../desktop/shared/desk";
+import type { DeskState } from "./state";
+
+interface Props {
+  state: DeskState;
+}
+const { state } = Astro.props;
+const tabClass = (id: string) => (state.active === id ? "on" : "");
+---
+
+<footer class="dock">
+  {
+    appIds.map((id) => (
+      <Key action={`switch:app-${id}`} class={"appTab " + tabClass(`app-${id}`)} hidden={state.app !== id}>
+<Fragment set:html={apps[id][2]} />{apps[id][0]}</Key>
+    ))
+  }
+  {
+    previewIds.map((id) => (
+      <Key action={`switch:${id}`} class={tabClass(id)} hidden={state.preview === id || sections[id] === state.app}>
+<i style={`--paint:${previewPaint[id]}`} />{previewNames[id]}</Key>
+    ))
+  }
+  <Key action="clear" class="show"><Glyph icon="grid" />{" Show desktop"}</Key><Key action="reset" class="restore">Reset layout</Key>
+</footer>
