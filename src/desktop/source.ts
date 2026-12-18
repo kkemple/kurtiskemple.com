@@ -22,6 +22,7 @@ import photoOrder from "./data/photo-order.json";
 import science from "./data/science.json";
 import soundLab from "./data/sound-lab.json";
 import themes from "./data/themes.json";
+import { desktopRoutes, routeMap } from "./routes";
 
 /** Words per minute used for the reading-time estimate shown in Writing. */
 const READING_RATE = 220;
@@ -74,7 +75,7 @@ async function photoImages() {
   );
 }
 
-export async function buildSource() {
+async function buildBase() {
   const entries = (await getCollection("blog", ({ data }) => isPublishedPost(data))).sort(
     compareByDate,
   );
@@ -116,7 +117,8 @@ export async function buildSource() {
       record.cover?.src ?? "",
       record.discogsUrl ?? "",
       record.spotifyUrl ?? "",
-    ];
+      record.id,
+    ] as const;
   });
 
   return {
@@ -144,7 +146,17 @@ export async function buildSource() {
   };
 }
 
-/** Serializes SOURCE for an inline classic script. */
-export function sourceScript(source: unknown): string {
-  return "window.SOURCE=" + JSON.stringify(source).replaceAll("<", "\\u003c") + ";";
+export type DesktopData = Awaited<ReturnType<typeof buildBase>>;
+
+let built: Promise<DesktopData & { routes: Record<string, string> }> | undefined;
+
+/** The desktop's data, built once per build and shared by every page. */
+export function buildSource() {
+  built ??= buildBase().then((base) => ({ ...base, routes: routeMap(desktopRoutes(base)) }));
+  return built;
+}
+
+/** SOURCE as a classic script: `window.SOURCE = {...};`. */
+export async function sourceScript(): Promise<string> {
+  return "window.SOURCE=" + JSON.stringify(await buildSource()).replaceAll("<", "\\u003c") + ";";
 }
