@@ -175,16 +175,22 @@ const jsonLd = {
           <div class="poster map-poster">
             <div class="checker"></div>
             <div class="poster-inner">
-              <h2 class="title-logo compact">ROUTE MAP</h2>
-              <div class="subtitle-tag" id="mapMilesHeader">MILES RIDDEN 0 / 3,116</div>
-              <div class="subtitle-tag" id="mapClearedHeader">CLEARED 0 / 12</div>
-              <canvas id="mapCanvas" width="640" height="280" aria-label="United States route map"></canvas>
-              <div class="map-card" id="mapCard">
-                <div class="subtitle-tag" id="mapCardTitle">SELECT A STAGE</div>
-                <ul class="goal-list" id="mapCardGoals"></ul>
-                <button type="button" class="btn-primary hidden" id="mapRideBtn">RIDE</button>
+              <div class="poster-body">
+                <h2 class="title-logo compact">ROUTE MAP</h2>
+                <div class="map-tags">
+                  <div class="subtitle-tag" id="mapMilesHeader">MILES RIDDEN 0 / 3,116</div>
+                  <div class="subtitle-tag" id="mapClearedHeader">CLEARED 0 / 12</div>
+                </div>
+                <canvas id="mapCanvas" width="640" height="280" aria-label="United States route map"></canvas>
+                <div class="map-card" id="mapCard">
+                  <div class="subtitle-tag" id="mapCardTitle">SELECT A STAGE</div>
+                  <ul class="goal-list" id="mapCardGoals"></ul>
+                </div>
               </div>
-              <button type="button" class="btn-secondary" id="mapCloseBtn">CLOSE</button>
+              <div class="poster-actions map-actions">
+                <button type="button" class="btn-primary hidden" id="mapRideBtn">RIDE</button>
+                <button type="button" class="btn-secondary" id="mapCloseBtn">CLOSE</button>
+              </div>
             </div>
             <div class="checker"></div>
           </div>

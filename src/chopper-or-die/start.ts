@@ -10,6 +10,7 @@ import {
   createSession,
   persistSession,
   refreshSaveFromStorage,
+  releaseAllInput,
   renderHealthBar,
   restartCurrentStage,
   returnFromOutOfGas,
@@ -634,6 +635,9 @@ export function startChopper(): ReturnType<typeof createSession> {
         hud.mapRideBtn.click();
         return;
       }
+      // Nothing else reaches the game while the map is up: P here used to
+      // resume the ride underneath it.
+      if (code !== "KeyM") return;
     }
     if (
       code === "ArrowUp" ||
@@ -725,6 +729,11 @@ export function startChopper(): ReturnType<typeof createSession> {
     const key = requireControlKey(node.getAttribute("data-key"));
     const down = (event: PointerEvent): void => {
       event.preventDefault();
+      // Touch pointers are captured by the button they start on, which stops
+      // a thumb sliding onto the next pad from switching to it.
+      if (node.hasPointerCapture(event.pointerId)) {
+        node.releasePointerCapture(event.pointerId);
+      }
       node.classList.add("pressed");
       if (key === "space" && !session.keys.space) session.spacePressed = true;
       if (key === "whip" && !session.keys.whip) session.whipPressed = true;
@@ -742,13 +751,27 @@ export function startChopper(): ReturnType<typeof createSession> {
       session.keys[key] = false;
     };
     node.addEventListener("pointerdown", down, { passive: false });
+    node.addEventListener(
+      "pointerenter",
+      (event: PointerEvent) => {
+        if (event.buttons !== 0) down(event);
+      },
+      { passive: false },
+    );
     node.addEventListener("pointerup", up, { passive: false });
     node.addEventListener("pointerleave", up, { passive: false });
     node.addEventListener("pointercancel", up, { passive: false });
   }
 
+  // Keys released while the page is in the background never send a keyup.
+  const releaseHeld = (): void => {
+    releaseAllInput(session);
+    for (const node of pads) node.classList.remove("pressed");
+  };
+
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
+      releaseHeld();
       autoPauseIfPlaying(session);
       cancelHold(true);
       persistSession(session);
@@ -759,6 +782,7 @@ export function startChopper(): ReturnType<typeof createSession> {
   });
 
   window.addEventListener("blur", () => {
+    releaseHeld();
     autoPauseIfPlaying(session);
     cancelHold(true);
   });

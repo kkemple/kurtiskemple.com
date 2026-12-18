@@ -2,6 +2,7 @@ import { SoundEngine } from "./audio";
 import {
   at,
   BASE_SPEED,
+  DISTANCE_PER_PX,
   formatCombo,
   formatDistance,
   formatFinalScore,
@@ -22,6 +23,7 @@ import {
   INITIAL_STAGE_INDEX,
   INITIAL_TRAFFIC_TIMER,
   LANE_COUNT,
+  LANE_H,
   laneCenterY,
   MAX_HEALTH,
   MAX_SPEED,
@@ -235,6 +237,10 @@ function asPersistHost(session: Session): PersistHost {
     tripId: session.tripId,
     storageBlocked: session.storageBlocked,
     hiScore: session.hiScore,
+    betweenStages:
+      session.game.mode === "stageClear" ||
+      session.game.mode === "rest" ||
+      session.game.mode === "dissolve",
   };
 }
 
@@ -255,6 +261,9 @@ function writeCheckpoint(session: Session): void {
   const result = persistHost(host);
   session.save = host.save;
   noteSaveResult(session, result !== "failed");
+  // A fresh browser starts with no save ("missing"). Once one is written the
+  // title must offer Continue, not a START TRIP that wipes the run.
+  if (result === "saved" && !session.storageBlocked) session.saveStatus = "ok";
   if (session.game.score > session.hiScore) {
     session.hiScore = session.game.score;
   }
@@ -492,6 +501,14 @@ function resetPlayerForRide(session: Session): void {
   session.stateSigns = [];
 }
 
+// The slugger spawns once per pass. A return to a checkpoint clears the road
+// (and may restore its goal to not done), so it has to be able to spawn again
+// or stage 10 can't be finished.
+function rearmSlugger(session: Session): void {
+  const index = currentStage(session).goals.findIndex((goal) => goal.kind === "slugger");
+  session.game.sluggerSpawned = index >= 0 && session.goals[index]?.done === true;
+}
+
 function saveStageStartCheckpoint(session: Session): void {
   session.stageStartHealth = session.game.health;
   session.game.stageScore = session.game.score;
@@ -623,6 +640,17 @@ export function restartCurrentStage(session: Session): void {
   renderHealthBar(session);
   updateHud(session);
   session.audio.resumeMusic();
+}
+
+/** Drop every held key and pending press, e.g. when the window loses focus
+ * and the matching keyup will never arrive. */
+export function releaseAllInput(session: Session): void {
+  for (const key of Object.keys(session.keys) as (keyof Session["keys"])[]) {
+    session.keys[key] = false;
+  }
+  session.spacePressed = false;
+  session.whipPressed = false;
+  session.dirPressedInAir = false;
 }
 
 export function persistSession(session: Session): void {
@@ -800,6 +828,7 @@ export function returnFromWipeout(session: Session): void {
   session.game.sputterTimer = 0;
   session.game.outOfGasPending = false;
   resetPlayerForRide(session);
+  rearmSlugger(session);
   hideRideOverlays(session);
   renderHealthBar(session);
   updateHud(session);
@@ -1031,6 +1060,7 @@ export function returnFromOutOfGas(session: Session): void {
   session.game.sputterTimer = 0;
   session.game.outOfGasPending = false;
   resetPlayerForRide(session);
+  rearmSlugger(session);
   hideRideOverlays(session);
   renderHealthBar(session);
   updateHud(session);
@@ -1429,6 +1459,13 @@ export function update(session: Session, dt: number): void {
   const { game, player, keys } = session;
   const f = frames(dt);
 
+  // A press made off the road (paused, on a menu) must not fire on resume.
+  if (game.mode !== "playing") {
+    session.spacePressed = false;
+    session.whipPressed = false;
+    session.dirPressedInAir = false;
+  }
+
   if (game.mode === "title") {
     game.time += dt;
     game.scrollX += 4.5 * f;
@@ -1553,7 +1590,7 @@ export function update(session: Session, dt: number): void {
     game.speed += (targetSpeed - game.speed) * 0.08 * f;
   }
 
-  const distGain = game.speed * 0.35 * f;
+  const distGain = game.speed * DISTANCE_PER_PX * f;
   game.scrollX += game.speed * f;
   game.distance += distGain;
   game.stageDistance += distGain;
@@ -1809,7 +1846,10 @@ export function update(session: Session, dt: number): void {
     }
 
     const hitW = entity.type === "pass_car" ? 68 : 44;
-    const hitH = entity.type === "pass_car" ? 25 : 23;
+    // Half a lane (plus a pixel), so a bike riding on a lane line still
+    // meets things in both lanes it straddles. Narrower used to leave a
+    // strip on every lane line where nothing could touch you.
+    const hitH = LANE_H / 2 + (entity.type === "pass_car" ? 3 : 1);
     if (dx < hitW && dy < hitH && !entity.hit) {
       if (entity.type === "ramp") {
         if (player.z < 20) {

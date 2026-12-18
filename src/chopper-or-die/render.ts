@@ -1,8 +1,10 @@
 import {
+  DISTANCE_PER_PX,
   LANE_COUNT,
   LANE_H,
   rand,
   ROAD_BOTTOM,
+  PLAYER_START_X,
   ROAD_TOP,
   VIEW_H,
   VIEW_W,
@@ -27,6 +29,7 @@ import {
   roadOutlineColor,
   YELLOW,
 } from "./palette";
+import { drawRoadHazard } from "./road-hazards";
 import { stageAt, stageProgress, type StageDef } from "./route";
 import { sign } from "./scenery-props";
 import type {
@@ -326,9 +329,12 @@ function drawGasStations(ctx: CanvasRenderingContext2D, state: DrawState): void 
   for (let index = 0; index < stage.stationFractions.length; index += 1) {
     const frac = stage.stationFractions[index];
     if (frac === undefined) continue;
-    const delta = frac - p;
-    if (delta > 0.08 || delta < -0.01) continue;
-    const x = VIEW_W * 0.5 + delta * VIEW_W * 12;
+    // Placed in road distance, so it scrolls with the road and reaches the
+    // bike as the station is reached. (It used to be placed by stage
+    // fraction, crawling ~200x slower than the road and vanishing mid-screen.)
+    const x =
+      PLAYER_START_X + (frac * stage.distanceUnits - state.game.stageDistance) / DISTANCE_PER_PX;
+    if (x < -60 || x > VIEW_W + 60) continue;
     const signTop = ROAD_TOP - 70;
     const signH = 28;
     const signBottom = signTop + signH;
@@ -340,12 +346,9 @@ function drawGasStations(ctx: CanvasRenderingContext2D, state: DrawState): void 
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
     ctx.strokeRect(x - 28, signTop, 56, signH);
+    // Fill only: an ink stroke over ink fill closed the letters up.
     ctx.font = `900 14px ${FONT}`;
     ctx.textAlign = "center";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = INK;
-    ctx.strokeText("GAS", x, ROAD_TOP - 50);
     ctx.fillStyle = INK;
     ctx.fillText("GAS", x, ROAD_TOP - 50);
     ctx.fillStyle = YELLOW;
@@ -367,11 +370,7 @@ function drawGasStations(ctx: CanvasRenderingContext2D, state: DrawState): void 
     ctx.strokeRect(sx, ROAD_TOP - 96, 88, 36);
     ctx.font = `900 11px ${FONT}`;
     ctx.textAlign = "center";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = INK;
     const aheadLabel = formatGasAheadSign(ahead, stage.miles);
-    ctx.strokeText(aheadLabel, sx + 44, ROAD_TOP - 72);
     ctx.fillStyle = INK;
     ctx.fillText(aheadLabel, sx + 44, ROAD_TOP - 72);
   }
@@ -476,26 +475,8 @@ function drawEntity(
     ctx.fillRect(10, -4, 14, 8);
     ctx.fillStyle = YELLOW;
     ctx.fillRect(22, -12, 12, 8);
-  } else if (entity.type === "pothole") {
-    ctx.fillStyle = "#1e2026";
-    ctx.beginPath();
-    ctx.ellipse(0, 4, 26, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = OUTLINE_W;
-    ctx.stroke();
-  } else if (entity.type === "oil") {
-    ctx.fillStyle = "#14161c";
-    ctx.beginPath();
-    ctx.ellipse(0, 5, 32, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = OUTLINE_W;
-    ctx.stroke();
-    ctx.fillStyle = "rgba(0, 196, 180, 0.42)";
-    ctx.beginPath();
-    ctx.ellipse(-6, 3, 14, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
+  } else if (entity.type === "pothole" || entity.type === "oil") {
+    drawRoadHazard(ctx, entity, entity.type, outline);
   } else if (entity.type === "trash") {
     ctx.fillStyle = "#94a3b8";
     ctx.fillRect(-14, -24, 28, 34);
