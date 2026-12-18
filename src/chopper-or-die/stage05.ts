@@ -21,7 +21,6 @@ import {
   hash,
   line,
   mk,
-  mixDither,
   outline,
   propCanvas,
   pxl,
@@ -30,6 +29,7 @@ import {
   wrap,
   type PixelCanvas,
 } from "./pixel";
+import { cachedLayer, tiledLayer } from "./layer-cache";
 
 export const S5 = {
   skyTop: "#1a4fa8",
@@ -74,26 +74,14 @@ export const DA_CANVAS_W = DA_W * 2;
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
 
-export type Stage05LayerOpts = { seal?: boolean; offOverride?: number };
 export type Stage05PropSlot = readonly [string, number];
-
-function sealWrapEdges(canvas: PixelCanvas): void {
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) return;
-  const { width: w, height: h } = canvas;
-  if (w < 2 || h < 1) return;
-  const left = g.getImageData(0, 0, 1, h);
-  g.putImageData(left, w - 1, 0);
-}
 
 function layerOff(
   scroll: number,
   parallax: number,
   band: "far" | "mid" | "gameplay",
   loop: number,
-  opts?: Stage05LayerOpts,
 ): number {
-  if (opts?.offOverride !== undefined) return Math.round(opts.offOverride);
   const s = scrollForParallaxBand(scroll, band);
   return wrap(Math.round((s * parallax) / 2), loop);
 }
@@ -111,23 +99,37 @@ function skyRamp(
   rect(g, 0, 62, ART_W, 70, low);
 }
 
-export function sky5(p: number, opts?: Stage05LayerOpts): PixelCanvas {
-  const [c, g] = mk();
+type SkyPalette = "dusk" | "gold" | "dawn" | "day";
+
+export function sky5(p: number): PixelCanvas {
   const dawn = 1 - smooth(0.02, 0.12, p);
   const gold = smooth(0.68, 0.78, p) * (1 - smooth(0.9, 0.98, p));
   const dusk = smooth(0.9, 0.98, p);
-  if (dusk > 0.55) skyRamp(g, S5.duskTop, S5.duskMid, S5.duskLow);
-  else if (gold > 0.55) skyRamp(g, S5.goldTop, S5.goldMid, S5.goldLow);
-  else if (dawn > 0.55) skyRamp(g, S5.dawnTop, S5.dawnMid, S5.dawnLow);
+  let pal: SkyPalette = "day";
+  if (dusk > 0.55) pal = "dusk";
+  else if (gold > 0.55) pal = "gold";
+  else if (dawn > 0.55) pal = "dawn";
+  return cachedLayer(`s5:sky:${pal}`, () => buildSky(pal));
+}
+
+function buildSky(pal: SkyPalette): PixelCanvas {
+  const [c, g] = mk();
+  if (pal === "dusk") skyRamp(g, S5.duskTop, S5.duskMid, S5.duskLow);
+  else if (pal === "gold") skyRamp(g, S5.goldTop, S5.goldMid, S5.goldLow);
+  else if (pal === "dawn") skyRamp(g, S5.dawnTop, S5.dawnMid, S5.dawnLow);
   else skyRamp(g, S5.skyTop, S5.skyHigh, S5.skyLow);
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
 export function sun5(p: number): PixelCanvas {
-  const [c, g] = mk();
   const dusk = p >= 0.92;
   const dawn = p < 0.1;
+  const key = dusk ? "s5:sun:dusk" : dawn ? "s5:sun:dawn" : "s5:sun:day";
+  return cachedLayer(key, () => buildSun(dusk, dawn));
+}
+
+function buildSun(dusk: boolean, dawn: boolean): PixelCanvas {
+  const [c, g] = mk();
   if (dusk) {
     disc(g, 400, 108, 12, S5.sand);
     dither(g, 380, 90, 40, 36, null, S5.sandLight, 0, 0);
@@ -153,17 +155,20 @@ export function sun5(p: number): PixelCanvas {
   return c;
 }
 
-export function clouds5(
-  scroll: number,
-  p: number,
-  opts?: Stage05LayerOpts,
-): PixelCanvas {
+export function clouds5(scroll: number, p: number): PixelCanvas {
+  if (p >= 0.92) return cachedLayer("s5:clouds:none", () => mk()[0]);
+  const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
+  const dawn = p < 0.1;
+  return tiledLayer(dawn ? "s5:clouds:dawn" : "s5:clouds:day", off, (o) =>
+    buildClouds(o, dawn),
+  );
+}
+
+function buildClouds(off: number, dawn: boolean): PixelCanvas {
   const [c, g] = mk();
-  if (p >= 0.92) return c;
-  const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP, opts);
   const cloud = (x0: number, y0: number, w: number) => {
-    const col = p < 0.1 ? S5.dawnLow : WHITE;
-    const shade = p < 0.1 ? S5.skyLow : S5.skyLow;
+    const col = dawn ? S5.dawnLow : WHITE;
+    const shade = S5.skyLow;
     rect(g, x0 + 4, y0 + 3, w - 8, 3, col);
     rect(g, x0 + 8, y0, w - 18, 4, col);
     rect(g, x0, y0 + 5, w, 2, shade);
@@ -174,7 +179,6 @@ export function clouds5(
     cloud(x0 + 210, 28, 38);
     cloud(x0 + 340, 12, 42);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
@@ -189,16 +193,13 @@ function ridgeFill(
   seed: number,
   depth = 132,
 ): void {
-  let seamTop = 0;
   for (let x = 0; x < ART_W; x += 1) {
     const u = (wrap(x + off, ART_W) / ART_W) * Math.PI * 2;
     let h = 0.5;
     for (let k = 0; k < harm.length; k += 1) {
       h += harm[k]! * Math.sin(u * (k * 2 + 1) + seed + k);
     }
-    let top = Math.round(base - amp * h);
-    if (x === 0) seamTop = top;
-    else if (x === ART_W - 1) top = seamTop;
+    const top = Math.round(base - amp * h);
     for (let y = top; y < depth; y += 1) {
       g.fillStyle = y < top + 2 ? colTop : colBody;
       g.fillRect(x, y, 1, 1);
@@ -206,7 +207,7 @@ function ridgeFill(
   }
 }
 
-function canyonWalls(off: number, opts?: Stage05LayerOpts): PixelCanvas {
+function canyonRidges(off: number): PixelCanvas {
   const [c, g] = mk();
   ridgeFill(g, off, 98, 28, [0.32, 0.14, 0.08], S5.mesaFar, S5.mesaFar, 2);
   ridgeFill(
@@ -219,6 +220,15 @@ function canyonWalls(off: number, opts?: Stage05LayerOpts): PixelCanvas {
     S5.mesaNear,
     5,
   );
+  return c;
+}
+
+/**
+ * Plum streaks down the canyon wall. They sit at fixed screen columns (and
+ * their lengths hash screen x) while the wall moves under them, so they are
+ * not part of the sliding tile and are drawn each frame.
+ */
+function canyonStreaks(g: CanvasRenderingContext2D, off: number): void {
   for (let x = 6; x < ART_W - 6; x += 18) {
     const u = (wrap(x + off + 90, ART_W) / ART_W) * Math.PI * 2;
     const top = Math.round(
@@ -228,11 +238,21 @@ function canyonWalls(off: number, opts?: Stage05LayerOpts): PixelCanvas {
       rect(g, x, top + 6, 2, 10 + Math.floor(hash(x) * 8), S5.plum);
     }
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
-  return c;
 }
 
-function redMesas(off: number, opts?: Stage05LayerOpts): PixelCanvas {
+function canyonWalls(off: number): PixelCanvas {
+  const walls = tiledLayer("s5:mid:canyon", off, canyonRidges);
+  const g = walls.getContext("2d");
+  if (!g) throw new Error("2d context unavailable");
+  canyonStreaks(g, off);
+  return walls;
+}
+
+function redMesas(off: number): PixelCanvas {
+  return tiledLayer("s5:mid:mesas", off, buildRedMesas);
+}
+
+function buildRedMesas(off: number): PixelCanvas {
   const [c, g] = mk();
   ridgeFill(g, off, 104, 18, [0.22, 0.1], S5.mesaFar, S5.mesaFar, 1);
   const tops: number[] = [];
@@ -256,8 +276,6 @@ function redMesas(off: number, opts?: Stage05LayerOpts): PixelCanvas {
     tops.push(top);
     lits.push(local < x0 + w * 0.55);
   }
-  tops[ART_W - 1] = tops[0]!;
-  lits[ART_W - 1] = lits[0]!;
   for (let x = 0; x < ART_W; x += 1) {
     const top = tops[x]!;
     const lit = lits[x]!;
@@ -280,21 +298,35 @@ function redMesas(off: number, opts?: Stage05LayerOpts): PixelCanvas {
     S5.plum,
     8,
   );
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function mid5(
-  scroll: number,
-  p: number,
-  opts?: Stage05LayerOpts,
-): PixelCanvas {
-  const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W, opts);
+/**
+ * Same pixels as mixDither(a, b, w) for full-width layers: there the Bayer
+ * threshold only depends on the row (bayer(0, y)), so whole rows are taken
+ * from b where bayer(0, y) < w and from a elsewhere. Copying rows with
+ * drawImage onto a clear canvas copies each pixel as is, without reading the
+ * pixels back.
+ */
+function mixRows(a: PixelCanvas, b: PixelCanvas, w: number): PixelCanvas {
+  const fromB = [0, 1, 2, 3].map((r) => bayer(0, r) < w);
+  if (fromB.every((v) => !v)) return a;
+  if (fromB.every((v) => v)) return b;
+  const [c, g] = mk(a.width, a.height);
+  for (let y = 0; y < a.height; y += 1) {
+    const src = fromB[y & 3] ? b : a;
+    g.drawImage(src, 0, y, a.width, 1, 0, y, a.width, 1);
+  }
+  return c;
+}
+
+export function mid5(scroll: number, p: number): PixelCanvas {
+  const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W);
   const t = smooth(0.35, 0.55, p);
-  let out = canyonWalls(off, { seal: false });
-  if (t > 0) out = mixDither(out, redMesas(off, { seal: false }), t);
-  if (opts?.seal !== false) sealWrapEdges(out);
-  return out;
+  if (t >= 1) return redMesas(off);
+  const walls = canyonWalls(off);
+  if (t <= 0) return walls;
+  return mixRows(walls, redMesas(off), t);
 }
 
 function laSalRange(): PixelCanvas {
@@ -474,7 +506,15 @@ export function rvSign(): PixelCanvas {
   return sign(["RV", "PULL-OUT"], WHITE, INK, 12);
 }
 
+const propArt = new Map<string, PixelCanvas | undefined>();
+
+/** Prop art by kind, built once. Shared: draw it, never draw onto it. */
 function propImage(kind: string): PixelCanvas | undefined {
+  if (!propArt.has(kind)) propArt.set(kind, buildPropImage(kind));
+  return propArt.get(kind);
+}
+
+function buildPropImage(kind: string): PixelCanvas | undefined {
   if (kind === "bb") return billboard();
   if (kind === "gas") return gasSign();
   if (kind === "juniper") return juniper();
@@ -541,34 +581,34 @@ export function propsSlots(
   );
 }
 
-export function props5(
-  slots: readonly Stage05PropSlot[],
-  opts?: Stage05LayerOpts,
-): PixelCanvas {
+export function props5(slots: readonly Stage05PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const [kind, x] of slots) {
     const img = propImage(kind);
     if (!img) continue;
     blit(g, img, x, HORIZON - img.height + 1);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
-export function fg5(scroll: number, opts?: Stage05LayerOpts): PixelCanvas {
+const FG_LOOP = 160;
+
+export function fg5(scroll: number): PixelCanvas {
+  const off = layerOff(scroll, PARALLAX.fg, "gameplay", FG_LOOP);
+  return tiledLayer("s5:fg", off, buildFg);
+}
+
+function buildFg(off: number): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 250, ART_W, 20, S5.roadShadow);
   rect(g, 0, 250, ART_W, 1, INK);
   rect(g, 0, 251, ART_W, 3, S5.roadLight);
   rect(g, 0, 254, ART_W, 1, INK);
   rect(g, 0, 255, ART_W, 15, S5.road);
-  const loop = 160;
-  const off = layerOff(scroll, PARALLAX.fg, "gameplay", loop, opts);
-  for (let x = 20 - off; x < ART_W; x += loop) {
+  for (let x = 20 - off; x < ART_W; x += FG_LOOP) {
     rect(g, x, 256, 5, 12, INK);
     rect(g, x + 1, 257, 3, 2, S5.slick);
   }
-  if (opts?.seal !== false) sealWrapEdges(c);
   return c;
 }
 
@@ -605,32 +645,6 @@ export function composeStage05Foreground(
   viewH: number,
 ): void {
   g.drawImage(fg5(scroll), 0, 0, viewW, viewH);
-}
-
-export type Stage05WrapLayer = "sky" | "clouds" | "mid" | "fg" | "props";
-
-export const STAGE05_WRAP_LAYERS: readonly Stage05WrapLayer[] = [
-  "sky",
-  "clouds",
-  "mid",
-  "fg",
-  "props",
-];
-
-export function wrappingLayer5(
-  layer: Stage05WrapLayer,
-  progress: number,
-  scroll: number,
-  seal = true,
-  offOverride?: number,
-): PixelCanvas {
-  const opts: Stage05LayerOpts = { seal };
-  if (offOverride !== undefined) opts.offOverride = offOverride;
-  if (layer === "sky") return sky5(progress, opts);
-  if (layer === "clouds") return clouds5(scroll, progress, opts);
-  if (layer === "mid") return mid5(scroll, progress, opts);
-  if (layer === "fg") return fg5(scroll, opts);
-  return props5(propsSlots(progress, scroll), opts);
 }
 
 export const DA_FULLY_VISIBLE_FRAC =
