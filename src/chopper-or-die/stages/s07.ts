@@ -10,13 +10,13 @@ import {
   STATE_CROSSING_S7,
   scrollForParallaxBand,
   WHITE,
-} from "./palette";
+} from "../palette";
 import {
   billboard,
   gasSign,
   milePost,
   sign,
-} from "./scenery-props";
+} from "../scenery-props";
 import {
   blit,
   disc,
@@ -31,8 +31,9 @@ import {
   smooth,
   wrap,
   type PixelCanvas,
-} from "./pixel";
-import { cachedLayer, tiledLayer } from "./layer-cache";
+} from "../pixel";
+import { cachedLayer, tiledLayer } from "../layer-cache";
+import { type StageArt } from "./common";
 
 export const BB_W = 72;
 export const BB_H = 96;
@@ -598,3 +599,13 @@ export function skyStack7(p: number, scroll: number): PixelCanvas {
   g.drawImage(clouds7(scroll, p), 0, 0);
   return c;
 }
+
+export const art: StageArt = {
+  sky: skyStack7,
+  mid: (p, scroll) => mid7(scroll, p),
+  hero: hero7,
+  props: (p, scroll) => props7(placedPropSlots7(p, scroll)),
+  fg: fg7,
+  composeBackground: composeStage07,
+  composeForeground: composeStage07Fg,
+};

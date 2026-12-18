@@ -9,14 +9,14 @@ import {
   STATE_CROSSING_S11,
   WHITE,
   scrollForParallaxBand,
-} from "./palette";
+} from "../palette";
 
 import {
   billboard,
   gasSign,
   pineTree,
   sign,
-} from "./scenery-props";
+} from "../scenery-props";
 import {
   bayer,
   blit,
@@ -32,8 +32,9 @@ import {
   smooth,
   wrap,
   type PixelCanvas,
-} from "./pixel";
-import { cachedLayer, tiledLayer } from "./layer-cache";
+} from "../pixel";
+import { cachedLayer, tiledLayer } from "../layer-cache";
+import { type StageArt } from "./common";
 
 export const STAGE_ID = 11;
 export const STATE_CROSSING = STATE_CROSSING_S11;
@@ -620,3 +621,13 @@ export function composeBackground(
 export function composeForeground(g: CanvasRenderingContext2D): void {
   g.drawImage(fg(), 0, 0, ART_W * 2, ART_H * 2);
 }
+
+export const art: StageArt = {
+  sky: skyLayer,
+  mid: midLayer,
+  hero: heroLayer,
+  props: propsLayer,
+  fg: fgLayer,
+  composeBackground,
+  composeForeground: (g) => composeForeground(g),
+};

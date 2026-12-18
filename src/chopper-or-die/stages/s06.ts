@@ -9,7 +9,7 @@ import {
   scrollForParallaxBand,
   WHITE,
   YELLOW,
-} from "./palette";
+} from "../palette";
 import {
   bayer,
   blit,
@@ -26,9 +26,10 @@ import {
   textWidth,
   wrap,
   type PixelCanvas,
-} from "./pixel";
-import { billboard, gasSign, pineTree, sign } from "./scenery-props";
-import { cachedLayer, tiledLayer } from "./layer-cache";
+} from "../pixel";
+import { billboard, gasSign, pineTree, sign } from "../scenery-props";
+import { cachedLayer, tiledLayer } from "../layer-cache";
+import { type StageArt } from "./common";
 
 export const S6 = {
   skyTop: "#9bb0c4",
@@ -823,3 +824,13 @@ export function tunnelFullyVisibleFraction(): number {
   const widthCanvas = ET_W * 2;
   return ((960 - widthCanvas) / (960 + widthCanvas)) * 0.8;
 }
+
+export const art: StageArt = {
+  sky: skyLayer,
+  mid: midLayer,
+  hero: heroLayer,
+  props: propsLayer,
+  fg: fgLayer,
+  composeBackground,
+  composeForeground,
+};

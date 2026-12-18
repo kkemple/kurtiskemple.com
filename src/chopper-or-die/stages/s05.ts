@@ -7,12 +7,12 @@ import {
   PARALLAX,
   scrollForParallaxBand,
   WHITE,
-} from "./palette";
+} from "../palette";
 import {
   billboard,
   gasSign,
   sign,
-} from "./scenery-props";
+} from "../scenery-props";
 import {
   bayer,
   blit,
@@ -28,8 +28,10 @@ import {
   smooth,
   wrap,
   type PixelCanvas,
-} from "./pixel";
-import { cachedLayer, tiledLayer } from "./layer-cache";
+} from "../pixel";
+import { cachedLayer, tiledLayer } from "../layer-cache";
+import { VIEW_H as VH, VIEW_W as VW } from "../constants";
+import { type StageArt } from "./common";
 
 export const S5 = {
   skyTop: "#1a4fa8",
@@ -649,3 +651,14 @@ export function composeStage05Foreground(
 
 export const DA_FULLY_VISIBLE_FRAC =
   ((960 - DA_CANVAS_W) / (960 + DA_CANVAS_W)) * 0.8;
+
+export const art: StageArt = {
+  sky: skyStack5,
+  mid: (p, scroll) => mid5(scroll, p),
+  hero: hero5,
+  props: (p, scroll) => props5(propsSlots(p, scroll)),
+  fg: fg5,
+  composeBackground: (g, p, scroll) => composeStage05(g, p, scroll, VW, VH),
+  composeForeground: (g, scroll) =>
+    composeStage05Foreground(g, scroll, VW, VH),
+};

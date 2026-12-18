@@ -7,7 +7,7 @@ import {
   PAPER,
   PARALLAX,
   scrollForParallaxBand,
-} from "./palette";
+} from "../palette";
 import {
   bayer,
   blit,
@@ -22,9 +22,10 @@ import {
   rect,
   wrap,
   type PixelCanvas,
-} from "./pixel";
-import { cachedLayer, tiledLayer } from "./layer-cache";
-import { billboard, gasSign, milePost, sign } from "./scenery-props";
+} from "../pixel";
+import { cachedLayer, tiledLayer } from "../layer-cache";
+import { billboard, gasSign, milePost, sign } from "../scenery-props";
+import { type StageArt } from "./common";
 
 export const S9 = {
   skyTop: "#9ec4c8",
@@ -581,3 +582,13 @@ export function skyLayer09(p: number, scroll: number): PixelCanvas {
   g.drawImage(clouds09(scroll), 0, 0);
   return c;
 }
+
+export const art: StageArt = {
+  sky: skyLayer09,
+  mid: (_p, scroll) => mid09(scroll),
+  hero: hero09,
+  props: (p, scroll) => props09(placedPropSlots09(p, scroll)),
+  fg: fg09,
+  composeBackground: composeStage09,
+  composeForeground: composeForeground09,
+};

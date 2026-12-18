@@ -36,6 +36,7 @@ import {
 } from "../pixel";
 import { VIEW_H as VH, VIEW_W as VW } from "../constants";
 import { cachedLayer, tiledLayer } from "../layer-cache";
+import { type StageArt } from "./common";
 
 export const STAGE_ID = 12;
 export const STATE_CROSSING_S12 = STATE_CROSSING_S12_FRAC;
@@ -905,3 +906,13 @@ export function neptuneIdentifyingBox(progress: number): Bounds {
   const y = HORIZON - NP_H + 2;
   return { x0: x, y0: y, x1: x + NP_W + 2, y1: y + NP_H };
 }
+
+export const art: StageArt = {
+  sky: skyStack12,
+  mid: (p, scroll) => mid12(scroll, p),
+  hero: hero12,
+  props: (p, scroll) => props12(propsSlots12(p, scroll)),
+  fg: fg12,
+  composeBackground: composeS12Background,
+  composeForeground: composeS12Foreground,
+};

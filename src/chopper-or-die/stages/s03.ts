@@ -12,7 +12,7 @@ import {
   WW_P_IN,
   WW_P_OUT,
   YELLOW,
-} from "./palette";
+} from "../palette";
 import {
   bayer,
   blit,
@@ -29,9 +29,10 @@ import {
   smooth,
   wrap,
   type PixelCanvas,
-} from "./pixel";
-import { billboard, gasSign, milePost, sign } from "./scenery-props";
-import { cachedLayer, tiledLayer } from "./layer-cache";
+} from "../pixel";
+import { billboard, gasSign, milePost, sign } from "../scenery-props";
+import { cachedLayer, tiledLayer } from "../layer-cache";
+import { type StageArt, boxesOverlap, stackArt } from "./common";
 
 export const WW_W = 75;
 export const WW_H = 95;
@@ -631,3 +632,24 @@ export function composeFg3(
 ): void {
   g.drawImage(fg3(scroll), 0, 0, 960, 540);
 }
+
+function placedPropSlots(p: number, scroll: number): readonly PropSlot[] {
+  const slots = propsForStage3(p, scroll);
+  const exclude = willIdentifyingBox(p);
+  if (!exclude) return slots;
+  return slots.filter((slot) => {
+    const b = propSlotDrawBounds3(slot);
+    return b === null || !boxesOverlap(b, exclude);
+  });
+}
+
+export const art: StageArt = {
+  sky: (p, scroll) => stackArt([sky3(p), sun3(p), clouds3(scroll, p)]),
+  mid: (p, scroll) => mid3(scroll, p),
+  hero: hero3,
+  props: (p, scroll) => props3(placedPropSlots(p, scroll)),
+  fg: fg3,
+  composeBackground: (g, p, scroll) =>
+    composeStage3(g, p, scroll, placedPropSlots(p, scroll)),
+  composeForeground: composeFg3,
+};

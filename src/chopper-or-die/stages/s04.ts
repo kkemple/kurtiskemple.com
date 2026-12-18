@@ -10,7 +10,7 @@ import {
   scrollForParallaxBand,
   STATE_CROSSING_S4,
   WHITE,
-} from "./palette";
+} from "../palette";
 export { STATE_CROSSING_S4 };
 import {
   bayer,
@@ -26,9 +26,10 @@ import {
   smooth,
   wrap,
   type PixelCanvas,
-} from "./pixel";
-import { billboard, milePost, sign } from "./scenery-props";
-import { cachedLayer, tiledLayer } from "./layer-cache";
+} from "../pixel";
+import { billboard, milePost, sign } from "../scenery-props";
+import { cachedLayer, tiledLayer } from "../layer-cache";
+import { type StageArt } from "./common";
 
 export const S4 = {
   skyDawnTop: "#f6b48a",
@@ -729,3 +730,13 @@ export function skyStack4(p: number, scroll: number): PixelCanvas {
   g.drawImage(clouds4(scroll, p), 0, 0);
   return c;
 }
+
+export const art: StageArt = {
+  sky: skyStack4,
+  mid: (p, scroll) => mid4(scroll, p),
+  hero: hero4,
+  props: (p, scroll) => props4(propsSlots4(p, scroll)),
+  fg: fg4,
+  composeBackground: composeStage4,
+  composeForeground: composeFg4,
+};

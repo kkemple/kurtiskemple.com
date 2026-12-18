@@ -8,13 +8,13 @@ import {
   scrollForParallaxBand,
   WHITE,
   YELLOW,
-} from "./palette";
+} from "../palette";
 import {
   billboard,
   gasSign,
   milePost,
   sign,
-} from "./scenery-props";
+} from "../scenery-props";
 import {
   bayer,
   blit,
@@ -30,8 +30,10 @@ import {
   smooth,
   wrap,
   type PixelCanvas,
-} from "./pixel";
-import { cachedLayer, tiledLayer } from "./layer-cache";
+} from "../pixel";
+import { cachedLayer, tiledLayer } from "../layer-cache";
+import { VIEW_H as VH, VIEW_W as VW } from "../constants";
+import { type StageArt } from "./common";
 
 export const STAGE10_ID = 10;
 
@@ -782,3 +784,15 @@ export const STAGE10_CROSSINGS = {
   illinoisIndiana: CROSS_IN,
   indianaKentucky: CROSS_KY,
 } as const;
+
+export const art: StageArt = {
+  sky: skyLayer10,
+  mid: midLayer10,
+  hero: heroLayer10,
+  props: propsLayer10,
+  fg: fgLayer10,
+  composeBackground: (g, p, scroll) =>
+    composeStage10Background(g, p, scroll, VW, VH),
+  composeForeground: (g, scroll) =>
+    composeStage10Foreground(g, scroll, VW, VH),
+};

@@ -9,8 +9,8 @@ import {
   scrollForParallaxBand,
   WHITE,
   YELLOW,
-} from "./palette";
-import { billboard, gasSign, milePost, sign } from "./scenery-props";
+} from "../palette";
+import { billboard, gasSign, milePost, sign } from "../scenery-props";
 import {
   blit,
   disc,
@@ -25,8 +25,9 @@ import {
   rect,
   wrap,
   type PixelCanvas,
-} from "./pixel";
-import { cachedLayer, tiledLayer } from "./layer-cache";
+} from "../pixel";
+import { cachedLayer, tiledLayer } from "../layer-cache";
+import { type StageArt } from "./common";
 
 export const S8 = {
   skyTop: "#4a3f6b",
@@ -658,3 +659,13 @@ export function skyStack8(p: number, scroll: number): PixelCanvas {
   g.drawImage(clouds8(scroll), 0, 0);
   return c;
 }
+
+export const art: StageArt = {
+  sky: skyStack8,
+  mid: (_p, scroll) => mid8(scroll),
+  hero: hero8,
+  props: (p, scroll) => props8(placedPropSlots8(p, scroll)),
+  fg: fg8,
+  composeBackground: composeStage8,
+  composeForeground: composeFg8,
+};
