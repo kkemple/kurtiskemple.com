@@ -13,7 +13,6 @@ import {
 import {
   billboard,
   gasSign,
-  milePost,
   sign,
 } from "../scenery-props";
 import {
@@ -36,28 +35,18 @@ import {
 } from "../pixel";
 import { VIEW_H as VH, VIEW_W as VW } from "../constants";
 import { cachedLayer, tiledLayer } from "../layer-cache";
-import { type StageArt } from "./common";
+import {
+  milePostCached,
+  parallaxOffset,
+  type StageArt,
+} from "./common";
 
-export const STAGE_ID = 12;
-export const STATE_CROSSING_S12 = STATE_CROSSING_S12_FRAC;
-export { S12 };
+const STATE_CROSSING_S12 = STATE_CROSSING_S12_FRAC;
 
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
 
 type PropSlot = readonly [string, number];
-type Bounds = { x0: number; y0: number; x1: number; y1: number };
-
-function parallaxOffset(
-  scroll: number,
-  parallax: number,
-  band: "far" | "mid" | "gameplay",
-  loop: number,
-): number {
-  const s = scrollForParallaxBand(scroll, band);
-  return wrap(Math.round((s * parallax) / 2), loop);
-}
-
 function skyBands(
   top: string,
   mid: string,
@@ -129,7 +118,7 @@ function buildSkyBase(
 
 const [skyScratch, skyScratchG] = mk();
 
-export function sky12(p: number): PixelCanvas {
+function sky12(p: number): PixelCanvas {
   const palette = skyPalette(p);
   const density = p < 0.35 ? 0.55 - p : null;
   const ocean = p >= 0.8;
@@ -158,7 +147,7 @@ export function sky12(p: number): PixelCanvas {
 const SUN_CX = 410;
 const [sunScratch, sunScratchG] = mk();
 
-export function sun12(p: number): PixelCanvas {
+function sun12(p: number): PixelCanvas {
   if (p < 0.55) {
     if (p < 0.22) return cachedLayer("s12:sun:moon", buildMoon);
     return cachedLayer("s12:sun:none", () => mk()[0]);
@@ -219,7 +208,7 @@ function buildSunSprite(
   return c;
 }
 
-export function clouds12(scroll: number, p: number): PixelCanvas {
+function clouds12(scroll: number, p: number): PixelCanvas {
   if (p >= 0.88) return cachedLayer("s12:clouds:none", () => mk()[0]);
   const off = parallaxOffset(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
   const tone = p < 0.4 ? 0 : p < 0.7 ? 1 : 2;
@@ -422,7 +411,7 @@ function mixBucket(w: number): number {
 
 const [midScratch, midScratchG] = mk();
 
-export function mid12(scroll: number, p: number): PixelCanvas {
+function mid12(scroll: number, p: number): PixelCanvas {
   const off = parallaxOffset(scroll, PARALLAX.mid, "mid", ART_W);
   const tCoast = smooth(0.38, 0.52, p);
   const tDune = smooth(0.68, 0.82, p);
@@ -449,10 +438,10 @@ function buildMid(off: number, tCoast: number, tDune: number): PixelCanvas {
   return out;
 }
 
-export const BR_W = 170;
-export const BR_H = 70;
+const BR_W = 170;
+const BR_H = 70;
 
-export function blueRidge(): PixelCanvas {
+function blueRidge(): PixelCanvas {
   const [c, g] = mk(BR_W, BR_H);
   const profile: readonly (readonly [number, number])[] = [
     [0, 8],
@@ -506,10 +495,10 @@ export function blueRidge(): PixelCanvas {
   return outline(c, S12.ridgeNear);
 }
 
-export const HR_W = 160;
-export const HR_H = 58;
+const HR_W = 160;
+const HR_H = 58;
 
-export function hamptonRoads(): PixelCanvas {
+function hamptonRoads(): PixelCanvas {
   const [c, g] = mk(HR_W + 2, HR_H + 2);
   g.translate(1, 1);
   const deckY = 34;
@@ -547,10 +536,10 @@ export function hamptonRoads(): PixelCanvas {
   return outline(c, S12.tunnel);
 }
 
-export const NP_W = 48;
-export const NP_H = 72;
+const NP_W = 48;
+const NP_H = 72;
 
-export function kingNeptune(): PixelCanvas {
+function kingNeptune(): PixelCanvas {
   const [c, g] = mk(NP_W + 2, NP_H + 2);
   g.translate(1, 1);
   rect(g, 10, 62, 28, 10, S12.bronze);
@@ -590,10 +579,10 @@ export function kingNeptune(): PixelCanvas {
   return outline(c, S12.neptuneShadow);
 }
 
-export const PIER_W = 110;
-export const PIER_H = 36;
+const PIER_W = 110;
+const PIER_H = 36;
 
-export function fishingPier(): PixelCanvas {
+function fishingPier(): PixelCanvas {
   const [c, g] = mk(PIER_W + 2, PIER_H + 2);
   g.translate(1, 1);
   rect(g, 0, 14, PIER_W, 4, S12.pier);
@@ -715,7 +704,7 @@ function neptuneCx(p: number): number {
   return 960 + NP_W - ((p - 0.72) / 0.26) * (960 + NP_W * 2);
 }
 
-export function hero12(p: number): PixelCanvas {
+function hero12(p: number): PixelCanvas {
   const [c, g] = mk();
   if (p <= 0.58) {
     const img = blueRidgeCached();
@@ -737,7 +726,7 @@ export function hero12(p: number): PixelCanvas {
   return c;
 }
 
-export const FRAME_PROPS_S12 = {
+const FRAME_PROPS_S12 = {
   p05: [
     ["pine", 24],
     ["bb", 140],
@@ -811,7 +800,7 @@ function buildPropImage(kind: string): PixelCanvas | undefined {
   return undefined;
 }
 
-export function propsSlots12(p: number, scroll: number): readonly PropSlot[] {
+function propsSlots12(p: number, scroll: number): readonly PropSlot[] {
   const scrollS = scrollForParallaxBand(scroll, "gameplay");
   const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
   return propsForProgress(p).map(
@@ -819,7 +808,7 @@ export function propsSlots12(p: number, scroll: number): readonly PropSlot[] {
   );
 }
 
-export function props12(slots: readonly PropSlot[]): PixelCanvas {
+function props12(slots: readonly PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const kind = slot[0];
@@ -833,17 +822,6 @@ export function props12(slots: readonly PropSlot[]): PixelCanvas {
 }
 
 const FG_LOOP = 160;
-const milePosts = new Map<number, PixelCanvas>();
-
-function milePostArt(n: number): PixelCanvas {
-  let art = milePosts.get(n);
-  if (art === undefined) {
-    art = milePost(n);
-    milePosts.set(n, art);
-  }
-  return art;
-}
-
 function buildFgBase(): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 250, ART_W, 20, S12.shoulder);
@@ -856,7 +834,7 @@ function buildFgBase(): PixelCanvas {
 
 const [fgScratch, fgScratchG] = mk();
 
-export function fg12(scroll: number): PixelCanvas {
+function fg12(scroll: number): PixelCanvas {
   const off = parallaxOffset(scroll, PARALLAX.fg, "gameplay", FG_LOOP);
   const g = fgScratchG;
   g.clearRect(0, 0, fgScratch.width, fgScratch.height);
@@ -864,12 +842,12 @@ export function fg12(scroll: number): PixelCanvas {
   // Mile numbers restart every 160 px, so the posts do not slide as one
   // 480 px tile; they are placed each frame over the cached road.
   for (let x = 24 - off; x < ART_W; x += FG_LOOP) {
-    blit(g, milePostArt(2800 + Math.floor((x + off) / FG_LOOP)), x, 255);
+    blit(g, milePostCached(2800 + Math.floor((x + off) / FG_LOOP)), x, 255);
   }
   return fgScratch;
 }
 
-export function skyStack12(p: number, scroll: number): PixelCanvas {
+function skyStack12(p: number, scroll: number): PixelCanvas {
   const [c, g] = mk();
   g.drawImage(sky12(p), 0, 0);
   g.drawImage(sun12(p), 0, 0);
@@ -877,7 +855,7 @@ export function skyStack12(p: number, scroll: number): PixelCanvas {
   return c;
 }
 
-export function composeS12Background(
+function composeS12Background(
   g: CanvasRenderingContext2D,
   progress: number,
   scroll: number,
@@ -893,18 +871,11 @@ export function composeS12Background(
   for (const layer of layers) g.drawImage(layer, 0, 0, VW, VH);
 }
 
-export function composeS12Foreground(
+function composeS12Foreground(
   g: CanvasRenderingContext2D,
   scroll: number,
 ): void {
   g.drawImage(fg12(scroll), 0, 0, VW, VH);
-}
-
-export function neptuneIdentifyingBox(progress: number): Bounds {
-  const cx = Math.round(neptuneCx(progress) / 2);
-  const x = Math.round(cx - NP_W / 2);
-  const y = HORIZON - NP_H + 2;
-  return { x0: x, y0: y, x1: x + NP_W + 2, y1: y + NP_H };
 }
 
 export const art: StageArt = {

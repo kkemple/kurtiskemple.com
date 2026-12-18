@@ -31,9 +31,12 @@ import {
 } from "../pixel";
 import { cachedLayer, tiledLayer } from "../layer-cache";
 import { VIEW_H as VH, VIEW_W as VW } from "../constants";
-import { type StageArt } from "./common";
+import {
+  mixRows,
+  type StageArt,
+} from "./common";
 
-export const S5 = {
+const S5 = {
   skyTop: "#1a4fa8",
   skyHigh: "#2f6fd0",
   skyMid: "#5a8fdc",
@@ -69,14 +72,14 @@ export const S5 = {
   roadShadow: "#6a4030",
 } as const;
 
-export const DA_W = 96;
-export const DA_H = 100;
-export const DA_CANVAS_W = DA_W * 2;
+const DA_W = 96;
+const DA_H = 100;
+const DA_CANVAS_W = DA_W * 2;
 
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
 
-export type Stage05PropSlot = readonly [string, number];
+type Stage05PropSlot = readonly [string, number];
 
 function layerOff(
   scroll: number,
@@ -103,7 +106,7 @@ function skyRamp(
 
 type SkyPalette = "dusk" | "gold" | "dawn" | "day";
 
-export function sky5(p: number): PixelCanvas {
+function sky5(p: number): PixelCanvas {
   const dawn = 1 - smooth(0.02, 0.12, p);
   const gold = smooth(0.68, 0.78, p) * (1 - smooth(0.9, 0.98, p));
   const dusk = smooth(0.9, 0.98, p);
@@ -123,7 +126,7 @@ function buildSky(pal: SkyPalette): PixelCanvas {
   return c;
 }
 
-export function sun5(p: number): PixelCanvas {
+function sun5(p: number): PixelCanvas {
   const dusk = p >= 0.92;
   const dawn = p < 0.1;
   const key = dusk ? "s5:sun:dusk" : dawn ? "s5:sun:dawn" : "s5:sun:day";
@@ -157,7 +160,7 @@ function buildSun(dusk: boolean, dawn: boolean): PixelCanvas {
   return c;
 }
 
-export function clouds5(scroll: number, p: number): PixelCanvas {
+function clouds5(scroll: number, p: number): PixelCanvas {
   if (p >= 0.92) return cachedLayer("s5:clouds:none", () => mk()[0]);
   const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
   const dawn = p < 0.1;
@@ -310,19 +313,7 @@ function buildRedMesas(off: number): PixelCanvas {
  * drawImage onto a clear canvas copies each pixel as is, without reading the
  * pixels back.
  */
-function mixRows(a: PixelCanvas, b: PixelCanvas, w: number): PixelCanvas {
-  const fromB = [0, 1, 2, 3].map((r) => bayer(0, r) < w);
-  if (fromB.every((v) => !v)) return a;
-  if (fromB.every((v) => v)) return b;
-  const [c, g] = mk(a.width, a.height);
-  for (let y = 0; y < a.height; y += 1) {
-    const src = fromB[y & 3] ? b : a;
-    g.drawImage(src, 0, y, a.width, 1, 0, y, a.width, 1);
-  }
-  return c;
-}
-
-export function mid5(scroll: number, p: number): PixelCanvas {
+function mid5(scroll: number, p: number): PixelCanvas {
   const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W);
   const t = smooth(0.35, 0.55, p);
   if (t >= 1) return redMesas(off);
@@ -381,7 +372,7 @@ function archColumn(
   }
 }
 
-export function delicateArch(): PixelCanvas {
+function delicateArch(): PixelCanvas {
   const [c, g] = mk(DA_W, DA_H);
   const filled: boolean[][] = Array.from({ length: DA_H }, () =>
     Array.from({ length: DA_W }, () => false),
@@ -459,7 +450,7 @@ function lasalCached(): PixelCanvas {
   return lasalCache;
 }
 
-export function hero5(p: number): PixelCanvas {
+function hero5(p: number): PixelCanvas {
   const [c, g] = mk();
   const img = archCached();
   const lasal = lasalCached();
@@ -473,7 +464,7 @@ export function hero5(p: number): PixelCanvas {
   return c;
 }
 
-export function juniper(): PixelCanvas {
+function juniper(): PixelCanvas {
   return propCanvas(
     26,
     36,
@@ -488,7 +479,7 @@ export function juniper(): PixelCanvas {
   );
 }
 
-export function cairn(): PixelCanvas {
+function cairn(): PixelCanvas {
   return propCanvas(
     18,
     22,
@@ -504,7 +495,7 @@ export function cairn(): PixelCanvas {
   );
 }
 
-export function rvSign(): PixelCanvas {
+function rvSign(): PixelCanvas {
   return sign(["RV", "PULL-OUT"], WHITE, INK, 12);
 }
 
@@ -526,7 +517,7 @@ function buildPropImage(kind: string): PixelCanvas | undefined {
   return undefined;
 }
 
-export const FRAME_PROPS_S5 = {
+const FRAME_PROPS_S5 = {
   p10: [
     ["juniper", 16],
     ["bb", 110],
@@ -564,7 +555,7 @@ export const FRAME_PROPS_S5 = {
   ],
 } as const;
 
-export function propsForProgress(p: number): readonly Stage05PropSlot[] {
+function propsForProgress(p: number): readonly Stage05PropSlot[] {
   if (p < 0.3) return FRAME_PROPS_S5.p10;
   if (p < 0.45) return FRAME_PROPS_S5.p35;
   if (p < 0.6) return FRAME_PROPS_S5.p50;
@@ -572,7 +563,7 @@ export function propsForProgress(p: number): readonly Stage05PropSlot[] {
   return FRAME_PROPS_S5.p90;
 }
 
-export function propsSlots(
+function propsSlots(
   p: number,
   scroll: number,
 ): readonly Stage05PropSlot[] {
@@ -583,7 +574,7 @@ export function propsSlots(
   );
 }
 
-export function props5(slots: readonly Stage05PropSlot[]): PixelCanvas {
+function props5(slots: readonly Stage05PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const [kind, x] of slots) {
     const img = propImage(kind);
@@ -595,7 +586,7 @@ export function props5(slots: readonly Stage05PropSlot[]): PixelCanvas {
 
 const FG_LOOP = 160;
 
-export function fg5(scroll: number): PixelCanvas {
+function fg5(scroll: number): PixelCanvas {
   const off = layerOff(scroll, PARALLAX.fg, "gameplay", FG_LOOP);
   return tiledLayer("s5:fg", off, buildFg);
 }
@@ -614,7 +605,7 @@ function buildFg(off: number): PixelCanvas {
   return c;
 }
 
-export function skyStack5(p: number, scroll: number): PixelCanvas {
+function skyStack5(p: number, scroll: number): PixelCanvas {
   const [c, g] = mk();
   g.drawImage(sky5(p), 0, 0);
   g.drawImage(sun5(p), 0, 0);
@@ -622,7 +613,7 @@ export function skyStack5(p: number, scroll: number): PixelCanvas {
   return c;
 }
 
-export function composeStage05(
+function composeStage05(
   g: CanvasRenderingContext2D,
   progress: number,
   scroll: number,
@@ -640,7 +631,7 @@ export function composeStage05(
   for (const layer of layers) g.drawImage(layer, 0, 0, viewW, viewH);
 }
 
-export function composeStage05Foreground(
+function composeStage05Foreground(
   g: CanvasRenderingContext2D,
   scroll: number,
   viewW: number,
@@ -648,9 +639,6 @@ export function composeStage05Foreground(
 ): void {
   g.drawImage(fg5(scroll), 0, 0, viewW, viewH);
 }
-
-export const DA_FULLY_VISIBLE_FRAC =
-  ((960 - DA_CANVAS_W) / (960 + DA_CANVAS_W)) * 0.8;
 
 export const art: StageArt = {
   sky: skyStack5,

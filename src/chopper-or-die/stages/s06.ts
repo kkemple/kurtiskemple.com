@@ -3,7 +3,6 @@ import {
   ART_W,
   heroCenterX,
   INK,
-  LIGHT_OUTLINE,
   PAPER,
   PARALLAX,
   scrollForParallaxBand,
@@ -29,9 +28,12 @@ import {
 } from "../pixel";
 import { billboard, gasSign, pineTree, sign } from "../scenery-props";
 import { cachedLayer, tiledLayer } from "../layer-cache";
-import { type StageArt } from "./common";
+import {
+  parallaxOffset,
+  type StageArt,
+} from "./common";
 
-export const S6 = {
+const S6 = {
   skyTop: "#9bb0c4",
   skyHigh: "#8aa0b4",
   skyMid: "#7a8fa3",
@@ -69,26 +71,16 @@ export const S6 = {
   window: "#ffb347",
 } as const;
 
-export const STATE_CROSSING_S6 = 0.2;
-export const ET_W = 140;
-export const ET_H = 72;
-export const GC_W = 160;
-export const GC_H = 58;
+const STATE_CROSSING_S6 = 0.2;
+const ET_W = 140;
+const ET_H = 72;
+const GC_W = 160;
+const GC_H = 58;
 
 type PropSlot = readonly [string, number];
 
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
-
-function parallaxOffset(
-  scroll: number,
-  parallax: number,
-  band: "far" | "mid" | "gameplay",
-  loop: number,
-): number {
-  const s = scrollForParallaxBand(scroll, band);
-  return wrap(Math.round((s * parallax) / 2), loop);
-}
 
 function ridge(
   g: CanvasRenderingContext2D,
@@ -179,7 +171,7 @@ function runawaySign(): PixelCanvas {
   return sign(["RUNAWAY", "TRUCK RAMP"], S6.amber, INK, 12);
 }
 
-export function eisenhowerTunnel(): PixelCanvas {
+function eisenhowerTunnel(): PixelCanvas {
   const [c, g] = mk(ET_W + 2, ET_H + 2);
   g.translate(1, 1);
   const portalY = 18;
@@ -221,7 +213,7 @@ export function eisenhowerTunnel(): PixelCanvas {
   return outline(c, S6.graniteShadow);
 }
 
-export function glenwoodCanyon(): PixelCanvas {
+function glenwoodCanyon(): PixelCanvas {
   const [c, g] = mk(GC_W + 2, GC_H + 2);
   g.translate(1, 1);
   for (let x = 0; x < GC_W; x += 1) {
@@ -261,7 +253,7 @@ export function glenwoodCanyon(): PixelCanvas {
   return outline(c, S6.cliffShadow);
 }
 
-export function denverSkyline(width = 220, seedShift = 2): PixelCanvas {
+function denverSkyline(width = 220, seedShift = 2): PixelCanvas {
   const [c, g] = mk(width, 56);
   let x = 0;
   let i = 0;
@@ -593,7 +585,7 @@ function glenwoodCx(p: number): number {
   return 960 + 160 - ((p - 0.08) / 0.42) * 1280;
 }
 
-export function hero(p: number): PixelCanvas {
+function hero(p: number): PixelCanvas {
   const [c, g] = mk();
   if (p >= 0.08 && p <= 0.55) {
     const img = glenwoodCached();
@@ -624,7 +616,7 @@ export function hero(p: number): PixelCanvas {
   return c;
 }
 
-export const FRAME_PROPS = {
+const FRAME_PROPS = {
   p08: [
     ["pine", 16],
     ["bb", 110],
@@ -698,7 +690,7 @@ function buildPropImage(kind: string): PixelCanvas | undefined {
   return undefined;
 }
 
-export function propsForStage(p: number, scroll: number): readonly PropSlot[] {
+function propsForStage(p: number, scroll: number): readonly PropSlot[] {
   const scrollS = scrollForParallaxBand(scroll, "gameplay");
   const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
   return propsForProgress(p).map(
@@ -706,7 +698,7 @@ export function propsForStage(p: number, scroll: number): readonly PropSlot[] {
   );
 }
 
-export function props(slots: readonly PropSlot[]): PixelCanvas {
+function props(slots: readonly PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const kind = slot[0];
@@ -725,7 +717,7 @@ const FG_LOOP = 160;
  * The road and its foam dots (fixed screen x) are cached; the few posts that
  * scroll are drawn over them each frame.
  */
-export function fg(scroll: number): PixelCanvas {
+function fg(scroll: number): PixelCanvas {
   const off = parallaxOffset(scroll, PARALLAX.fg, "gameplay", FG_LOOP);
   const [c, g] = mk();
   g.drawImage(cachedLayer("s6:fg:static", buildFgStatic), 0, 0);
@@ -749,7 +741,7 @@ function buildFgStatic(): PixelCanvas {
 }
 
 
-export function skyLayer(p: number, scroll: number): PixelCanvas {
+function skyLayer(p: number, scroll: number): PixelCanvas {
   const [c, g] = mk();
   g.drawImage(skyBands(p), 0, 0);
   g.drawImage(sunHail(p), 0, 0);
@@ -757,23 +749,23 @@ export function skyLayer(p: number, scroll: number): PixelCanvas {
   return c;
 }
 
-export function midLayer(p: number, scroll: number): PixelCanvas {
+function midLayer(p: number, scroll: number): PixelCanvas {
   return mid(scroll, p);
 }
 
-export function heroLayer(p: number): PixelCanvas {
+function heroLayer(p: number): PixelCanvas {
   return hero(p);
 }
 
-export function propsLayer(p: number, scroll: number): PixelCanvas {
+function propsLayer(p: number, scroll: number): PixelCanvas {
   return props(propsForStage(p, scroll));
 }
 
-export function fgLayer(scroll: number): PixelCanvas {
+function fgLayer(scroll: number): PixelCanvas {
   return fg(scroll);
 }
 
-export function composeBackground(
+function composeBackground(
   g: CanvasRenderingContext2D,
   progress: number,
   scroll: number,
@@ -789,40 +781,11 @@ export function composeBackground(
   for (const layer of layers) g.drawImage(layer, 0, 0, 960, 540);
 }
 
-export function composeForeground(
+function composeForeground(
   g: CanvasRenderingContext2D,
   scroll: number,
 ): void {
   g.drawImage(fg(scroll), 0, 0, 960, 540);
-}
-
-export function roadOutline(): string {
-  return LIGHT_OUTLINE;
-}
-
-export function outlineContrast(): number {
-  const channel = (hex: string, index: number): number =>
-    parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16);
-  const linearize = (value: number): number => {
-    const c = value / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const lum = (hex: string): number => {
-    const r = linearize(channel(hex, 0));
-    const g = linearize(channel(hex, 1));
-    const b = linearize(channel(hex, 2));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const a = lum(LIGHT_OUTLINE);
-  const b = lum(S6.road);
-  const lighter = Math.max(a, b);
-  const darker = Math.min(a, b);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-export function tunnelFullyVisibleFraction(): number {
-  const widthCanvas = ET_W * 2;
-  return ((960 - widthCanvas) / (960 + widthCanvas)) * 0.8;
 }
 
 export const art: StageArt = {

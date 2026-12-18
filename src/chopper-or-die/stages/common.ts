@@ -1,5 +1,5 @@
 import { scrollForParallaxBand, type ParallaxMotionBand } from "../palette";
-import { mk, wrap, type PixelCanvas } from "../pixel";
+import { bayer, mk, wrap, type PixelCanvas } from "../pixel";
 import { milePost } from "../scenery-props";
 
 /**
@@ -59,3 +59,20 @@ export function milePostCached(n: number): PixelCanvas {
   return art;
 }
 
+
+/**
+ * Mix two full-width layers row by row: row y comes from `b` when
+ * bayer(0, y) < w. Same pixels as mixDither on ART_W-wide canvases, without
+ * reading pixels back. Returns `a` or `b` itself when one side wins every row.
+ */
+export function mixRows(a: PixelCanvas, b: PixelCanvas, w: number): PixelCanvas {
+  const fromB = [0, 1, 2, 3].map((r) => bayer(0, r) < w);
+  if (fromB.every((v) => !v)) return a;
+  if (fromB.every((v) => v)) return b;
+  const [c, g] = mk(a.width, a.height);
+  for (let y = 0; y < a.height; y += 1) {
+    const src = fromB[y & 3] ? b : a;
+    g.drawImage(src, 0, y, a.width, 1, 0, y, a.width, 1);
+  }
+  return c;
+}

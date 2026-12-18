@@ -14,7 +14,6 @@ import {
 import {
   billboard,
   gasSign,
-  milePost,
   sign,
 } from "../scenery-props";
 import {
@@ -33,28 +32,22 @@ import {
   type PixelCanvas,
 } from "../pixel";
 import { cachedLayer, tiledLayer } from "../layer-cache";
-import { type StageArt } from "./common";
+import {
+  type Bounds,
+  boxesOverlap,
+  milePostCached,
+  parallaxOffset,
+  type StageArt,
+} from "./common";
 
-export const BB_W = 72;
-export const BB_H = 96;
-export type Stage07PropSlot =
+const BB_W = 72;
+const BB_H = 96;
+type Stage07PropSlot =
   | readonly [string, number]
   | readonly [string, number, unknown];
 
-type Bounds = { x0: number; y0: number; x1: number; y1: number };
-
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
-
-function parallaxOffset(
-  scroll: number,
-  parallax: number,
-  band: "far" | "mid" | "gameplay",
-  loop: number,
-): number {
-  const s = scrollForParallaxBand(scroll, band);
-  return wrap(Math.round((s * parallax) / 2), loop);
-}
 
 function skyBands(
   top: string,
@@ -82,7 +75,7 @@ function skyTone7(p: number): SkyTone7 {
   return "day";
 }
 
-export function sky7(p: number): PixelCanvas {
+function sky7(p: number): PixelCanvas {
   const tone = skyTone7(p);
   return cachedLayer(`s7:sky:${tone}`, () => buildSky7(tone));
 }
@@ -106,7 +99,7 @@ function buildSky7(tone: SkyTone7): PixelCanvas {
   return c;
 }
 
-export function sun7(p: number): PixelCanvas {
+function sun7(p: number): PixelCanvas {
   const dusk = p >= 0.92;
   const gold = p >= 0.7;
   const key = dusk ? "s7:sun:dusk" : gold ? "s7:sun:gold" : "s7:sun:day";
@@ -131,7 +124,7 @@ function buildSun7(dusk: boolean, gold: boolean): PixelCanvas {
   return c;
 }
 
-export function clouds7(scroll: number, p: number): PixelCanvas {
+function clouds7(scroll: number, p: number): PixelCanvas {
   if (p >= 0.95) return cachedLayer("s7:clouds:none", () => mk()[0]);
   const off = parallaxOffset(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
   return tiledLayer("s7:clouds", off, buildClouds7);
@@ -212,7 +205,7 @@ function chalkRidge(g: CanvasRenderingContext2D, off: number): void {
   }
 }
 
-export function mid7(scroll: number, p: number): PixelCanvas {
+function mid7(scroll: number, p: number): PixelCanvas {
   const off = parallaxOffset(scroll, PARALLAX.mid, "mid", ART_W);
   const chalk = p >= 0.35;
   const fields = tiledLayer(
@@ -248,7 +241,7 @@ function buildFields7(off: number, chalk: boolean): PixelCanvas {
   return c;
 }
 
-export function farTurbines7(p: number): PixelCanvas {
+function farTurbines7(p: number): PixelCanvas {
   const early = p < 0.5;
   return cachedLayer(early ? "s7:turbines:early" : "s7:turbines:late", () =>
     buildFarTurbines7(early),
@@ -273,7 +266,7 @@ function buildFarTurbines7(early: boolean): PixelCanvas {
   return c;
 }
 
-export function buffaloBill(): PixelCanvas {
+function buffaloBill(): PixelCanvas {
   const [c, g] = mk(BB_W, BB_H);
   const bronze = S7.bronze;
   const lit = S7.bronzeLight;
@@ -319,14 +312,14 @@ function buffaloCached(): PixelCanvas {
   return bbCache;
 }
 
-export function buffaloBillIdentifyingBox(progress: number): Bounds {
+function buffaloBillIdentifyingBox(progress: number): Bounds {
   const cx = Math.round(heroCenterX(BB_W * 2, progress) / 2);
   const x = Math.round(cx - BB_W / 2);
   const y = HORIZON - BB_H;
   return { x0: x, y0: y, x1: x + BB_W, y1: y + BB_H };
 }
 
-export function hero7(p: number): PixelCanvas {
+function hero7(p: number): PixelCanvas {
   const [c, g] = mk();
   g.drawImage(farTurbines7(p), 0, 0);
   const img = buffaloCached();
@@ -404,7 +397,7 @@ function windTurbineProp(): PixelCanvas {
 const propArt7 = new Map<string, PixelCanvas | undefined>();
 
 /** Prop art by kind, built once. Shared: draw it, never draw onto it. */
-export function propImage7(kind: string): PixelCanvas | undefined {
+function propImage7(kind: string): PixelCanvas | undefined {
   if (!propArt7.has(kind)) propArt7.set(kind, buildPropImage7(kind));
   return propArt7.get(kind);
 }
@@ -421,7 +414,7 @@ function buildPropImage7(kind: string): PixelCanvas | undefined {
   return undefined;
 }
 
-export const FRAME_PROPS_S7 = {
+const FRAME_PROPS_S7 = {
   p10: [
     ["fence", 18],
     ["hay", 70],
@@ -481,7 +474,7 @@ function propsForStage7(p: number): readonly Stage07PropSlot[] {
   return FRAME_PROPS_S7.p92;
 }
 
-export function propsSlots7(
+function propsSlots7(
   p: number,
   scroll: number,
 ): readonly Stage07PropSlot[] {
@@ -492,11 +485,7 @@ export function propsSlots7(
   );
 }
 
-function boxesOverlap(a: Bounds, b: Bounds): boolean {
-  return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-}
-
-export function propSlotDrawBounds7(slot: Stage07PropSlot): Bounds | null {
+function propSlotDrawBounds7(slot: Stage07PropSlot): Bounds | null {
   const kind = slot[0];
   const x = slot[1];
   const img = propImage7(kind);
@@ -505,7 +494,7 @@ export function propSlotDrawBounds7(slot: Stage07PropSlot): Bounds | null {
   return { x0: x, y0, x1: x + img.width, y1: y0 + img.height };
 }
 
-export function placedPropSlots7(
+function placedPropSlots7(
   p: number,
   scroll: number,
 ): readonly Stage07PropSlot[] {
@@ -518,7 +507,7 @@ export function placedPropSlots7(
   });
 }
 
-export function props7(slots: readonly Stage07PropSlot[]): PixelCanvas {
+function props7(slots: readonly Stage07PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const kind = slot[0];
@@ -530,26 +519,15 @@ export function props7(slots: readonly Stage07PropSlot[]): PixelCanvas {
   return c;
 }
 
-const milePosts7 = new Map<number, PixelCanvas>();
-
-function milePost7(n: number): PixelCanvas {
-  let img = milePosts7.get(n);
-  if (img === undefined) {
-    img = milePost(n);
-    milePosts7.set(n, img);
-  }
-  return img;
-}
-
 // The posts repeat every 160 art pixels and their numbers step at the wrap,
 // so they are not a 480-pixel tile: the road is cached, the posts drawn on it.
-export function fg7(scroll: number): PixelCanvas {
+function fg7(scroll: number): PixelCanvas {
   const [c, g] = mk();
   g.drawImage(cachedLayer("s7:fg:road", buildRoad7), 0, 0);
   const loop = 160;
   const off = parallaxOffset(scroll, PARALLAX.fg, "gameplay", loop);
   for (let x = 20 - off; x < ART_W; x += loop) {
-    blit(g, milePost7(70 + Math.floor((x + off) / loop)), x, 255);
+    blit(g, milePostCached(70 + Math.floor((x + off) / loop)), x, 255);
   }
   for (let x = 90 - off; x < ART_W; x += 48) {
     rect(g, x, 252, 2, 10, S7.fence);
@@ -569,7 +547,7 @@ function buildRoad7(): PixelCanvas {
   return c;
 }
 
-export function composeStage07(
+function composeStage07(
   g: CanvasRenderingContext2D,
   progress: number,
   scroll: number,
@@ -585,14 +563,14 @@ export function composeStage07(
   for (const layer of layers) g.drawImage(layer, 0, 0, ART_W * 2, ART_H * 2);
 }
 
-export function composeStage07Fg(
+function composeStage07Fg(
   g: CanvasRenderingContext2D,
   scroll: number,
 ): void {
   g.drawImage(fg7(scroll), 0, 0, ART_W * 2, ART_H * 2);
 }
 
-export function skyStack7(p: number, scroll: number): PixelCanvas {
+function skyStack7(p: number, scroll: number): PixelCanvas {
   const [c, g] = mk();
   g.drawImage(sky7(p), 0, 0);
   g.drawImage(sun7(p), 0, 0);

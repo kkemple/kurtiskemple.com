@@ -30,18 +30,22 @@ import {
   wrap,
   type PixelCanvas,
 } from "../pixel";
-import { billboard, gasSign, milePost, sign } from "../scenery-props";
+import { billboard, gasSign, sign } from "../scenery-props";
 import { cachedLayer, tiledLayer } from "../layer-cache";
-import { type StageArt, boxesOverlap, stackArt } from "./common";
+import {
+  boxesOverlap,
+  milePostCached,
+  stackArt,
+  type StageArt,
+} from "./common";
 
-export const WW_W = 75;
-export const WW_H = 95;
-export { WW_CANVAS_W, WW_P_IN, WW_P_OUT };
+const WW_W = 75;
+const WW_H = 95;
 
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
 
-export type PropSlot = readonly [string, number] | readonly [string, number, unknown];
+type PropSlot = readonly [string, number] | readonly [string, number, unknown];
 
 function layerOff(
   scroll: number,
@@ -99,7 +103,7 @@ function ridge(
   }
 }
 
-export function wendoverWill(lit: boolean): PixelCanvas {
+function wendoverWill(lit: boolean): PixelCanvas {
   const [c, g] = mk(WW_W, WW_H);
   const body = lit ? S3.ridgeDark : S3.ridge;
   const shade = lit ? INK : S3.ridgeDark;
@@ -199,7 +203,7 @@ function nextServices(): PixelCanvas {
 const propArt = new Map<string, PixelCanvas | undefined>();
 
 /** Prop art by kind, built once. Shared: draw it, never draw onto it. */
-export function propImage3(kind: string): PixelCanvas | undefined {
+function propImage3(kind: string): PixelCanvas | undefined {
   if (!propArt.has(kind)) propArt.set(kind, buildPropImage3(kind));
   return propArt.get(kind);
 }
@@ -213,7 +217,7 @@ function buildPropImage3(kind: string): PixelCanvas | undefined {
   return undefined;
 }
 
-export const FRAME_PROPS_S3 = {
+const FRAME_PROPS_S3 = {
   p10: [
     ["sage", 18],
     ["fence", 90],
@@ -272,7 +276,7 @@ function propsForProgress(p: number): readonly PropSlot[] {
   return FRAME_PROPS_S3.p95;
 }
 
-export function propsForStage3(p: number, scroll: number): readonly PropSlot[] {
+function propsForStage3(p: number, scroll: number): readonly PropSlot[] {
   const scrollS = scrollForParallaxBand(scroll, "gameplay");
   const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
   return propsForProgress(p).map(
@@ -280,7 +284,7 @@ export function propsForStage3(p: number, scroll: number): readonly PropSlot[] {
   );
 }
 
-export function willIdentifyingBox(progress: number): {
+function willIdentifyingBox(progress: number): {
   x0: number;
   y0: number;
   x1: number;
@@ -295,7 +299,7 @@ export function willIdentifyingBox(progress: number): {
 
 type SkyPhase3 = "day" | "eve" | "night";
 
-export function sky3(p: number): PixelCanvas {
+function sky3(p: number): PixelCanvas {
   const dusk = smooth(0.7, 0.92, p);
   const night = smooth(0.9, 1, p);
   const phase: SkyPhase3 = dusk < 0.5 ? "day" : night > 0.5 ? "night" : "eve";
@@ -322,7 +326,7 @@ function buildSky3(phase: SkyPhase3): PixelCanvas {
 
 const SUN3_R = 14;
 
-export function sun3(p: number): PixelCanvas {
+function sun3(p: number): PixelCanvas {
   const [c, g] = mk();
   if (p >= 0.95) return c;
   const dusk = p >= 0.78;
@@ -360,7 +364,7 @@ function buildSun3(dusk: boolean, parity: number): PixelCanvas {
   return c;
 }
 
-export function clouds3(scroll: number, p: number): PixelCanvas {
+function clouds3(scroll: number, p: number): PixelCanvas {
   if (p >= 0.88) return cachedLayer("s3:clouds:none", () => mk()[0]);
   const off = layerOff(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
   const eve = p >= 0.72;
@@ -500,7 +504,7 @@ function mixStep(w: number): { n: number; rep: number } {
   return { n, rep: Math.max(...passed) + 0.01 };
 }
 
-export function mid3(scroll: number, p: number): PixelCanvas {
+function mid3(scroll: number, p: number): PixelCanvas {
   const off = layerOff(scroll, PARALLAX.mid, "mid", ART_W);
   const mesa = mixStep(smooth(0.15, 0.28, p));
   const dusk = mixStep(smooth(0.82, 0.94, p));
@@ -538,7 +542,7 @@ function willCached(lit: boolean): PixelCanvas {
   return willCacheDay;
 }
 
-export function hero3(p: number): PixelCanvas {
+function hero3(p: number): PixelCanvas {
   const [c, g] = mk();
   if (p < WW_P_IN || p > WW_P_OUT) return c;
   const lit = p >= 0.92;
@@ -548,7 +552,7 @@ export function hero3(p: number): PixelCanvas {
   return c;
 }
 
-export function props3(slots: readonly PropSlot[]): PixelCanvas {
+function props3(slots: readonly PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const kind = slot[0];
@@ -560,24 +564,13 @@ export function props3(slots: readonly PropSlot[]): PixelCanvas {
   return c;
 }
 
-const milePosts3 = new Map<number, PixelCanvas>();
-
-function milePost3(n: number): PixelCanvas {
-  let img = milePosts3.get(n);
-  if (img === undefined) {
-    img = milePost(n);
-    milePosts3.set(n, img);
-  }
-  return img;
-}
-
-export function fg3(scroll: number): PixelCanvas {
+function fg3(scroll: number): PixelCanvas {
   const [c, g] = mk();
   g.drawImage(cachedLayer("s3:fg:road", buildRoad3), 0, 0);
   const loop = 160;
   const off = layerOff(scroll, PARALLAX.fg, "gameplay", loop);
   for (let x = 24 - off; x < ART_W; x += loop) {
-    blit(g, milePost3(80 + Math.floor((x + off) / loop)), x, 255);
+    blit(g, milePostCached(80 + Math.floor((x + off) / loop)), x, 255);
   }
   return c;
 }
@@ -595,7 +588,7 @@ function buildRoad3(): PixelCanvas {
   return c;
 }
 
-export function propSlotDrawBounds3(slot: PropSlot): {
+function propSlotDrawBounds3(slot: PropSlot): {
   x0: number;
   y0: number;
   x1: number;
@@ -609,7 +602,7 @@ export function propSlotDrawBounds3(slot: PropSlot): {
   return { x0: x, y0, x1: x + img.width, y1: y0 + img.height };
 }
 
-export function composeStage3(
+function composeStage3(
   g: CanvasRenderingContext2D,
   progress: number,
   scroll: number,
@@ -626,7 +619,7 @@ export function composeStage3(
   for (const layer of layers) g.drawImage(layer, 0, 0, 960, 540);
 }
 
-export function composeFg3(
+function composeFg3(
   g: CanvasRenderingContext2D,
   scroll: number,
 ): void {

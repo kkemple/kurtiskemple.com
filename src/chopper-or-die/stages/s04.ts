@@ -11,7 +11,6 @@ import {
   STATE_CROSSING_S4,
   WHITE,
 } from "../palette";
-export { STATE_CROSSING_S4 };
 import {
   bayer,
   blit,
@@ -27,11 +26,16 @@ import {
   wrap,
   type PixelCanvas,
 } from "../pixel";
-import { billboard, milePost, sign } from "../scenery-props";
+import { billboard, sign } from "../scenery-props";
 import { cachedLayer, tiledLayer } from "../layer-cache";
-import { type StageArt } from "./common";
+import {
+  milePostCached,
+  mixRows,
+  parallaxOffset,
+  type StageArt,
+} from "./common";
 
-export const S4 = {
+const S4 = {
   skyDawnTop: "#f6b48a",
   skyDawnMid: "#f3d4b8",
   skyDawnLow: "#e8ebe8",
@@ -79,26 +83,16 @@ export const S4 = {
   fg: "#b8b4ac",
 } as const;
 
-export const TREE_W = 72;
-export const TREE_H = 100;
-export const SALTAIR_W = 110;
-export const SALTAIR_H = 48;
-export const WASATCH_W = 240;
+const TREE_W = 72;
+const TREE_H = 100;
+const SALTAIR_W = 110;
+const SALTAIR_H = 48;
+const WASATCH_W = 240;
 
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
 
 type PropSlot = readonly [string, number];
-
-function parallaxOffset(
-  scroll: number,
-  parallax: number,
-  band: "far" | "mid" | "gameplay",
-  loop: number,
-): number {
-  const s = scrollForParallaxBand(scroll, band);
-  return wrap(Math.round((s * parallax) / 2), loop);
-}
 
 function skyBands(
   g: CanvasRenderingContext2D,
@@ -132,7 +126,7 @@ function skyPhase4(p: number): SkyPhase4 {
   return smooth(0.92, 1, p) < 0.5 ? "gold" : "dusk";
 }
 
-export function sky4(p: number): PixelCanvas {
+function sky4(p: number): PixelCanvas {
   const phase = skyPhase4(p);
   return cachedLayer(`s4:sky:${phase}`, () => {
     const [c, g] = mk();
@@ -144,7 +138,7 @@ export function sky4(p: number): PixelCanvas {
 
 const SUN4_R = 18;
 
-export function sun4(p: number): PixelCanvas {
+function sun4(p: number): PixelCanvas {
   if (p >= 0.92) {
     return cachedLayer("s4:sun:dusk", () => {
       const [c, g] = mk();
@@ -189,7 +183,7 @@ function buildSun4(dawn: boolean, px: number, py: number): PixelCanvas {
   return c;
 }
 
-export function clouds4(scroll: number, p: number): PixelCanvas {
+function clouds4(scroll: number, p: number): PixelCanvas {
   if (p >= 0.92) return cachedLayer("s4:clouds:none", () => mk()[0]);
   const off = parallaxOffset(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
   const haze = p < 0.15 || (p > 0.35 && p < 0.85);
@@ -320,23 +314,6 @@ function lake(off: number): PixelCanvas {
  * The same result as mixDither(a, b, w) for full-width layers whose pixels
  * are all opaque or clear: row y comes from b when bayer(0, y) < w.
  */
-function rowMix(a: PixelCanvas, b: PixelCanvas, w: number): PixelCanvas {
-  const [c, g] = mk(a.width, a.height);
-  if (w <= 0) {
-    g.drawImage(a, 0, 0);
-    return c;
-  }
-  if (w >= 1) {
-    g.drawImage(b, 0, 0);
-    return c;
-  }
-  for (let y = 0; y < a.height; y += 1) {
-    const src = bayer(0, y) < w ? b : a;
-    g.drawImage(src, 0, y, a.width, 1, 0, y, a.width, 1);
-  }
-  return c;
-}
-
 /**
  * Stays per frame: the snow depth jitter hash(x) uses the screen column, so
  * the layer does not slide whole with off.
@@ -375,14 +352,16 @@ function wasatchMid(off: number): PixelCanvas {
   return c;
 }
 
-export function mid4(scroll: number, p: number): PixelCanvas {
+function mid4(scroll: number, p: number): PixelCanvas {
   const off = parallaxOffset(scroll, PARALLAX.mid, "mid", ART_W);
   const lakeAmt = smooth(0.35, 0.55, p);
   const salt = tiledLayer("s4:mid:salt", off, saltFlat, 4);
   let out: PixelCanvas;
   let shimmer: PixelCanvas | null;
   if (lakeAmt > 0.05) {
-    out = rowMix(salt, lake(off), lakeAmt);
+    // The shimmer is drawn onto `out`, so never let it be a shared layer.
+    out = mk()[0];
+    out.getContext("2d")!.drawImage(mixRows(salt, lake(off), lakeAmt), 0, 0);
     shimmer = heatShimmer(116, 12);
   } else {
     out = mk()[0];
@@ -391,7 +370,7 @@ export function mid4(scroll: number, p: number): PixelCanvas {
   }
   if (shimmer) out.getContext("2d")!.drawImage(shimmer, 0, 0);
   const wasatchAmt = smooth(0.78, 0.92, p);
-  if (wasatchAmt > 0) out = rowMix(out, wasatchMid(off), wasatchAmt);
+  if (wasatchAmt > 0) out = mixRows(out, wasatchMid(off), wasatchAmt);
   return out;
 }
 
@@ -415,7 +394,7 @@ function sphere(
   }
 }
 
-export function treeOfUtah(): PixelCanvas {
+function treeOfUtah(): PixelCanvas {
   const [c, g] = mk(TREE_W + 2, TREE_H + 2);
   g.translate(1, 1);
   const cx = Math.floor(TREE_W / 2);
@@ -445,7 +424,7 @@ export function treeOfUtah(): PixelCanvas {
   return outline(c, S4.trunkDark);
 }
 
-export function saltairPavilion(): PixelCanvas {
+function saltairPavilion(): PixelCanvas {
   const [c, g] = mk(SALTAIR_W + 2, SALTAIR_H + 2);
   g.translate(1, 1);
   rect(g, 4, 28, SALTAIR_W - 8, 18, S4.saltair);
@@ -558,7 +537,7 @@ function wasatchCx(p: number): number {
   return 960 + WASATCH_W - ((p - 0.82) / 0.16) * (960 + WASATCH_W * 2);
 }
 
-export function hero4(p: number): PixelCanvas {
+function hero4(p: number): PixelCanvas {
   const [c, g] = mk();
   if (p >= 0.82) {
     const img = wasatchCached();
@@ -585,7 +564,7 @@ export function hero4(p: number): PixelCanvas {
   return c;
 }
 
-export const FRAME_PROPS_S4 = {
+const FRAME_PROPS_S4 = {
   p05: [
     ["ut", 40],
     ["rail", 120],
@@ -647,7 +626,7 @@ function buildPropImage4(kind: string): PixelCanvas | undefined {
   return undefined;
 }
 
-export function propsSlots4(p: number, scroll: number): readonly PropSlot[] {
+function propsSlots4(p: number, scroll: number): readonly PropSlot[] {
   const scrollS = scrollForParallaxBand(scroll, "gameplay");
   const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
   return propsForStage4(p).map(
@@ -655,7 +634,7 @@ export function propsSlots4(p: number, scroll: number): readonly PropSlot[] {
   );
 }
 
-export function props4(slots: readonly PropSlot[]): PixelCanvas {
+function props4(slots: readonly PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const kind = slot[0];
@@ -665,17 +644,6 @@ export function props4(slots: readonly PropSlot[]): PixelCanvas {
     blit(g, img, x, HORIZON - img.height + 1);
   }
   return c;
-}
-
-const milePosts4 = new Map<number, PixelCanvas>();
-
-function milePost4(n: number): PixelCanvas {
-  let img = milePosts4.get(n);
-  if (img === undefined) {
-    img = milePost(n);
-    milePosts4.set(n, img);
-  }
-  return img;
 }
 
 function buildRoad4(): PixelCanvas {
@@ -689,13 +657,13 @@ function buildRoad4(): PixelCanvas {
   return c;
 }
 
-export function fg4(scroll: number): PixelCanvas {
+function fg4(scroll: number): PixelCanvas {
   const [c, g] = mk();
   g.drawImage(cachedLayer("s4:fg:road", buildRoad4), 0, 0);
   const loop = 160;
   const off = parallaxOffset(scroll, PARALLAX.fg, "gameplay", loop);
   for (let x = 20 - off; x < ART_W; x += loop) {
-    blit(g, milePost4(26 + Math.floor((x + off) / loop)), x, 255);
+    blit(g, milePostCached(26 + Math.floor((x + off) / loop)), x, 255);
   }
   for (let x = 70 - off; x < ART_W; x += 80) {
     rect(g, x, 252, 2, 10, S4.rail);
@@ -703,7 +671,7 @@ export function fg4(scroll: number): PixelCanvas {
   return c;
 }
 
-export function composeStage4(
+function composeStage4(
   g: CanvasRenderingContext2D,
   progress: number,
   scroll: number,
@@ -719,11 +687,11 @@ export function composeStage4(
   for (const layer of layers) g.drawImage(layer, 0, 0, 960, 540);
 }
 
-export function composeFg4(g: CanvasRenderingContext2D, scroll: number): void {
+function composeFg4(g: CanvasRenderingContext2D, scroll: number): void {
   g.drawImage(fg4(scroll), 0, 0, 960, 540);
 }
 
-export function skyStack4(p: number, scroll: number): PixelCanvas {
+function skyStack4(p: number, scroll: number): PixelCanvas {
   const [c, g] = mk();
   g.drawImage(sky4(p), 0, 0);
   g.drawImage(sun4(p), 0, 0);

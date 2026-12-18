@@ -12,7 +12,6 @@ import {
 import {
   billboard,
   gasSign,
-  milePost,
   sign,
 } from "../scenery-props";
 import {
@@ -33,11 +32,14 @@ import {
 } from "../pixel";
 import { cachedLayer, tiledLayer } from "../layer-cache";
 import { VIEW_H as VH, VIEW_W as VW } from "../constants";
-import { type StageArt } from "./common";
+import {
+  boxesOverlap,
+  milePostCached,
+  parallaxOffset,
+  type StageArt,
+} from "./common";
 
-export const STAGE10_ID = 10;
-
-export const S10 = {
+const S10 = {
   skyTop: "#8ab4c8",
   skyHigh: "#b8d0dc",
   skyMid: "#d6e2e8",
@@ -73,25 +75,13 @@ export const S10 = {
   shoulder: "#9a9690",
 } as const;
 
-export const BF_W = 180;
-export const BF_H = 72;
-export const BF_CANVAS_W = BF_W * 2;
-export const BF_FULLY_VISIBLE_FRAC = ((960 - BF_CANVAS_W) / (960 + BF_CANVAS_W)) * 0.8;
-
+const BF_W = 180;
+const BF_H = 72;
+const BF_CANVAS_W = BF_W * 2;
 const HORIZON = ART_HORIZON;
 const CLOUD_LOOP = ART_W;
 
 type PropSlot = readonly [string, number];
-
-function parallaxOffset(
-  scroll: number,
-  parallax: number,
-  band: "far" | "mid" | "gameplay",
-  loop: number,
-): number {
-  const s = scrollForParallaxBand(scroll, band);
-  return wrap(Math.round((s * parallax) / 2), loop);
-}
 
 function skyBands(
   g: CanvasRenderingContext2D,
@@ -120,7 +110,7 @@ function skyPalette(p: number): SkyPalette {
   return smooth(0.92, 1, p) >= 0.5 ? "dusk" : "gold";
 }
 
-export function sky10(p: number): PixelCanvas {
+function sky10(p: number): PixelCanvas {
   const pal = skyPalette(p);
   return cachedLayer(`s10:sky:${pal}`, () => buildSky(pal));
 }
@@ -134,7 +124,7 @@ function buildSky(pal: SkyPalette): PixelCanvas {
   return c;
 }
 
-export function sun10(p: number): PixelCanvas {
+function sun10(p: number): PixelCanvas {
   const phase = p >= 0.92 ? "dusk" : p >= 0.7 ? "gold" : "day";
   return cachedLayer(`s10:sun:${phase}`, () => buildSun(phase));
 }
@@ -170,7 +160,7 @@ function buildSun(phase: "day" | "gold" | "dusk"): PixelCanvas {
   return c;
 }
 
-export function clouds10(scroll: number, p: number): PixelCanvas {
+function clouds10(scroll: number, p: number): PixelCanvas {
   if (p >= 0.92) return cachedLayer("s10:clouds:none", () => mk()[0]);
   const off = parallaxOffset(scroll, PARALLAX.clouds, "far", CLOUD_LOOP);
   return tiledLayer("s10:clouds", off, buildClouds);
@@ -192,7 +182,7 @@ function buildClouds(off: number): PixelCanvas {
   return c;
 }
 
-export function fog10(scroll: number): { back: PixelCanvas; front: PixelCanvas } {
+function fog10(scroll: number): { back: PixelCanvas; front: PixelCanvas } {
   const off = parallaxOffset(scroll, PARALLAX.fog, "far", ART_W);
   return {
     back: tiledLayer("s10:fog:back", off, (o) => buildFog(o, "back")),
@@ -242,7 +232,7 @@ function buildRiver(): PixelCanvas {
   return c;
 }
 
-export function mid10(scroll: number, p: number): PixelCanvas {
+function mid10(scroll: number, p: number): PixelCanvas {
   const off = parallaxOffset(scroll, PARALLAX.mid, "mid", ART_W);
   const [c, g] = mk();
   g.drawImage(tiledLayer("s10:mid:fields", off, buildFields), 0, 0);
@@ -297,7 +287,7 @@ function buildFields(off: number): PixelCanvas {
   return c;
 }
 
-export function bigFourBridge(lit: boolean): PixelCanvas {
+function bigFourBridge(lit: boolean): PixelCanvas {
   const [solid, g] = mk(BF_W + 2, BF_H + 2);
   g.translate(1, 1);
   const deckY = 48;
@@ -534,8 +524,6 @@ const FRAME_PROPS = {
   ],
 } as const;
 
-const CROSS_IL = 0.02;
-const CROSS_IN = 0.5;
 const CROSS_KY = 0.97;
 
 function propsForProgress(p: number): readonly PropSlot[] {
@@ -583,7 +571,7 @@ function buildPropImage(kind: string): PixelCanvas | undefined {
   return undefined;
 }
 
-export function propsSlots10(
+function propsSlots10(
   p: number,
   scroll: number,
 ): readonly PropSlot[] {
@@ -607,13 +595,6 @@ function bigFourExclude(progress: number): {
   return { x0: x + 20, y0: y + 6, x1: x + BF_W - 20, y1: y + BF_H - 8 };
 }
 
-function boxesOverlap(
-  a: { x0: number; y0: number; x1: number; y1: number },
-  b: { x0: number; y0: number; x1: number; y1: number },
-): boolean {
-  return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-}
-
 function filterProps(
   slots: readonly PropSlot[],
   exclude: { x0: number; y0: number; x1: number; y1: number } | null,
@@ -633,7 +614,7 @@ function filterProps(
   });
 }
 
-export function props10(slots: readonly PropSlot[]): PixelCanvas {
+function props10(slots: readonly PropSlot[]): PixelCanvas {
   const [c, g] = mk();
   for (const slot of slots) {
     const img = propImage(slot[0]);
@@ -661,7 +642,7 @@ function skylineCached(): PixelCanvas {
   return skylineCache;
 }
 
-export function hero10(p: number): PixelCanvas {
+function hero10(p: number): PixelCanvas {
   const [c, g] = mk();
   const lit = p >= 0.7;
   const img = bridgeCached(lit);
@@ -677,17 +658,6 @@ export function hero10(p: number): PixelCanvas {
   return c;
 }
 
-const milePostArt = new Map<number, PixelCanvas>();
-
-function milePostCached(n: number): PixelCanvas {
-  let img = milePostArt.get(n);
-  if (!img) {
-    img = milePost(n);
-    milePostArt.set(n, img);
-  }
-  return img;
-}
-
 function buildRoad(): PixelCanvas {
   const [c, g] = mk();
   rect(g, 0, 250, ART_W, 20, S10.road);
@@ -698,7 +668,7 @@ function buildRoad(): PixelCanvas {
   return c;
 }
 
-export function fg10(scroll: number): PixelCanvas {
+function fg10(scroll: number): PixelCanvas {
   const [c, g] = mk();
   g.drawImage(cachedLayer("s10:fg:road", buildRoad), 0, 0);
   // The 140 px post spacing does not divide ART_W and the posts are numbered,
@@ -719,7 +689,7 @@ function placedProps(p: number, scroll: number): readonly PropSlot[] {
   return filterProps(propsSlots10(p, scroll), bigFourExclude(p));
 }
 
-export function skyLayer10(p: number, scroll: number): PixelCanvas {
+function skyLayer10(p: number, scroll: number): PixelCanvas {
   const fog = fog10(scroll);
   const [c, g] = mk();
   g.drawImage(sky10(p), 0, 0);
@@ -729,15 +699,15 @@ export function skyLayer10(p: number, scroll: number): PixelCanvas {
   return c;
 }
 
-export function midLayer10(p: number, scroll: number): PixelCanvas {
+function midLayer10(p: number, scroll: number): PixelCanvas {
   return mid10(scroll, p);
 }
 
-export function heroLayer10(p: number): PixelCanvas {
+function heroLayer10(p: number): PixelCanvas {
   return hero10(p);
 }
 
-export function propsLayer10(p: number, scroll: number): PixelCanvas {
+function propsLayer10(p: number, scroll: number): PixelCanvas {
   const fog = fog10(scroll);
   const [c, g] = mk();
   g.drawImage(fog.front, 0, 0);
@@ -745,11 +715,11 @@ export function propsLayer10(p: number, scroll: number): PixelCanvas {
   return c;
 }
 
-export function fgLayer10(scroll: number): PixelCanvas {
+function fgLayer10(scroll: number): PixelCanvas {
   return fg10(scroll);
 }
 
-export function composeStage10Background(
+function composeStage10Background(
   g: CanvasRenderingContext2D,
   progress: number,
   scroll: number,
@@ -770,7 +740,7 @@ export function composeStage10Background(
   for (const layer of layers) g.drawImage(layer, 0, 0, viewW, viewH);
 }
 
-export function composeStage10Foreground(
+function composeStage10Foreground(
   g: CanvasRenderingContext2D,
   scroll: number,
   viewW: number,
@@ -778,12 +748,6 @@ export function composeStage10Foreground(
 ): void {
   g.drawImage(fg10(scroll), 0, 0, viewW, viewH);
 }
-
-export const STAGE10_CROSSINGS = {
-  missouriIllinois: CROSS_IL,
-  illinoisIndiana: CROSS_IN,
-  indianaKentucky: CROSS_KY,
-} as const;
 
 export const art: StageArt = {
   sky: skyLayer10,
