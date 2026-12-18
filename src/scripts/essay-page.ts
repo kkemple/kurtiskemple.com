@@ -1,5 +1,4 @@
-/** Wallpaper, type size, reading progress and Copy post on /blog/<slug>/. */
-declare function drawScene(cv: HTMLCanvasElement, mode: number, w: number, h: number): void;
+/** Type size, reading progress and Copy post on /blog/<slug>/. */
 
 function recall<T>(name: string, fallback: T): T {
   try {
@@ -18,18 +17,6 @@ function remember(name: string, value: unknown) {
 }
 
 export function mountEssayPage() {
-  const canvas = document.getElementById("mountains") as HTMLCanvasElement | null;
-  const mode = recall("sky", 0);
-  const paint = () => {
-    if (canvas && typeof drawScene === "function") drawScene(canvas, mode, innerWidth, innerHeight);
-  };
-  paint();
-  let resizeTimer = 0;
-  addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(paint, 120);
-  });
-
   const words = document.querySelector<HTMLElement>(".essayBody");
   let size = recall("text", 20);
   const applySize = () => {

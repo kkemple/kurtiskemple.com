@@ -1,18 +1,21 @@
 ---
 /**
  * The Personal Computer VIII desktop. Every desktop address renders this
- * shell; app.js reads the address and opens the matching view.
+ * page, with the desktop already built and the address's view open: the
+ * build runs app.js on it (see ../desktop/prerender.ts), and in the browser
+ * app.js adopts that markup. The wallpaper is a CSS background painted at
+ * build time, so the first paint is the finished desktop.
  *
- * The slot is a plain, server-rendered version of the page's content. It is
- * what crawlers and no-JS visitors read; app.js replaces it when the desktop
- * boots (keeping an essay's body, which the reader shows straight away).
+ * The slot is content app.js needs when it builds the page: an essay page
+ * passes its body, which the reader opens with.
  */
 import { createHash } from "node:crypto";
 import BaseHead from "./BaseHead.astro";
 import { role, summary } from "../data/bio";
 import { requireSite } from "../site";
 import { sourceScript } from "../desktop/source";
-import wallpaperUrl from "../desktop/wallpaper.js?url";
+import { prerenderDesktop } from "../desktop/prerender";
+import { wallpaperCss } from "../desktop/wallpaper-images";
 import appUrl from "../desktop/app.js?url";
 import "../desktop/desktop.css";
 
@@ -38,6 +41,8 @@ const personSchema = {
   url: siteUrl.origin,
   sameAs: ["https://www.linkedin.com/in/kurtiskemple/", "https://x.com/_digitalvandal", siteUrl.origin],
 };
+const desktop = await prerenderDesktop(Astro.url.pathname, await Astro.slots.render("default"));
+const wallpaper = wallpaperCss("main") + "canvas[data-frame]{background-size:100% 100%;background-repeat:no-repeat}";
 const version = createHash("sha256").update(await sourceScript()).digest("hex").slice(0, 10);
 ---
 
@@ -56,17 +61,50 @@ const version = createHash("sha256").update(await sourceScript()).digest("hex").
       preloadSiteFonts={false}
     />
     <meta name="theme-color" content="#22223d" />
+    <style is:inline set:html={wallpaper}></style>
+    <script is:inline>
+      try {
+        document.documentElement.dataset.sky = JSON.parse(localStorage.getItem("kk-sky")) ?? 0;
+      } catch {}
+    </script>
   </head>
   <body>
-    <main>
-      <div class="ssr-index">
-        <slot />
-      </div>
-    </main>
+    <main data-prerendered set:html={desktop} />
     <dialog></dialog>
     <div role="status" id="status"></div>
+    <script is:inline>
+      // Before the first paint: what the build can't know about this visitor.
+      (() => {
+        const main = document.querySelector("main");
+        const stored = (name) => {
+          try {
+            return JSON.parse(localStorage.getItem("kk-" + name));
+          } catch {}
+        };
+        const now = new Date();
+        main.querySelector(".top time").innerHTML =
+          "<span>" +
+          now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) +
+          "&nbsp; </span>" +
+          now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+        main.querySelector(".theme").textContent = ["◒", "☼", "☾"][stored("sky")] ?? "◒";
+        const size = stored("text");
+        if (size) for (const words of main.querySelectorAll(".words")) words.style.fontSize = size + "px";
+        const saved = new Set(stored("saved") ?? []);
+        for (const star of main.querySelectorAll('[data-action^="save:"]')) {
+          const on = saved.has(+star.dataset.action.slice(5));
+          star.textContent = on ? "★" : "☆";
+          star.setAttribute("aria-pressed", String(on));
+        }
+        // The build lays out a large screen. On a small one an open app fills the
+        // screen without being enlarged, over the dock (app.js: appLock).
+        if (matchMedia("(max-width:850px),(max-height:585px)").matches) {
+          for (const win of main.querySelectorAll(".win.enlarged")) win.classList.remove("enlarged");
+          main.classList.toggle("inApp", !!main.querySelector(".appWindow:not([hidden])"));
+        }
+      })();
+    </script>
     <script is:inline src={`/desktop-data.js?v=${version}`} defer></script>
-    <script is:inline src={wallpaperUrl} defer></script>
     <script is:inline src={appUrl} defer></script>
   </body>
 </html>

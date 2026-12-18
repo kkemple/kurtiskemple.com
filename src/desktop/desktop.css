@@ -475,15 +475,6 @@ main {
   isolation: isolate;
 }
 
-#mountains {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-}
-
 .top {
   display: flex;
   align-items: center;
@@ -7782,12 +7773,4 @@ main {
 .words img {
   height: auto;
   margin: 1.2em auto;
-}
-
-.ssr-index {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 32px 20px;
-  background: var(--bg, #fffbed);
-  color: var(--ink, #22223d);
 }

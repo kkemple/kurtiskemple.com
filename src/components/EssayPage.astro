@@ -9,8 +9,7 @@ import { compareByDate, isPublishedPost, markdownTwinPath } from "../blog";
 import { role, summary } from "../data/bio";
 import { readingMinutes } from "../desktop/source";
 import { requireSite } from "../site";
-import themes from "../desktop/data/themes.json";
-import wallpaperUrl from "../desktop/wallpaper.js?url";
+import { wallpaperCss } from "../desktop/wallpaper-images";
 import katexCss from "katex/dist/katex.min.css?url";
 import "../styles/reader.css";
 
@@ -63,7 +62,7 @@ const displayDate = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   year: "numeric",
 }).format(published);
-const wallpaperData = "window.SOURCE=" + JSON.stringify({ themes }).replaceAll("<", "\\u003c") + ";";
+const wallpaper = wallpaperCss("#mountains");
 const nav = [
   ["Writing", "/blog/"],
   ["Photography", "/photography/"],
@@ -88,10 +87,16 @@ const nav = [
     />
     <meta name="theme-color" content="#22223d" />
     {frontmatter.math === true && <link rel="stylesheet" href={katexCss} />}
+    <style is:inline set:html={wallpaper}></style>
+    <script is:inline>
+      try {
+        document.documentElement.dataset.sky = JSON.parse(localStorage.getItem("kk-sky")) ?? 0;
+      } catch {}
+    </script>
   </head>
   <body class="essayPage">
     <a class="skip" href="#essay">Skip to essay</a>
-    <canvas id="mountains" aria-hidden="true"></canvas>
+    <div id="mountains" aria-hidden="true"></div>
     <header class="top">
       <a class="brand" href="/">
         <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.25">
@@ -141,8 +146,6 @@ const nav = [
         </div>
       </article>
     </div>
-    <script is:inline set:html={wallpaperData} />
-    <script is:inline src={wallpaperUrl}></script>
   </body>
   <script>
     import { mountEssayPage } from "../scripts/essay-page";

@@ -46,9 +46,6 @@ const articleSchema = {
   image: new URL(frontmatter.image ?? "/images/og/homepage.png", siteUrl).href,
   mainEntityOfPage: new URL(Astro.url.pathname, siteUrl).href,
 };
-const displayDate = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" }).format(
-  new Date(frontmatter.pubDate),
-);
 ---
 
 {
@@ -62,15 +59,9 @@ const displayDate = new Intl.DateTimeFormat("en-US", { month: "long", day: "nume
       publishedTime={publishedDate}
       jsonLd={articleSchema}
     >
-      <article>
-        <h1>{frontmatter.title}</h1>
-        <p>
-          By Kurtis Kemple · <time datetime={publishedDate}>{displayDate}</time>
-        </p>
-        <div class="essayBody" data-slug={slug}>
-          <slot />
-        </div>
-      </article>
+      <div class="essayBody" data-slug={slug}>
+        <slot />
+      </div>
     </Desktop>
   ) : (
     <EssayPage frontmatter={frontmatter}>

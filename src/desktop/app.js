@@ -533,9 +533,10 @@ function prepEssay(body) {
   }
   return body.innerHTML;
 }
-// /blog/<slug>/ ships its essay in the page; keep it before the desktop replaces <main>.
-const pageEssay = document.querySelector('main .essayBody[data-slug]');
-if (pageEssay) essayCache.set(pageEssay.dataset.slug, prepEssay(pageEssay));
+// /blog/<slug>/ ships its essay in the page: as the body handed to the build,
+// or already in the reader the build opened.
+for (const body of document.querySelectorAll('main .essayBody[data-slug], main .words[data-essay]'))
+  essayCache.set(body.dataset.slug || body.dataset.essay, prepEssay(body));
 function essayBody(slug) {
   if (essayCache.has(slug)) return essayCache.get(slug);
   const page = URLs.archive + '/' + slug + '/';
@@ -545,7 +546,7 @@ function essayBody(slug) {
       return r.text();
     })
     .then((html) => {
-      const body = new DOMParser().parseFromString(html, 'text/html').querySelector('.essayBody');
+      const body = new DOMParser().parseFromString(html, 'text/html').querySelector('.words[data-essay="' + slug + '"]');
       if (!body) throw new Error('missing body');
       essayCache.set(slug, prepEssay(body));
     })
@@ -1973,8 +1974,17 @@ function syncStudio() {
   $('#studioVolume').oninput = $('#vol').oninput;
   paintScope();
 }
+// A canvas in the page shows the first frame the build drew for it until the
+// script draws its own.
+function drawn(c) {
+  if (c?.hasAttribute('data-frame')) {
+    c.removeAttribute('data-frame');
+    c.style.backgroundImage = '';
+  }
+  return c;
+}
 function drawStudio(t) {
-  const c = $('#soundScope');
+  const c = drawn($('#soundScope'));
   if (!c) return;
   const ctx = c.getContext('2d'),
     w = c.width || 1280,
@@ -2811,7 +2821,10 @@ function makeWindow(id) {
     '</div><div class="content" tabindex="-1"></div></section>'
   );
 }
-main.innerHTML = `<canvas id="mountains" aria-hidden="true"></canvas><header class="top"><div class="row">${key('open:hello', mac + 'Kurtis Kemple', 'brand')}${Object.keys(
+// The build runs this script once to lay out each page's desktop, and the page
+// ships it in <main data-prerendered>; then it is adopted as it is.
+if (!main.hasAttribute('data-prerendered'))
+  main.innerHTML = `<header class="top"><div class="row">${key('open:hello', mac + 'Kurtis Kemple', 'brand')}${Object.keys(
   catalogs,
 )
   .map((n) => key('menu:' + n, n, n === 'Menu' ? 'tiny' : 'extra'))
@@ -2836,8 +2849,10 @@ let mode = recall('sky', 0),
   menu = '',
   active = '',
   lastFocus = null;
+// The wallpaper is painted at build time for each time of day; CSS shows the
+// one named on <html data-sky>.
 const applyTheme = () => {
-  drawScene($('#mountains'), mode, innerWidth, innerHeight);
+  document.documentElement.dataset.sky = mode;
   $('.theme').textContent = ['◒', '☼', '☾'][mode];
   remember('sky', mode);
 };
@@ -3572,7 +3587,7 @@ function updatePlayer() {
 }
 function osc(t) {
   if ($('#soundScope')) drawStudio(t);
-  let wave = $('#wave'),
+  let wave = drawn($('#wave')),
     ctx = wave.getContext('2d'),
     [, p, q] = tunes[track];
   ctx.fillStyle = '#24233e';
@@ -3653,7 +3668,6 @@ document.addEventListener('visibilitychange', () => {
 });
 let stacked = small();
 addEventListener('resize', () => {
-  applyTheme();
   const next = small();
   if (stacked !== next) {
     closeMenu();
