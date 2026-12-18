@@ -48,6 +48,7 @@ import {
   addGasCan,
   applyOutOfGasScorePenalty,
   clampFuel,
+  legMiles,
   fillTank,
   fuelDrainGallons,
 } from "./fuel";
@@ -64,11 +65,14 @@ import {
   notePickup,
   noteSlugger,
   noteWheelieHop,
+  goalOpensAt,
+  goalState,
   requiredGoalsMet,
   type GoalProgress,
+  type GoalState,
 } from "./goals";
 import {
-  BONUS_GOAL_SCORE,
+  bonusGoalScore,
   formatStageLabel,
   LOW_FUEL_GAL,
   MILES_TO_UNITS,
@@ -180,6 +184,8 @@ function createGameState(): GameState {
     sputterTimer: 0,
     outOfGasPending: false,
     sluggerSpawned: false,
+    sodaCooldown: 0,
+    wrenchCooldown: 0,
     stationsVisited: [],
     speed: INITIAL_SPEED,
     baseSpeed: BASE_SPEED,
@@ -394,6 +400,10 @@ function renderFuelGauge(session: Session): void {
   session.hud.fuelGauge.classList.toggle("blink", blinkOn);
 }
 
+function goalP(session: Session): number {
+  return stageProgress(session.game.stageDistance, currentStage(session));
+}
+
 function createGoalRow(): HTMLElement {
   const row = document.createElement("li");
   const mark = document.createElement("span");
@@ -407,6 +417,7 @@ function fillGoalRow(
   progress: GoalProgress,
   stage: StageDef,
   compact: boolean,
+  state: GoalState,
 ): void {
   const def = stage.goals.find((goal) => goal.id === progress.id);
   if (def === undefined) {
@@ -414,6 +425,7 @@ function fillGoalRow(
   }
   let className = "goal-row";
   if (progress.done) className += " done";
+  if (state === "ahead" || state === "waiting") className += " locked";
   if (!def.required) className += " bonus";
   setClass(row, className);
   const mark = row.firstElementChild;
@@ -421,16 +433,25 @@ function fillGoalRow(
   if (!(mark instanceof HTMLElement) || !(text instanceof Text)) {
     throw new Error("Goal row is missing its mark or text");
   }
-  setText(mark, progress.done ? "✓" : "•");
+  setText(mark, progress.done ? "✓" : state === "open" ? "•" : "○");
   const label = compact ? def.shortLabel : def.label;
   const count = `${Math.min(progress.count, def.target)}/${def.target}`;
   const bonus = def.required ? "" : " BONUS";
-  const line = ` ${label} ${count}${bonus}`;
+  // A goal still to come says where it opens, or that it waits on the one
+  // before it.
+  const when =
+    state === "ahead"
+      ? ` @ MI ${Math.round(goalOpensAt(stage, def.id) * stage.miles)}`
+      : state === "waiting"
+        ? " NEXT"
+        : "";
+  const line = ` ${label} ${count}${bonus}${when}`;
   if (text.data !== line) text.data = line;
 }
 
 function renderGoalList(session: Session, host: HTMLElement, compact: boolean): void {
   const stage = currentStage(session);
+  const p = goalP(session);
   const key = String(stage.id);
   // Rows are rebuilt only for a new stage; otherwise each row is edited in
   // place, so a live region announces just the row that changed.
@@ -440,7 +461,10 @@ function renderGoalList(session: Session, host: HTMLElement, compact: boolean): 
   }
   session.goals.forEach((progress, index) => {
     const row = host.children[index];
-    if (row !== undefined) fillGoalRow(row, progress, stage, compact);
+    if (row !== undefined) {
+      const state = goalState(session.goals, stage, progress.id, p);
+      fillGoalRow(row, progress, stage, compact, state);
+    }
   });
 }
 
@@ -510,6 +534,8 @@ function resetPlayerForRide(session: Session): void {
   session.player.whipTimer = 0;
   session.player.whipCooldown = 0;
   session.game.stageTime = 0;
+  session.game.sodaCooldown = 0;
+  session.game.wrenchCooldown = 0;
   session.player.trickTimer = 0;
   session.player.trickPose = "none";
   session.player.airTricks = 0;
@@ -884,10 +910,10 @@ function showStageClear(session: Session): void {
   session.game.mode = "stageClear";
   session.audio.updateEngine(0, false, false);
   session.audio.stopMusic();
-  const bonus = session.practice ? 0 : stageClearBonus(session.game.ridesTaken);
+  const bonus = session.practice ? 0 : stageClearBonus(stage, session.game.ridesTaken);
   const hadBonus = bonusGoalDone(session.goals, stage);
   if (hadBonus && !session.practice) {
-    session.game.score += BONUS_GOAL_SCORE;
+    session.game.score += bonusGoalScore(stage);
   }
   session.game.score += bonus;
   const host = asPersistHost(session);
@@ -1223,7 +1249,7 @@ function bumpCombo(session: Session): void {
   session.game.comboTimer = 4.2;
   onGoalComplete(
     session,
-    noteCombo(session.goals, currentStage(session), session.game.combo),
+    noteCombo(session.goals, currentStage(session), goalP(session), session.game.combo),
   );
 }
 
@@ -1343,7 +1369,25 @@ function weighted<T>(weights: readonly (readonly [T, number])[]): T {
   return last[0];
 }
 
+// Soda and wrench come at most this often, whatever the spawn rate: as a flat
+// share of spawns, fast late stages handed out soda for most of the ride.
+const SODA_GAP_S = 25;
+const WRENCH_GAP_S = 45;
+
 function nextRoadType(session: Session): RoadType {
+  const game = session.game;
+  const type = rollRoadType(session);
+  if (type === "soda") {
+    if (game.sodaCooldown > 0) return "pick";
+    game.sodaCooldown = SODA_GAP_S;
+  } else if (type === "wrench") {
+    if (game.wrenchCooldown > 0) return "pick";
+    game.wrenchCooldown = WRENCH_GAP_S;
+  }
+  return type;
+}
+
+function rollRoadType(session: Session): RoadType {
   const stage = currentStage(session);
   const p = stageProgress(session.game.stageDistance, stage);
   if (session.game.stageIndex === 0) {
@@ -1357,7 +1401,12 @@ function nextRoadType(session: Session): RoadType {
       return weighted<RoadType>([["rival", 3.5], ["trash", 3], ["pick", 1.5], ["soda", 1], ["wrench", 1]]);
     }
   }
-  if (stage.id === 10 && !session.game.sluggerSpawned && p >= 0.85) {
+  if (
+    stage.id === 10 &&
+    !session.game.sluggerSpawned &&
+    p >= 0.85 &&
+    goalState(session.goals, stage, "slugger", p) === "open"
+  ) {
     return "slugger";
   }
   if (stage.id === 6 && Math.random() < 0.22) return "sheep";
@@ -1698,11 +1747,12 @@ export function update(session: Session, dt: number): void {
   const progressBefore = stageProgress(game.stageDistance, stage);
   const R = routeProgress(game.stageIndex, progressBefore);
   const boostAdd = player.boostTimer > 0 ? 4.2 : 0;
+  const cruiseSpeed = game.baseSpeed + 3.4 * R + SPEED_RAMP * stageRamp(session);
   const targetSpeed = keys.right
     ? game.maxSpeed + boostAdd
     : keys.left
       ? game.minSpeed
-      : game.baseSpeed + 3.4 * R + SPEED_RAMP * stageRamp(session) + boostAdd;
+      : cruiseSpeed + boostAdd;
 
   if (game.outOfGasPending || game.sputterTimer > 0) {
     game.sputterTimer += dt;
@@ -1725,7 +1775,9 @@ export function update(session: Session, dt: number): void {
   game.stageDistance += distGain;
   const progress = stageProgress(game.stageDistance, stage);
   checkStateCrossings(session, stage, progressBefore, progress);
-  game.scoreCarry += Math.floor(game.speed * 0.25 * game.combo) * f;
+  // No rounding per frame: flooring each frame's points made slow riding
+  // earn more per mile than cruising.
+  game.scoreCarry += game.speed * 0.25 * game.combo * f;
   const scoreGain = Math.floor(game.scoreCarry);
   game.score += scoreGain;
   game.scoreCarry -= scoreGain;
@@ -1736,6 +1788,8 @@ export function update(session: Session, dt: number): void {
       distGain,
       player.boostTimer > 0,
       player.wheelie,
+      game.speed / cruiseSpeed,
+      legMiles(stage, game.stageDistance),
     );
     game.fuelGal = clampFuel(game.fuelGal - drained);
     if (game.fuelGal < LOW_FUEL_GAL && !game.lowFuelWarned) {
@@ -1860,7 +1914,7 @@ export function update(session: Session, dt: number): void {
       } else if (player.airHadTrick) {
         // A clean jump with tricks counts once for the big-air-trick goals,
         // however many tricks it held.
-        onGoalComplete(session, noteBigAirTrick(session.goals, currentStage(session)));
+        onGoalComplete(session, noteBigAirTrick(session.goals, currentStage(session), goalP(session)));
       }
       player.airHadTrick = false;
       if (impact > 180) {
@@ -1880,6 +1934,8 @@ export function update(session: Session, dt: number): void {
   }
 
   game.stageTime += dt;
+  game.sodaCooldown = Math.max(0, game.sodaCooldown - dt);
+  game.wrenchCooldown = Math.max(0, game.wrenchCooldown - dt);
   const pace = paceIntervals(session);
   game.spawnTimer -= dt;
   if (game.spawnTimer <= 0) {
@@ -1950,7 +2006,7 @@ export function update(session: Session, dt: number): void {
           addPopup(session, player.x + 40, player.y - 70, "DODGE!", "#00c4b4", 13);
           onGoalComplete(
             session,
-            noteDodge(session.goals, currentStage(session)),
+            noteDodge(session.goals, currentStage(session), goalP(session)),
           );
         }
         session.entities.splice(index, 1);
@@ -1997,7 +2053,7 @@ export function update(session: Session, dt: number): void {
           ? "SMASHED!"
           : "KO BASH!";
       addPoints(session, pts, label, "#ff2a85");
-      onGoalComplete(session, noteBash(session.goals, currentStage(session)));
+      onGoalComplete(session, noteBash(session.goals, currentStage(session), goalP(session)));
       spawnSparks(session, entity.x, entity.y - 16, 16, "#ffd400");
       shake(session, 6, 0.14);
       session.audio.sfxWhip();
@@ -2021,7 +2077,7 @@ export function update(session: Session, dt: number): void {
           addPopup(session, player.x, player.y - 62, "BIG AIR!", "#0088ff", 15);
           onGoalComplete(
             session,
-            noteBigAir(session.goals, currentStage(session)),
+            noteBigAir(session.goals, currentStage(session), goalP(session)),
           );
         }
       } else if (entity.type === "pick") {
@@ -2032,7 +2088,7 @@ export function update(session: Session, dt: number): void {
         session.audio.sfxPickup();
         onGoalComplete(
           session,
-          notePickup(session.goals, currentStage(session)),
+          notePickup(session.goals, currentStage(session), goalP(session)),
         );
       } else if (entity.type === "gas") {
         entity.hit = true;
@@ -2044,7 +2100,7 @@ export function update(session: Session, dt: number): void {
         session.audio.sfxPickup();
         onGoalComplete(
           session,
-          noteGasCan(session.goals, currentStage(session)),
+          noteGasCan(session.goals, currentStage(session), goalP(session)),
         );
       } else if (entity.type === "slugger") {
         entity.hit = true;
@@ -2054,7 +2110,7 @@ export function update(session: Session, dt: number): void {
         session.audio.sfxPickup();
         onGoalComplete(
           session,
-          noteSlugger(session.goals, currentStage(session)),
+          noteSlugger(session.goals, currentStage(session), goalP(session)),
         );
       } else if (entity.type === "soda") {
         entity.hit = true;
@@ -2065,7 +2121,7 @@ export function update(session: Session, dt: number): void {
         session.audio.sfxPickup();
         onGoalComplete(
           session,
-          notePickup(session.goals, currentStage(session)),
+          notePickup(session.goals, currentStage(session), goalP(session)),
         );
       } else if (entity.type === "wrench") {
         entity.hit = true;
@@ -2079,7 +2135,7 @@ export function update(session: Session, dt: number): void {
         session.audio.sfxPickup();
         onGoalComplete(
           session,
-          notePickup(session.goals, currentStage(session)),
+          notePickup(session.goals, currentStage(session), goalP(session)),
         );
       } else if (entity.type === "pothole" || entity.type === "deer") {
         if (player.z < 12 && !player.wheelie) {
@@ -2094,7 +2150,7 @@ export function update(session: Session, dt: number): void {
           addPoints(session, 120, "WHEELIE HOP!", "#ffd400");
           onGoalComplete(
             session,
-            noteWheelieHop(session.goals, currentStage(session)),
+            noteWheelieHop(session.goals, currentStage(session), goalP(session)),
           );
         }
       } else if (entity.type === "oil") {
@@ -2111,7 +2167,7 @@ export function update(session: Session, dt: number): void {
           addPoints(session, 120, "CLEAN HOP!", "#ffd400");
           onGoalComplete(
             session,
-            noteWheelieHop(session.goals, currentStage(session)),
+            noteWheelieHop(session.goals, currentStage(session), goalP(session)),
           );
         }
       } else if (
@@ -2130,7 +2186,7 @@ export function update(session: Session, dt: number): void {
             addPoints(session, 300, "BOOST SMASH!", "#00c4b4");
             onGoalComplete(
               session,
-              noteBash(session.goals, currentStage(session)),
+              noteBash(session.goals, currentStage(session), goalP(session)),
             );
             spawnSparks(session, entity.x, entity.y - 16, 14, "#ffd400");
           } else {
