@@ -1,5 +1,34 @@
 ---
 import ExternalLink from "./ExternalLink.astro";
+
+const pathname = Astro.url.pathname.replace(/\/$/, "") || "/";
+
+const links = [
+  {
+    href: "/blog",
+    label: "Blog",
+    current: pathname === "/blog" || pathname.startsWith("/blog/"),
+  },
+  {
+    href: "/photography",
+    label: "Photography",
+    current: pathname === "/photography",
+  },
+  { href: "/library", label: "Library", current: pathname === "/library" },
+  {
+    href: "https://linkedin.com/in/kurtiskemple",
+    label: "Work",
+    external: true,
+  },
+  {
+    href: "https://scienceandmathematics.com",
+    label: "Research",
+    external: true,
+  },
+] as const;
+
+const internalLinks = links.filter((link) => !("external" in link && link.external));
+const externalLinks = links.filter((link) => "external" in link && link.external);
 ---
 
 <header id="main-header">
@@ -16,29 +45,87 @@ import ExternalLink from "./ExternalLink.astro";
         >Kurtis Kemple</span
       >
     </a>
-    <nav aria-label="Main" class="flex flex-grow justify-center md:justify-end space-x-6">
-      <a
-        href="/blog"
-        class="font-heading md:text-xl no-underline hover:text-autumn-fire transition-all duration-300"
-        >Blog</a
-      >
-      <a
-        href="/photography"
-        class="font-heading md:text-xl no-underline hover:text-autumn-fire transition-all duration-300"
-        >Photography</a
-      >
-      <a
-        href="https://linkedin.com/in/kurtiskemple"
-        class="font-heading md:text-xl no-underline hover:text-autumn-fire transition-all duration-300"
-        >Work
-        <ExternalLink />
-      </a>
-      <a
-        href="https://scienceandmathematics.com"
-        class="font-heading md:text-xl no-underline hover:text-autumn-fire transition-all duration-300"
-        >Research
-        <ExternalLink />
-      </a>
+    {/*
+      Below md the five links cannot fit on one row at phone widths
+      (~427px nowrap). Two labeled groups keep a stable 3+2 wrap:
+      site pages, then external links. From md up they sit on one row.
+    */}
+    <nav aria-label="Main" class="site-main-nav">
+      <div class="site-main-nav-group">
+        {
+          internalLinks.map((link) => (
+            <a
+              href={link.href}
+              class="font-heading text-base md:text-xl no-underline hover:text-autumn-fire transition-all duration-300"
+              {...("current" in link && link.current
+                ? { "aria-current": "page" as const }
+                : {})}
+            >
+              {link.label}
+            </a>
+          ))
+        }
+      </div>
+      <div class="site-main-nav-group">
+        {
+          externalLinks.map((link) => (
+            <a
+              href={link.href}
+              class="font-heading text-base md:text-xl no-underline hover:text-autumn-fire transition-all duration-300"
+            >
+              {link.label}
+              <ExternalLink />
+            </a>
+          ))
+        }
+      </div>
     </nav>
   </div>
 </header>
+
+<style>
+  .site-main-nav {
+    display: flex;
+    flex-grow: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .site-main-nav-group {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .site-main-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  /* Current page: cream, matching the library prototype’s aria-current treatment */
+  .site-main-nav a[aria-current="page"] {
+    color: theme("colors.raptures-light");
+  }
+
+  @media (min-width: 768px) {
+    .site-main-nav {
+      flex-direction: row;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .site-main-nav-group {
+      gap: 1.5rem;
+    }
+
+    .site-main-nav a {
+      min-height: 0;
+    }
+  }
+</style>

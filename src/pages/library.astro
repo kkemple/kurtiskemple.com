@@ -1,0 +1,140 @@
+---
+import Layout from "../layouts/Layout.astro";
+import "../styles/library.css";
+
+const description =
+  "Kurtis Kemple’s library — books currently reading, read, to read, and set aside.";
+---
+
+<Layout
+  title="Library | Kurtis Kemple"
+  description={description}
+  image="/images/og/library.png"
+  showBanner={false}
+>
+  <div class="library">
+    <div class="wrap">
+      <div class="page-head"><h1>Library</h1></div>
+
+      <section class="reading" id="reading" aria-labelledby="reading-h" hidden>
+        <h2 id="reading-h">Currently reading</h2>
+        <ul class="reading-list" id="reading-list"></ul>
+      </section>
+
+      <section aria-labelledby="shelf-h">
+        <div class="controls">
+          <nav aria-label="Shelves">
+            <ul class="shelves" id="shelves"></ul>
+          </nav>
+          <div class="tools">
+            <div class="search" role="search">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                ><circle cx="11" cy="11" r="7"></circle><path
+                  d="m20 20-3.5-3.5"></path></svg
+              >
+              <label for="q" class="sr-only">Search by title or author</label>
+              <input
+                id="q"
+                type="search"
+                placeholder="Title or author…"
+                autocomplete="off"
+                spellcheck="false"
+                enterkeyhint="search"
+              />
+              <button
+                type="button"
+                class="clear"
+                id="q-clear"
+                aria-label="Clear search"
+                hidden
+                ><svg
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  ><path d="M18 6 6 18M6 6l12 12"></path></svg
+                ></button
+              >
+            </div>
+            <div class="sort">
+              <label for="sort">Sort</label>
+              <select id="sort">
+                <option value="added">Recently added</option>
+                <option value="title">Title</option>
+                <option value="author">Author</option>
+                <option value="rating">Rating</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="shelf-head">
+          <h2 id="shelf-h" tabindex="-1">All books</h2>
+          <p class="count" id="count" aria-live="polite"></p>
+        </div>
+
+        <ul class="grid" id="grid"></ul>
+
+        <div class="empty" id="empty" hidden>
+          <p id="empty-msg"></p>
+          <p class="sub" id="empty-sub" hidden></p>
+          <button type="button" class="btn" id="empty-reset">Show all books</button>
+        </div>
+      </section>
+    </div>
+
+    <dialog class="detail" id="detail" aria-labelledby="d-title">
+      <div class="d-top">
+        <button type="button" class="icon-btn" id="d-close" aria-label="Close"
+          ><svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            ><path d="M18 6 6 18M6 6l12 12"></path></svg
+          ></button
+        >
+      </div>
+      <div class="d-inner">
+        <div class="d-cover" id="d-cover"></div>
+        <div class="d-body">
+          <p class="d-status" id="d-status"></p>
+          <h2 id="d-title" tabindex="-1"></h2>
+          <p class="d-by" id="d-by"></p>
+          <p class="d-rating" id="d-rating" hidden></p>
+          <blockquote class="d-review" id="d-review" hidden>
+            <p id="d-review-text"></p>
+          </blockquote>
+          <dl class="d-facts" id="d-facts"></dl>
+        </div>
+      </div>
+      <div class="d-nav">
+        <button type="button" id="d-prev"
+          ><span aria-hidden="true">←</span> Previous</button
+        >
+        <button type="button" id="d-next"
+          >Next <span aria-hidden="true">→</span></button
+        >
+      </div>
+    </dialog>
+
+  </div>
+</Layout>
+
+<script>
+  import "../scripts/library.js";
+</script>
