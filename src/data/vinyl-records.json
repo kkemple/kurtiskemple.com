@@ -1,0 +1,1631 @@
+[
+  {
+    "id": "25119211",
+    "artist": "2Pac",
+    "title": "All Eyez on Me",
+    "year": 2022,
+    "format": "4×LP",
+    "formatDetail": "4 x Vinyl, LP, Album, Reissue, Stereo, Gatefold, 180g, GZ Media Pressing",
+    "discogsUrl": "https://www.discogs.com/release/25119211",
+    "spotifyUrl": "https://open.spotify.com/album/7HhH3qWRRvTEBt1xRhF2Va",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/25119211.webp",
+      "w": 600,
+      "h": 599
+    }
+  },
+  {
+    "id": "14922780",
+    "artist": "2Pac",
+    "title": "Me Against The World",
+    "year": 2020,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue, Stereo, 180 gram",
+    "discogsUrl": "https://www.discogs.com/release/14922780",
+    "spotifyUrl": "https://open.spotify.com/album/3OrucS4sHv6Bl9GS4rafEk",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/14922780.webp",
+      "w": 600,
+      "h": 596
+    }
+  },
+  {
+    "id": "10415139",
+    "artist": "311",
+    "title": "311",
+    "year": 2014,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue, Remastered, 180 gram",
+    "discogsUrl": "https://www.discogs.com/release/10415139",
+    "spotifyUrl": "https://open.spotify.com/album/6VIeIM5tetuv7FrYxISffU",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/10415139.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "485114",
+    "artist": "50 Cent",
+    "title": "Get Rich or Die Tryin'",
+    "year": 2003,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/485114",
+    "spotifyUrl": "https://open.spotify.com/album/4ycNE7y1rp5215g1kkqk1P",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/485114.webp",
+      "w": 600,
+      "h": 596
+    }
+  },
+  {
+    "id": "2926537",
+    "artist": "A Tribe Called Quest",
+    "title": "Midnight Marauders",
+    "year": null,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Repress",
+    "discogsUrl": "https://www.discogs.com/release/2926537",
+    "spotifyUrl": "https://open.spotify.com/album/4v5x3Oo3UjQ9YmF3hRAip5",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/2926537.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "387767",
+    "artist": "A Tribe Called Quest",
+    "title": "Scenario",
+    "year": 1992,
+    "format": "12″ single",
+    "formatDetail": "Vinyl, 12\", 33 ⅓ RPM, Single",
+    "discogsUrl": "https://www.discogs.com/release/387767",
+    "spotifyUrl": "https://open.spotify.com/album/1h8IWrGNp0dntBvnG6rV9Z",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/387767.webp",
+      "w": 599,
+      "h": 590
+    }
+  },
+  {
+    "id": "153378",
+    "artist": "A Tribe Called Quest",
+    "title": "The Anthology",
+    "year": 1999,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Compilation",
+    "discogsUrl": "https://www.discogs.com/release/153378",
+    "spotifyUrl": "https://open.spotify.com/album/3FAK4h4t9uV4JxzESXllAU",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/153378.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "8958577",
+    "artist": "A$AP Rocky",
+    "title": "At.Long.Last.A$AP",
+    "year": 2016,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/8958577",
+    "spotifyUrl": "https://open.spotify.com/album/3arNdjotCvtiiLFfjKngMc",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/8958577.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "36231535",
+    "artist": "A$AP Rocky",
+    "title": "Don't Be Dumb",
+    "year": 2026,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP Vinyl, LP, White All Media, Album, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/36231535",
+    "spotifyUrl": "https://open.spotify.com/album/4itKk52E9ZCdWUQcFAkud9",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/36231535.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "4204639",
+    "artist": "A$AP Rocky",
+    "title": "Long.Live.A$AP",
+    "year": 2013,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Orange Translucent",
+    "discogsUrl": "https://www.discogs.com/release/4204639",
+    "spotifyUrl": "https://open.spotify.com/album/1E1eyI5uGllppJZCxNoF9w",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/4204639.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "2993023",
+    "artist": "AFI",
+    "title": "All Hallow's E.P.",
+    "year": 1999,
+    "format": "7″ EP",
+    "formatDetail": "Vinyl, 7\", 33 ⅓ RPM, EP, Limited Edition, Orange Translucent",
+    "discogsUrl": "https://www.discogs.com/release/2993023",
+    "spotifyUrl": "https://open.spotify.com/album/1g3XMX2gmUF6zAwll0jqN6",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/2993023.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "37585950",
+    "artist": "AFI",
+    "title": "Decemberunderground",
+    "year": 2026,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/37585950",
+    "spotifyUrl": "https://open.spotify.com/album/1XcA7EEpVRg3FpVbhWu9JV",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/37585950.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "378568",
+    "artist": "Bad Religion",
+    "title": "No Control",
+    "year": 1989,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/378568",
+    "spotifyUrl": "https://open.spotify.com/album/3efgo1fUo21py17Z7jGsle",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/378568.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "3950974",
+    "artist": "Beastie Boys",
+    "title": "Check Your Head",
+    "year": 2009,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue, Remastered, 180 Gram, Gatefold",
+    "discogsUrl": "https://www.discogs.com/release/3950974",
+    "spotifyUrl": "https://open.spotify.com/album/7CSP7J60QKIBCqOV64qILq",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/3950974.webp",
+      "w": 599,
+      "h": 598
+    }
+  },
+  {
+    "id": "31305012",
+    "artist": "Benson Boone",
+    "title": "Fireworks & Rollerblades",
+    "year": 2024,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Stereo, Clear",
+    "discogsUrl": "https://www.discogs.com/release/31305012",
+    "spotifyUrl": "https://open.spotify.com/album/168CdR21lfn0TTyw1Pkdcm",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/31305012.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "31919887",
+    "artist": "Bing Crosby",
+    "title": "Ultimate Christmas",
+    "year": 2024,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Compilation, Candy Cane",
+    "discogsUrl": "https://www.discogs.com/release/31919887",
+    "spotifyUrl": "https://open.spotify.com/album/58BZjrl59l9bV9Dqah7tXe",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/31919887.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "34010703",
+    "artist": "Cam'ron",
+    "title": "Crime Pays",
+    "year": 2025,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/34010703",
+    "spotifyUrl": "https://open.spotify.com/album/4FQy3MjKvnmAAhrjTmmU8C",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/34010703.webp",
+      "w": 600,
+      "h": 596
+    }
+  },
+  {
+    "id": "28461454",
+    "artist": "Chappell Roan",
+    "title": "The Rise & Fall of a Midwest Princess",
+    "year": 2023,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP Vinyl, LP, Single Sided All Media, Album, Deluxe Edition, Stereo, Collector's Edition, 180 Gram",
+    "discogsUrl": "https://www.discogs.com/release/28461454",
+    "spotifyUrl": "https://open.spotify.com/album/0EiI8ylL0FmWWpgHVTsZjZ",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/28461454.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "760555",
+    "artist": "Creedence Clearwater Revival",
+    "title": "Chronicle",
+    "searchAlso": "Chronicle - The 20 Greatest Hits",
+    "year": 1976,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Compilation, Terre Haute Pressing",
+    "discogsUrl": "https://www.discogs.com/release/760555",
+    "spotifyUrl": "https://open.spotify.com/album/1NmziwkZZuCeJLsqu05UwP",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/760555.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "16431900",
+    "artist": "Crosby, Stills, Nash & Young",
+    "title": "So Far",
+    "year": 2018,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Compilation, Reissue, Stereo, 180gm",
+    "discogsUrl": "https://www.discogs.com/release/16431900",
+    "spotifyUrl": "https://open.spotify.com/album/5C1NUv7hNWS6n0GBtLetKM",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/16431900.webp",
+      "w": 592,
+      "h": 600
+    }
+  },
+  {
+    "id": "595732",
+    "artist": "Culture Club",
+    "title": "Kissing To Be Clever",
+    "year": 1982,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Stereo, Pitman Pressing, \"Time\" On Inner Sleeve",
+    "discogsUrl": "https://www.discogs.com/release/595732",
+    "spotifyUrl": "https://open.spotify.com/album/4y1hBzoffx9DaGXbObeC2w",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/595732.webp",
+      "w": 576,
+      "h": 578
+    }
+  },
+  {
+    "id": "27501363",
+    "artist": "Dirty Heads",
+    "title": "Midnight Control",
+    "year": 2023,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Stereo, Purple W/ Smoke [New Twilight]",
+    "discogsUrl": "https://www.discogs.com/release/27501363",
+    "spotifyUrl": "https://open.spotify.com/album/2Rpxy9aOWMMMOkPy0pgZr4",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/27501363.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "14029862",
+    "artist": "Dolly Parton",
+    "title": "Jolene",
+    "year": 2019,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/14029862",
+    "spotifyUrl": "https://open.spotify.com/album/5DyOxuvdSmTSNAmkfcsBsj",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/14029862.webp",
+      "w": 600,
+      "h": 593
+    }
+  },
+  {
+    "id": "15641801",
+    "artist": "Dolly Parton",
+    "title": "The Very Best Of Dolly Parton",
+    "year": 2020,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Compilation",
+    "discogsUrl": "https://www.discogs.com/release/15641801",
+    "spotifyUrl": "https://open.spotify.com/album/5vk9yx7rs2uXJH9NTDZdSK",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/15641801.webp",
+      "w": 600,
+      "h": 596
+    }
+  },
+  {
+    "id": "25134451",
+    "artist": "Dropkick Murphys",
+    "title": "This Machine Still Kills Fascists",
+    "year": 2022,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/25134451",
+    "spotifyUrl": "https://open.spotify.com/album/4o7P2SaOMsHMgsWcnXrsT3",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/25134451.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "34602667",
+    "artist": "Fall Out Boy",
+    "title": "From Under the Cork Tree",
+    "year": 2025,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Remastered, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/34602667",
+    "spotifyUrl": "https://open.spotify.com/album/0L0mzP8RGm5SNlwgZfBuxW",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/34602667.webp",
+      "w": 600,
+      "h": 592
+    }
+  },
+  {
+    "id": "8807641",
+    "artist": "Foo Fighters",
+    "title": "The Colour And The Shape",
+    "year": 2011,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue",
+    "discogsUrl": "https://www.discogs.com/release/8807641",
+    "spotifyUrl": "https://open.spotify.com/album/30ly6F6Xl0TKmyBCU50Khv",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/8807641.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "4351328",
+    "artist": "Fugees",
+    "title": "The Score",
+    "year": 2012,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue, Gatefold",
+    "discogsUrl": "https://www.discogs.com/release/4351328",
+    "spotifyUrl": "https://open.spotify.com/album/18XFe4CPBgVezXkxZP6rTb",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/4351328.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "12186161",
+    "artist": "Gorillaz",
+    "title": "The Now Now",
+    "year": 2018,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/12186161",
+    "spotifyUrl": "https://open.spotify.com/album/1amYhlukNF8WdaQC3gKkgL",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/12186161.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "10929612",
+    "artist": "Green Day",
+    "title": "Dookie",
+    "year": 2017,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Limited Edition, Picture Disc, Repress, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/10929612",
+    "spotifyUrl": "https://open.spotify.com/album/1zPueS3g2amDmSW3X27Prs",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/10929612.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "23966834",
+    "artist": "House of Pain",
+    "title": "Fine Malt Lyrics",
+    "searchAlso": "House Of Pain (Fine Malt Lyrics)",
+    "year": 2022,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Remastered, 30th Year Anniversary",
+    "discogsUrl": "https://www.discogs.com/release/23966834",
+    "spotifyUrl": "https://open.spotify.com/album/1GYvmeraQXDxxSC9T3RDvM",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/23966834.webp",
+      "w": 600,
+      "h": 593
+    }
+  },
+  {
+    "id": "34029312",
+    "artist": "Hozier",
+    "title": "Hozier",
+    "year": 2025,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Deluxe Edition, Reissue, Opaque Custard",
+    "discogsUrl": "https://www.discogs.com/release/34029312",
+    "spotifyUrl": "https://open.spotify.com/album/7HW03Zew4rnOhy5uwskRSz",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/34029312.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "10637997",
+    "artist": "Imagine Dragons",
+    "title": "Evolve",
+    "year": 2017,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/10637997",
+    "spotifyUrl": "https://open.spotify.com/album/33pt9HBdGlAbRGBHQgsZsU",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/10637997.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "27405555",
+    "artist": "Janelle Monáe",
+    "title": "The Electric Lady",
+    "year": 2023,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue, Clear",
+    "discogsUrl": "https://www.discogs.com/release/27405555",
+    "spotifyUrl": "https://open.spotify.com/album/4ClQpCpJE6bqWwkUjREvGo",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/27405555.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "7943146",
+    "artist": "Jimmy Eat World",
+    "title": "Bleed American",
+    "year": 2016,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Stereo, 150 Gram",
+    "discogsUrl": "https://www.discogs.com/release/7943146",
+    "spotifyUrl": "https://open.spotify.com/album/0UJhhj5bn5AGAjryFnhueP",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/7943146.webp",
+      "w": 552,
+      "h": 544
+    }
+  },
+  {
+    "id": "15735813",
+    "artist": "Johnny Cash",
+    "title": "At Folsom Prison",
+    "year": 2020,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/15735813",
+    "spotifyUrl": "https://open.spotify.com/album/6wZ6UMWSAmDOCZ4ErWlqPa",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/15735813.webp",
+      "w": 600,
+      "h": 589
+    }
+  },
+  {
+    "id": "14467963",
+    "artist": "Johnny Cash",
+    "title": "The Essential Johnny Cash",
+    "year": 2015,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Compilation, Reissue, Remastered, Stereo, Mono",
+    "discogsUrl": "https://www.discogs.com/release/14467963",
+    "spotifyUrl": "https://open.spotify.com/album/4E2eUhFHqTG2pu9MN1NDIF",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/14467963.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "29676454",
+    "artist": "Journey",
+    "title": "Greatest Hits",
+    "year": 2024,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Compilation, Reissue, Remastered, Stereo, 180g",
+    "discogsUrl": "https://www.discogs.com/release/29676454",
+    "spotifyUrl": "https://open.spotify.com/album/1Gtf2hZQlOGVER16uemmzR",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/29676454.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "25758160",
+    "artist": "Kid Cudi",
+    "title": "Entergalactic",
+    "year": 2023,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/25758160",
+    "spotifyUrl": "https://open.spotify.com/album/3bt3iu7uuTxjgPseAalpS8",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/25758160.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "35534503",
+    "artist": "Kid Cudi",
+    "title": "Free",
+    "year": 2025,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/35534503",
+    "spotifyUrl": "https://open.spotify.com/album/2GD42iPt0jtcudvlMksV1d",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/35534503.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "1979157",
+    "artist": "Kid Cudi",
+    "title": "Man On The Moon: The End Of Day",
+    "year": 2009,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/1979157",
+    "spotifyUrl": "https://open.spotify.com/album/1OnCqi7IuzjnrOh2ZNvJHd",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/1979157.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "30309062",
+    "artist": "Kid Cudi",
+    "title": "The Boy Who Flew To The Moon Vol. 1",
+    "year": 2023,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Compilation, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/30309062",
+    "spotifyUrl": "https://open.spotify.com/album/19ZYOtXGdqGpeeDS9SJccD",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/30309062.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "7146187",
+    "artist": "Leon Bridges",
+    "title": "Coming Home",
+    "year": 2015,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Stereo, 180 Gram",
+    "discogsUrl": "https://www.discogs.com/release/7146187",
+    "spotifyUrl": "https://open.spotify.com/album/21KIagsx1ZvYcv0sVkEAWv",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/7146187.webp",
+      "w": 591,
+      "h": 600
+    }
+  },
+  {
+    "id": "34256968",
+    "artist": "Lil Wayne",
+    "title": "Tha Carter VI",
+    "year": 2025,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/34256968",
+    "spotifyUrl": "https://open.spotify.com/album/3f35htoN6xM1w2fKE8YZIJ",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/34256968.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "10821533",
+    "artist": "Limp Bizkit",
+    "title": "Significant Other",
+    "year": 2017,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue",
+    "discogsUrl": "https://www.discogs.com/release/10821533",
+    "spotifyUrl": "https://open.spotify.com/album/3HCCUaRSjHSFOe4fqE0BiP",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/10821533.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "31046350",
+    "artist": "Lupe Fiasco",
+    "title": "Now Playing",
+    "year": 2024,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Compilation, Red Laser Transparent",
+    "discogsUrl": "https://www.discogs.com/release/31046350",
+    "spotifyUrl": null,
+    "spotifyMatch": "missing",
+    "cover": null
+  },
+  {
+    "id": "6795525",
+    "artist": "Lynyrd Skynyrd",
+    "title": "(Pronounced 'Lĕh-'nérd 'Skin-'nérd)",
+    "year": 2015,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Stereo, 180 Gram, Gatefold",
+    "discogsUrl": "https://www.discogs.com/release/6795525",
+    "spotifyUrl": "https://open.spotify.com/album/6DExt1eX4lflLacVjHHbOs",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/6795525.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "32844594",
+    "artist": "Mac Miller",
+    "title": "Balloonerism",
+    "year": 2025,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Stereo, White",
+    "discogsUrl": "https://www.discogs.com/release/32844594",
+    "spotifyUrl": "https://open.spotify.com/album/2ANFIaCb53iam0MBkFFoxY",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/32844594.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "29370406",
+    "artist": "Mac Miller",
+    "title": "Best Day Ever",
+    "year": 2023,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP Vinyl, LP, Single Sided, Etched All Media, Album, Limited Edition, Reissue, Lavender",
+    "discogsUrl": "https://www.discogs.com/release/29370406",
+    "spotifyUrl": "https://open.spotify.com/album/170XOV18b6h1V6oWMsUHgL",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/29370406.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "15040115",
+    "artist": "Mac Miller",
+    "title": "Circles",
+    "year": 2020,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Clear",
+    "discogsUrl": "https://www.discogs.com/release/15040115",
+    "spotifyUrl": "https://open.spotify.com/album/1YZ3k65Mqw3G8FzYlW1mmp",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/15040115.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "20593756",
+    "artist": "Mac Miller",
+    "title": "Faces",
+    "year": 2021,
+    "format": "3×LP",
+    "formatDetail": "3 x Vinyl, LP, Mixtape, Reissue, Stereo, Yellow Opaque",
+    "discogsUrl": "https://www.discogs.com/release/20593756",
+    "spotifyUrl": "https://open.spotify.com/album/5SKnXCvB4fcGSZu32o3LRY",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/20593756.webp",
+      "w": 590,
+      "h": 590
+    }
+  },
+  {
+    "id": "34506856",
+    "artist": "Mac Miller",
+    "title": "I Love Life, Thank You",
+    "year": 2025,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Mixtape, Reissue, Stereo, Clear",
+    "discogsUrl": "https://www.discogs.com/release/34506856",
+    "spotifyUrl": "https://open.spotify.com/album/5LNX3esjvdBJ6hN4XDvCJn",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/34506856.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "27897450",
+    "artist": "Mac Miller",
+    "title": "NPR Music Tiny Desk Concert",
+    "year": 2023,
+    "format": "LP EP",
+    "formatDetail": "Vinyl, LP, Single Sided, EP, Etched, Blue Translucent",
+    "discogsUrl": "https://www.discogs.com/release/27897450",
+    "spotifyUrl": null,
+    "spotifyMatch": "missing",
+    "cover": {
+      "src": "/images/vinyl/27897450.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "28546120",
+    "artist": "Mac Miller",
+    "title": "The Divine Feminine",
+    "year": 2023,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Limited Edition, Reissue, Light Blue Translucent",
+    "discogsUrl": "https://www.discogs.com/release/28546120",
+    "spotifyUrl": "https://open.spotify.com/album/4gtXD5SL0yysd1eRIrDpnZ",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/28546120.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "26281943",
+    "artist": "Macklemore",
+    "title": "Ben",
+    "year": 2023,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/26281943",
+    "spotifyUrl": "https://open.spotify.com/album/6K5RX7xasf8WdeQjapsThS",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/26281943.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "11467029",
+    "artist": "Macklemore & Ryan Lewis",
+    "title": "Gemini",
+    "year": 2018,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/11467029",
+    "spotifyUrl": "https://open.spotify.com/album/72qA6s4fjF8Y2VX1UDMfp2",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/11467029.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "23621369",
+    "artist": "Magnolia Record Club",
+    "title": "NPR Tiny Desk Concerts",
+    "searchAlso": "Magnolia Record Club Presents: NPR Tiny Desk Concerts",
+    "year": 2022,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Compilation, Club Edition, Blue Marble Vinyl",
+    "discogsUrl": "https://www.discogs.com/release/23621369",
+    "spotifyUrl": null,
+    "spotifyMatch": "missing",
+    "cover": null
+  },
+  {
+    "id": "16896156",
+    "artist": "Magnolia Record Club",
+    "title": "Spotify Singles Vol. 1",
+    "searchAlso": "Magnolia Record Club Presents: Spotify Singles",
+    "year": 2020,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Compilation, Club Edition, Ghostly Green Swirl",
+    "discogsUrl": "https://www.discogs.com/release/16896156",
+    "spotifyUrl": null,
+    "spotifyMatch": "missing",
+    "cover": {
+      "src": "/images/vinyl/16896156.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "24852608",
+    "artist": "Magnolia Record Club",
+    "title": "Spotify Singles Vol. 2",
+    "searchAlso": "Magnolia Record Club Presents: Spotify Singles Vol. 2",
+    "year": 2022,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Club Edition, Stereo, Olive Green w/ Black Splatter",
+    "discogsUrl": "https://www.discogs.com/release/24852608",
+    "spotifyUrl": null,
+    "spotifyMatch": "missing",
+    "cover": {
+      "src": "/images/vinyl/24852608.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "15488630",
+    "artist": "Michael Jackson",
+    "title": "Thriller",
+    "year": 2019,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Repress, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/15488630",
+    "spotifyUrl": "https://open.spotify.com/album/2ANVost0y2y52ema1E9xAZ",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/15488630.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "16096804",
+    "artist": "Miles Davis & John Coltrane",
+    "title": "The Final Tour: Copenhagen, March 24, 1960",
+    "year": 2018,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue",
+    "discogsUrl": "https://www.discogs.com/release/16096804",
+    "spotifyUrl": "https://open.spotify.com/album/3p6XK8PERkujtV6MRu7QH3",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/16096804.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "7753999",
+    "artist": "Mobb Deep",
+    "title": "The Infamous",
+    "year": 2015,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue, Stereo, 180 Gram",
+    "discogsUrl": "https://www.discogs.com/release/7753999",
+    "spotifyUrl": "https://open.spotify.com/album/1cCAb1vN8uUsdfEylVmTLs",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/7753999.webp",
+      "w": 600,
+      "h": 599
+    }
+  },
+  {
+    "id": "34703310",
+    "artist": "My Chemical Romance",
+    "title": "Three Cheers for Sweet Revenge (20th Anniversary Deluxe Edition)",
+    "searchAlso": "Three Cheers For Sweet Revenge",
+    "year": 2025,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue Vinyl, LP, Single Sided, Etched All Media, Deluxe Edition, Limited Edition, Remastered, Stereo, Red & Black Marble",
+    "discogsUrl": "https://www.discogs.com/release/34703310",
+    "spotifyUrl": "https://open.spotify.com/album/2UyMXfEjHvT4LlrVYqXGTM",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/34703310.webp",
+      "w": 600,
+      "h": 599
+    }
+  },
+  {
+    "id": "5164172",
+    "artist": "N.W.A.",
+    "title": "Straight Outta Compton",
+    "year": 2013,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, GZ Pressing, 180g",
+    "discogsUrl": "https://www.discogs.com/release/5164172",
+    "spotifyUrl": "https://open.spotify.com/album/0Y7qkJVZ06tS2GUCDptzyW",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/5164172.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "31392059",
+    "artist": "Nas",
+    "title": "It Was Written",
+    "year": 2024,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue, Repress, Gatefold",
+    "discogsUrl": "https://www.discogs.com/release/31392059",
+    "spotifyUrl": "https://open.spotify.com/album/13heDPCGwoIdufMoHIyjmh",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/31392059.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "36255832",
+    "artist": "Nas + DJ Premier",
+    "title": "Light Years",
+    "year": 2025,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Limited Edition, Cyan Sticker, Day Ones Edition",
+    "discogsUrl": "https://www.discogs.com/release/36255832",
+    "spotifyUrl": "https://open.spotify.com/album/3uDMOY194FBxufCH0dYN3B",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/36255832.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "1624766",
+    "artist": "Nat King Cole",
+    "title": "The Christmas Song",
+    "year": 1968,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Stereo, Los Angeles Pressing",
+    "discogsUrl": "https://www.discogs.com/release/1624766",
+    "spotifyUrl": "https://open.spotify.com/album/6vBGI5522jvPi0ZZuGQNp4",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/1624766.webp",
+      "w": 592,
+      "h": 600
+    }
+  },
+  {
+    "id": "26144309",
+    "artist": "Naughty by Nature",
+    "title": "19 Naughty III",
+    "year": 2023,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue, Remastered, Orange Translucent, 30th Anniversary",
+    "discogsUrl": "https://www.discogs.com/release/26144309",
+    "spotifyUrl": "https://open.spotify.com/album/6jyi9Thurvtj4yfqit1AeM",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/26144309.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "26964791",
+    "artist": "Neil Gaiman & FourPlay String Quartet",
+    "title": "Signs of Life",
+    "year": 2023,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/26964791",
+    "spotifyUrl": "https://open.spotify.com/album/4EDVlpAXL88utLG2rQHAK7",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/26964791.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "7957220",
+    "artist": "Nelly",
+    "title": "Country Grammar",
+    "year": 2016,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue, Gatefold",
+    "discogsUrl": "https://www.discogs.com/release/7957220",
+    "spotifyUrl": "https://open.spotify.com/album/5v7Icroz1sQsK2sQyLrWzE",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/7957220.webp",
+      "w": 600,
+      "h": 584
+    }
+  },
+  {
+    "id": "28937638",
+    "artist": "Noah Kahan",
+    "title": "Dial Drunk",
+    "year": 2023,
+    "format": "7″ single",
+    "formatDetail": "Vinyl, 7\", 45 RPM, Single, Limited Edition",
+    "discogsUrl": "https://www.discogs.com/release/28937638",
+    "spotifyUrl": "https://open.spotify.com/album/4XahqkOmEsKLKEhBpX8DAe",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/28937638.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "33672114",
+    "artist": "Noah Kahan",
+    "title": "Live From Fenway Park",
+    "year": 2025,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/33672114",
+    "spotifyUrl": "https://open.spotify.com/album/5yzUfYKDBOpwNYbIdvVqfp",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/33672114.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "37156125",
+    "artist": "Noah Kahan",
+    "title": "The Great Divide",
+    "year": 2026,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, American Rust",
+    "discogsUrl": "https://www.discogs.com/release/37156125",
+    "spotifyUrl": "https://open.spotify.com/album/2fnkyn9EybagIoFJ7a13oz",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/37156125.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "1230785",
+    "artist": "NOFX",
+    "title": "Heavy Petting Zoo",
+    "searchAlso": "Eating Lamb",
+    "year": 1996,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/1230785",
+    "spotifyUrl": "https://open.spotify.com/album/5SoeTpVu2MFq5RlCsdRBf2",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/1230785.webp",
+      "w": 600,
+      "h": 598
+    }
+  },
+  {
+    "id": "6341088",
+    "artist": "NOFX",
+    "title": "Punk In Drublic",
+    "year": 2014,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/6341088",
+    "spotifyUrl": "https://open.spotify.com/album/6Z8BYH27wINoUk4QMUx7gh",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/6341088.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "26521070",
+    "artist": "*NSYNC",
+    "title": "*NSYNC",
+    "year": 2023,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, 25th Anniversary",
+    "discogsUrl": "https://www.discogs.com/release/26521070",
+    "spotifyUrl": "https://open.spotify.com/album/0CADmCXbIx4F9m6TBwLtFd",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/26521070.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "37216110",
+    "artist": "Olivia Rodrigo",
+    "title": "Sour",
+    "year": 2021,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/37216110",
+    "spotifyUrl": "https://open.spotify.com/album/6s84u2TUpR3wdUv4NgKA2j",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/37216110.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "5561894",
+    "artist": "Onyx",
+    "title": "Bacdafucup",
+    "year": 2013,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue",
+    "discogsUrl": "https://www.discogs.com/release/5561894",
+    "spotifyUrl": "https://open.spotify.com/album/5lUgtggG1KroP0qHkpxQ4K",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/5561894.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "9287809",
+    "artist": "Pink Floyd",
+    "title": "The Dark Side of the Moon",
+    "year": 2016,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Remastered, Stereo, 180g, Gatefold",
+    "discogsUrl": "https://www.discogs.com/release/9287809",
+    "spotifyUrl": "https://open.spotify.com/album/3a0UOgDWw2pTajw85QPMiz",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/9287809.webp",
+      "w": 600,
+      "h": 596
+    }
+  },
+  {
+    "id": "31983065",
+    "artist": "Prince and the Revolution",
+    "title": "Purple Rain",
+    "year": null,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Remastered, Repress, 180 gram",
+    "discogsUrl": "https://www.discogs.com/release/31983065",
+    "spotifyUrl": "https://open.spotify.com/album/2umoqwMrmjBBPeaqgYu6J9",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/31983065.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "4073023",
+    "artist": "Rage Against the Machine",
+    "title": "Rage Against the Machine",
+    "year": 2012,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Remastered, 180 gram",
+    "discogsUrl": "https://www.discogs.com/release/4073023",
+    "spotifyUrl": "https://open.spotify.com/album/4LaRYkT4oy47wEuQgkLBul",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/4073023.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "11533894",
+    "artist": "Ramones",
+    "title": "Ramones",
+    "year": 2018,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Remastered, 180 gram",
+    "discogsUrl": "https://www.discogs.com/release/11533894",
+    "spotifyUrl": "https://open.spotify.com/album/3ToX9inehiXTv17hpaOyie",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/11533894.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "32752863",
+    "artist": "Ramones",
+    "title": "Subterranean Jungle",
+    "year": 2024,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue",
+    "discogsUrl": "https://www.discogs.com/release/32752863",
+    "spotifyUrl": "https://open.spotify.com/album/0YaEQO8yfc9NHEDiZu8ssX",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/32752863.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "29015953",
+    "artist": "Snoop Doggy Dogg",
+    "title": "Doggystyle",
+    "year": 2023,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, 45 RPM, Album, Reissue, 30th Anniversary Edition",
+    "discogsUrl": "https://www.discogs.com/release/29015953",
+    "spotifyUrl": "https://open.spotify.com/album/2QioUoh1jheynkUHP4XsCN",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/29015953.webp",
+      "w": 600,
+      "h": 590
+    }
+  },
+  {
+    "id": "8870934",
+    "artist": "Stevie Nicks",
+    "title": "The Wild Heart",
+    "year": 1983,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Specialty Press",
+    "discogsUrl": "https://www.discogs.com/release/8870934",
+    "spotifyUrl": "https://open.spotify.com/album/29RVdfPWTEu6atVycxx86s",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/8870934.webp",
+      "w": 594,
+      "h": 600
+    }
+  },
+  {
+    "id": "11099520",
+    "artist": "Streetlight Manifesto",
+    "title": "Somewhere In The Between",
+    "year": 2017,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue",
+    "discogsUrl": "https://www.discogs.com/release/11099520",
+    "spotifyUrl": "https://open.spotify.com/album/0uecz2X2V83TuxOwJv7mgg",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/11099520.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "11093895",
+    "artist": "Streetlight Manifesto",
+    "title": "The Hands That Thieve",
+    "year": 2017,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue",
+    "discogsUrl": "https://www.discogs.com/release/11093895",
+    "spotifyUrl": "https://open.spotify.com/album/3sZ300pdz8v0l1Jd4NFQbY",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/11093895.webp",
+      "w": 599,
+      "h": 598
+    }
+  },
+  {
+    "id": "17842102",
+    "artist": "Sublime",
+    "title": "40 oz. to Freedom",
+    "searchAlso": "40oz. To Freedom",
+    "year": 2021,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue, Remastered, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/17842102",
+    "spotifyUrl": "https://open.spotify.com/album/0vuwlanMPucXrYMGnOjhYL",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/17842102.webp",
+      "w": 600,
+      "h": 583
+    }
+  },
+  {
+    "id": "8687804",
+    "artist": "Sublime",
+    "title": "Sublime",
+    "year": 2016,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Reissue, Remastered, RTI, Gatefold",
+    "discogsUrl": "https://www.discogs.com/release/8687804",
+    "spotifyUrl": "https://open.spotify.com/album/14eK347GdWO4mBBx78tsut",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/8687804.webp",
+      "w": 599,
+      "h": 590
+    }
+  },
+  {
+    "id": "30706307",
+    "artist": "The Avett Brothers",
+    "title": "The Avett Brothers",
+    "year": 2024,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Stereo, 180 Gram, Obi",
+    "discogsUrl": "https://www.discogs.com/release/30706307",
+    "spotifyUrl": "https://open.spotify.com/album/3Z7vd5JXLArFxYz8PxT6Py",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/30706307.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "35414911",
+    "artist": "The Lumineers",
+    "title": "Automatic",
+    "year": 2025,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Black",
+    "discogsUrl": "https://www.discogs.com/release/35414911",
+    "spotifyUrl": "https://open.spotify.com/album/5WMQEzS5EBCPU5IYKSY7BM",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/35414911.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "24049745",
+    "artist": "The Offspring",
+    "title": "Greatest Hits",
+    "year": 2022,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Compilation, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/24049745",
+    "spotifyUrl": "https://open.spotify.com/album/3lBNLQyImXE8eDl6ID6MYt",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/24049745.webp",
+      "w": 596,
+      "h": 600
+    }
+  },
+  {
+    "id": "15925087",
+    "artist": "The Weeknd",
+    "title": "Beauty Behind the Madness",
+    "year": 2020,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Limited Edition, Reissue, Special Edition, Stereo, Yellow Translucent w/ Black Splatter",
+    "discogsUrl": "https://www.discogs.com/release/15925087",
+    "spotifyUrl": "https://open.spotify.com/album/0P3oVJBFOv3TDXlYRhGL7s",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/15925087.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "7630567",
+    "artist": "The Weeknd",
+    "title": "House Of Balloons",
+    "year": 2015,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Mixtape, Reissue",
+    "discogsUrl": "https://www.discogs.com/release/7630567",
+    "spotifyUrl": "https://open.spotify.com/album/7zCODUHkfuRxsUjtuzNqbd",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/7630567.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "2864911",
+    "artist": "Trampled By Turtles",
+    "title": "Palomino",
+    "year": 2010,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/2864911",
+    "spotifyUrl": "https://open.spotify.com/album/4a1gvrakHL6eEm4P86AUiR",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/2864911.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "1277879",
+    "artist": "Various Artists",
+    "title": "No More Prisons",
+    "year": 1999,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Compilation",
+    "discogsUrl": "https://www.discogs.com/release/1277879",
+    "spotifyUrl": null,
+    "spotifyMatch": "missing",
+    "cover": {
+      "src": "/images/vinyl/1277879.webp",
+      "w": 600,
+      "h": 592
+    }
+  },
+  {
+    "id": "353679",
+    "artist": "Various Artists",
+    "title": "No More Prisons (The Rich Get Rich / California Mindstate)",
+    "year": 1999,
+    "format": "12″",
+    "formatDetail": "Vinyl, 12\", 33 ⅓ RPM, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/353679",
+    "spotifyUrl": null,
+    "spotifyMatch": "missing",
+    "cover": null
+  },
+  {
+    "id": "6639335",
+    "artist": "Various Artists",
+    "title": "Romeo + Juliet soundtrack",
+    "searchAlso": "William Shakespeare's Romeo + Juliet (Music From The Motion Picture)",
+    "year": 2015,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Compilation, Reissue",
+    "discogsUrl": "https://www.discogs.com/release/6639335",
+    "spotifyUrl": "https://open.spotify.com/album/3TREZer64Z46KCr29QZlP8",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/6639335.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "20180431",
+    "artist": "Whitney Houston",
+    "title": "I Will Always Love You: The Best of Whitney Houston",
+    "year": 2021,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Compilation, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/20180431",
+    "spotifyUrl": "https://open.spotify.com/album/0IOYlkPLTNWcByZGPwf9gm",
+    "spotifyMatch": "close",
+    "cover": {
+      "src": "/images/vinyl/20180431.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "20684431",
+    "artist": "Wiz Khalifa",
+    "title": "Rolling Papers",
+    "year": 2021,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, 45 RPM, Album, Limited Edition, Reissue, Blue Splatter",
+    "discogsUrl": "https://www.discogs.com/release/20684431",
+    "spotifyUrl": "https://open.spotify.com/album/6ZOXiVL8rmk2ATHJiFJhiD",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/20684431.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "33040638",
+    "artist": "Zach Bryan",
+    "title": "American Heartbreak",
+    "year": 2022,
+    "format": "3×LP",
+    "formatDetail": "3 x Vinyl, LP, Album, Stereo, GZ Pressing",
+    "discogsUrl": "https://www.discogs.com/release/33040638",
+    "spotifyUrl": "https://open.spotify.com/album/7IouDrXPdAZwT1NzVV3vef",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/33040638.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "28574881",
+    "artist": "Zach Bryan",
+    "title": "Zach Bryan",
+    "year": 2023,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Stereo",
+    "discogsUrl": "https://www.discogs.com/release/28574881",
+    "spotifyUrl": "https://open.spotify.com/album/6PbnGueEO6LGodPfvNldYf",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/28574881.webp",
+      "w": 600,
+      "h": 600
+    }
+  }
+]
