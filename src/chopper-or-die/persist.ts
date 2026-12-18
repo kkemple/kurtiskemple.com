@@ -38,6 +38,8 @@ export interface PersistHost {
   tripId: string;
   storageBlocked: boolean;
   hiScore: number;
+  /** A replay of a cleared stage: only its goal progress is saved. */
+  practice: boolean;
   /** The current stage was just cleared and the next has not begun yet. */
   betweenStages: boolean;
 }
@@ -138,6 +140,10 @@ function syncSaveFromHost(host: PersistHost): ChopperSave {
   const stage = stageAt(host.stageIndex);
   const goals = { ...host.save.goals };
   goals[stageKey(stageNumber)] = goalsToSave(stage, host.goals, host.ridesTaken);
+  if (host.practice) {
+    // The trip's own checkpoint and run stay where they were.
+    return { ...host.save, goals, tripId: host.tripId };
+  }
   const furthestStage = Math.max(host.save.furthestStage, stageNumber);
   return {
     ...host.save,

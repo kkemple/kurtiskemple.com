@@ -126,6 +126,7 @@ function readHud(): HudNodes {
     clearRides: requireElement("clearRides"),
     clearFuel: requireElement("clearFuel"),
     clearMiles: requireElement("clearMiles"),
+    nextStageBtn: requireButton("nextStageBtn"),
     failedTitle: requireElement("failedTitle"),
     failedGoals: requireElement("failedGoals"),
     failedRide: requireElement("failedRide"),
@@ -313,7 +314,7 @@ export function startChopper(): ReturnType<typeof createSession> {
   const restartButton = requireButton("restartBtn");
   const muteButton = requireButton("muteBtn");
   const pauseButton = requireButton("pauseBtn");
-  const nextStageButton = requireButton("nextStageBtn");
+  const nextStageButton = hud.nextStageBtn;
   const rerideButton = requireButton("rerideBtn");
   const oogButton = requireButton("oogBtn");
   const clearTitleButton = requireButton("clearTitleBtn");
