@@ -1,5 +1,4 @@
 import {
-  ART_H,
   ART_HORIZON,
   ART_W,
   heroCenterX,
@@ -14,7 +13,6 @@ import {
   reducedMotion,
   scrollForParallaxBand,
   STATE_CROSSING_S2,
-  YELLOW,
 } from "./palette";
 import * as stage06 from "./stage06-rockies";
 import {
@@ -57,13 +55,12 @@ import {
   clouds3,
   fg3,
   willIdentifyingBox,
-  wrappingLayerCanvas3,
-  wrappingLayers3,
 } from "./stage03-basin";
 import {
   buffaloBillIdentifyingBox,
   composeStage07,
   composeStage07Fg,
+  fg7,
   FRAME_PROPS_S7,
   hero7,
   mid7,
@@ -73,9 +70,6 @@ import {
   props7,
   propsSlots7,
   skyStack7,
-  STAGE07_WRAP_LAYERS,
-  wrappingLayer7,
-  type Stage07WrapLayer,
 } from "./stage07";
 import {
   blit,
@@ -103,9 +97,6 @@ import {
   props5,
   propsSlots,
   skyStack5,
-  STAGE05_WRAP_LAYERS,
-  wrappingLayer5,
-  type Stage05WrapLayer,
 } from "./stage05";
 import { VIEW_H as VH, VIEW_W as VW } from "./constants";
 import {
@@ -117,8 +108,7 @@ import {
   props4,
   propsSlots4,
   skyStack4,
-  wrappingLayer4,
-  wrappingLayers4,
+  fg4,
 } from "./stage-4";
 import {
   composeFg8,
@@ -130,8 +120,7 @@ import {
   props8,
   propsSlots8,
   skyStack8,
-  WRAP_LAYERS_S8,
-  wrappingLayer8,
+  fg8,
 } from "./stage-08";
 import {
   composeForeground09,
@@ -142,8 +131,6 @@ import {
   props09,
   placedPropSlots09,
   skyLayer09,
-  wrappingLayer09,
-  WRAP_LAYERS_S9,
 } from "./stage-09";
 import {
   STAGE10_ID,
@@ -154,9 +141,6 @@ import {
   midLayer10,
   propsLayer10,
   skyLayer10,
-  wrappingLayerCanvas10,
-  wrappingLayers10,
-  type WrapLayerName as Stage10WrapLayerName,
 } from "./stage-10";
 import * as s11 from "./stage11-alleghenies";
 import {
@@ -169,9 +153,6 @@ import {
   props12,
   propsSlots12,
   skyStack12,
-  wrappingLayerCanvas12,
-  wrappingLayers12,
-  type WrapLayerName as S12WrapLayerName,
 } from "./stages/s12";
 
 const HORIZON = ART_HORIZON;
@@ -192,8 +173,6 @@ function sealWrapEdges(canvas: PixelCanvas): void {
 }
 
 const CLOUD_LOOP = ART_W;
-
-const WRAP_LAYER_PROGRESS = [0.25, 0.4, 0.6, 0.9] as const;
 
 type LayerBuildOpts = { seal?: boolean; offOverride?: number };
 
@@ -391,14 +370,6 @@ function boxesOverlap(a: Bounds, b: Bounds): boolean {
   return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 }
 
-function clipBoundsToArt(box: Bounds): Bounds | null {
-  const x0 = Math.max(0, box.x0);
-  const y0 = Math.max(0, box.y0);
-  const x1 = Math.min(ART_W, box.x1);
-  const y1 = Math.min(ART_H, box.y1);
-  if (x1 <= x0 || y1 <= y0) return null;
-  return { x0, y0, x1, y1 };
-}
 
 function propImage(
   stageId: number,
@@ -1012,84 +983,6 @@ function placedPropSlots(
   return filterPropSlots(stageId, propsForStage(stageId, p, scroll), snowy, exclude);
 }
 
-function measurePlacedPropsExcludeOverlap(
-  stageId: number,
-  progress: number,
-  scroll = 0,
-): number {
-  const snowy = stageId === 2 && progress >= 0.6;
-  const exclude = stageExcludeBounds(stageId, progress);
-  if (!exclude) return 0;
-  const clipped = clipBoundsToArt(exclude);
-  if (!clipped) return 0;
-  const slots = placedPropSlots(stageId, progress, scroll);
-  if (slots.length === 0) return 0;
-  let hit = 0;
-  for (const slot of slots) {
-    if (propSlotIntersectsExclude(stageId, slot, clipped, snowy)) hit += 1;
-  }
-  return hit / slots.length;
-}
-
-function parseYellow(rgb: readonly [number, number, number]): boolean {
-  const yr = parseInt(YELLOW.slice(1, 3), 16);
-  const yg = parseInt(YELLOW.slice(3, 5), 16);
-  const yb = parseInt(YELLOW.slice(5, 7), 16);
-  const dr = Math.abs(rgb[0] - yr);
-  const dg = Math.abs(rgb[1] - yg);
-  const db = Math.abs(rgb[2] - yb);
-  return dr <= 24 && dg <= 24 && db <= 24;
-}
-
-function renoYellowSampleBox(progress: number): Bounds {
-  const outer = renoArchLetterBounds(progress);
-  return {
-    x0: outer.x0,
-    y0: outer.y0 + 2,
-    x1: outer.x1,
-    y1: outer.y0 + 10,
-  };
-}
-
-function countYellowInBox(canvas: PixelCanvas, box: Bounds): number {
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) return 0;
-  const x0 = Math.max(0, Math.floor(box.x0));
-  const y0 = Math.max(0, Math.floor(box.y0));
-  const x1 = Math.min(ART_W, Math.ceil(box.x1));
-  const y1 = Math.min(ART_H, Math.ceil(box.y1));
-  if (x1 <= x0 || y1 <= y0) return 0;
-  const data = g.getImageData(x0, y0, x1 - x0, y1 - y0).data;
-  let yellow = 0;
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3]! < 200) continue;
-    if (parseYellow([data[i]!, data[i + 1]!, data[i + 2]!])) yellow += 1;
-  }
-  return yellow;
-}
-
-export function measureRenoYellowVisibilityMin(): number {
-  const samples = [0.85, 0.86, 0.88, 0.9, 0.92, 0.93] as const;
-  const period = wrapLayerScrollPeriod("props");
-  const scrolls = [0, 40, 120, 200, period * 0.25, period * 0.5, period * 0.75, period];
-  let min = 1;
-  for (const p of samples) {
-    const box = renoYellowSampleBox(p);
-    const [heroOnly, hg] = mk();
-    hg.drawImage(hero2(p), 0, 0);
-    const baseline = countYellowInBox(heroOnly, box);
-    if (baseline < 1) continue;
-    for (const scroll of scrolls) {
-      const [scene, sg] = mk();
-      sg.drawImage(hero2(p), 0, 0);
-      sg.drawImage(props2(placedPropSlots(2, p, scroll), p >= 0.6), 0, 0);
-      const kept = countYellowInBox(scene, box);
-      min = Math.min(min, kept / baseline);
-    }
-  }
-  return min;
-}
-
 type FrameCache = {
   key: string;
   canvas: HTMLCanvasElement;
@@ -1161,469 +1054,6 @@ function midLayer(stageId: number, p: number, scroll: number): PixelCanvas {
   return mk()[0];
 }
 
-type WrapLayerName = "sky" | "clouds" | "fog" | "mid" | "fg" | "props" | S12WrapLayerName;
-
-function edgeColumnMismatchFrac(canvas: PixelCanvas): number {
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) throw new Error("2d context unavailable");
-  const { width: w, height: h } = canvas;
-  if (w < 2 || h < 1) return 1;
-  const left = g.getImageData(0, 0, 1, h).data;
-  const right = g.getImageData(w - 1, 0, 1, h).data;
-  let edgeBad = 0;
-  for (let y = 0; y < h; y += 1) {
-    const i = y * 4;
-    const dr = Math.abs(left[i]! - right[i]!);
-    const dg = Math.abs(left[i + 1]! - right[i + 1]!);
-    const db = Math.abs(left[i + 2]! - right[i + 2]!);
-    const da = Math.abs(left[i + 3]! - right[i + 3]!);
-    if (dr > 8 || dg > 8 || db > 8 || da > 8) edgeBad += 1;
-  }
-  return edgeBad / h;
-}
-
-function scrollCycleMismatchFrac(
-  a: PixelCanvas,
-  b: PixelCanvas,
-): number {
-  const ga = a.getContext("2d", { willReadFrequently: true });
-  const gb = b.getContext("2d", { willReadFrequently: true });
-  if (!ga || !gb) throw new Error("2d context unavailable");
-  const ia = ga.getImageData(0, 0, a.width, a.height).data;
-  const ib = gb.getImageData(0, 0, b.width, b.height).data;
-  let cycleBad = 0;
-  const n = Math.min(ia.length, ib.length) / 4;
-  for (let p = 0; p < n; p += 1) {
-    const i = p * 4;
-    if (
-      Math.abs(ia[i]! - ib[i]!) > 8 ||
-      Math.abs(ia[i + 1]! - ib[i + 1]!) > 8 ||
-      Math.abs(ia[i + 2]! - ib[i + 2]!) > 8 ||
-      Math.abs(ia[i + 3]! - ib[i + 3]!) > 8
-    ) {
-      cycleBad += 1;
-    }
-  }
-  return cycleBad / n;
-}
-
-function wrappingLayersForStage(stageId: number): readonly WrapLayerName[] {
-  if (stageId === 1) return ["sky", "clouds", "fog", "mid", "fg", "props"];
-  if (stageId === 2) return ["sky", "clouds", "mid", "fg", "props"];
-  if (stageId === 3) return wrappingLayers3();
-  if (stageId === 4) return [...wrappingLayers4()];
-  if (stageId === 8) return [...WRAP_LAYERS_S8];
-  if (stageId === 5) return STAGE05_WRAP_LAYERS as readonly WrapLayerName[];
-  if (stageId === 6) return [...stage06.WRAP_LAYERS_S6];
-  if (stageId === 7) return [...STAGE07_WRAP_LAYERS];
-  if (stageId === 9) return [...WRAP_LAYERS_S9];
-  if (stageId === STAGE10_ID) {
-    return wrappingLayers10() as readonly WrapLayerName[];
-  }
-  if (stageId === 11) return [...s11.WRAP_LAYERS];
-  if (stageId === S12_ID) return wrappingLayers12();
-  return [];
-}
-
-function wrappingLayerCanvas(
-  stageId: number,
-  layer: WrapLayerName,
-  progress: number,
-  scroll: number,
-  seal = true,
-  offOverride?: number,
-): PixelCanvas {
-  const opts: LayerBuildOpts = { seal };
-  if (offOverride !== undefined) opts.offOverride = offOverride;
-  if (stageId === 1) {
-    if (layer === "sky") return sky1(opts);
-    if (layer === "clouds") return clouds1(scroll, opts);
-    if (layer === "fog") return fog1(scroll, opts).back;
-    if (layer === "mid") return mid1(scroll, opts);
-    if (layer === "fg") return fg1(opts);
-    if (layer === "props") {
-      return props1(placedPropSlots(1, progress, scroll), opts);
-    }
-  }
-  if (stageId === 2) {
-    if (layer === "sky") return sky2(progress, opts);
-    if (layer === "clouds") return clouds2(scroll, progress, opts);
-    if (layer === "mid") return mid2(scroll, progress, opts);
-    if (layer === "fg") return fg2(scroll, opts);
-    if (layer === "props") {
-      return props2(
-        placedPropSlots(2, progress, scroll),
-        progress >= 0.6,
-        opts,
-      );
-    }
-  }
-  if (stageId === 3) {
-    return wrappingLayerCanvas3(
-      layer,
-      progress,
-      scroll,
-      seal,
-      offOverride,
-      layer === "props" ? placedPropSlots(3, progress, scroll) : undefined,
-    );
-  }
-  if (stageId === 4) {
-    if (
-      layer === "sky" ||
-      layer === "clouds" ||
-      layer === "mid" ||
-      layer === "fg" ||
-      layer === "props"
-    ) {
-      return wrappingLayer4(layer, progress, scroll, seal, offOverride);
-    }
-  }
-  if (stageId === 8) {
-    if (
-      layer === "sky" ||
-      layer === "clouds" ||
-      layer === "mid" ||
-      layer === "fg" ||
-      layer === "props"
-    ) {
-      return wrappingLayer8(layer, progress, scroll, seal, offOverride);
-    }
-  }
-  if (stageId === 5) {
-    return wrappingLayer5(
-      layer as Stage05WrapLayer,
-      progress,
-      scroll,
-      seal,
-      offOverride,
-    );
-  }
-  if (stageId === S12_ID) {
-    return wrappingLayerCanvas12(
-      layer as S12WrapLayerName,
-      progress,
-      scroll,
-      seal,
-      offOverride,
-    );
-  }
-  if (stageId === 11) {
-    return s11.wrappingLayerCanvas(
-      layer as s11.WrapLayerName,
-      progress,
-      scroll,
-      seal,
-      offOverride,
-    );
-  }
-  if (stageId === STAGE10_ID) {
-    return wrappingLayerCanvas10(
-      layer as Stage10WrapLayerName,
-      progress,
-      scroll,
-      seal,
-      offOverride,
-    );
-  }
-  if (stageId === 7) {
-    return wrappingLayer7(
-      layer as Stage07WrapLayer,
-      progress,
-      scroll,
-      seal,
-      offOverride,
-    );
-  }
-  if (stageId === 6) {
-    return stage06.wrappingLayer(layer, progress, scroll, opts);
-  }
-  if (stageId === 9) {
-    if (
-      layer === "sky" ||
-      layer === "clouds" ||
-      layer === "mid" ||
-      layer === "fg" ||
-      layer === "props"
-    ) {
-      return wrappingLayer09(layer, progress, scroll, opts);
-    }
-  }
-  return mk()[0];
-}
-
-function wrapLayerParallax(layer: WrapLayerName): number {
-  if (layer === "fg") return PARALLAX.fg;
-  if (layer === "props") return PARALLAX.props;
-  if (layer === "mid") return PARALLAX.mid;
-  if (layer === "clouds") return PARALLAX.clouds;
-  if (layer === "fog") return PARALLAX.fog;
-  return 0;
-}
-
-function wrapLayerBand(layer: WrapLayerName): "far" | "mid" | "gameplay" {
-  if (layer === "fg" || layer === "props") return "gameplay";
-  if (layer === "mid") return "mid";
-  return "far";
-}
-
-function wrapLayerLoop(layer: WrapLayerName): number {
-  if (layer === "clouds") return CLOUD_LOOP;
-  if (layer === "fg") return 160;
-  return ART_W;
-}
-
-function wrapLayerScrollPeriod(layer: WrapLayerName): number {
-  const parallax = wrapLayerParallax(layer);
-  if (parallax === 0) return 0;
-  return (ART_W * 2) / parallax;
-}
-
-function columnPairMismatchFrac(
-  canvas: PixelCanvas,
-  x0: number,
-  x1: number,
-): number {
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) throw new Error("2d context unavailable");
-  const { width: w, height: h } = canvas;
-  if (w < 2 || h < 1) return 1;
-  const a = g.getImageData(wrap(x0, w), 0, 1, h).data;
-  const b = g.getImageData(wrap(x1, w), 0, 1, h).data;
-  let bad = 0;
-  for (let y = 0; y < h; y += 1) {
-    const i = y * 4;
-    if (
-      Math.abs(a[i]! - b[i]!) > 8 ||
-      Math.abs(a[i + 1]! - b[i + 1]!) > 8 ||
-      Math.abs(a[i + 2]! - b[i + 2]!) > 8 ||
-      Math.abs(a[i + 3]! - b[i + 3]!) > 8
-    ) {
-      bad += 1;
-    }
-  }
-  return bad / h;
-}
-
-function wrapPositionSeamFrac(canvas: PixelCanvas, off: number): number {
-  const seamX = wrap(-Math.round(off), ART_W);
-  return columnPairMismatchFrac(canvas, seamX - 1, seamX);
-}
-
-function measureLayerWrapSeamParts(
-  stageId: number,
-  layer: WrapLayerName,
-  progress: number,
-  scroll: number,
-  seal: boolean,
-): { seam: number; period: number } {
-  let seamWorst = 0;
-  let periodWorst = 0;
-  const period = wrapLayerScrollPeriod(layer);
-  const parallax = wrapLayerParallax(layer);
-  const band = wrapLayerBand(layer);
-  const loop = wrapLayerLoop(layer);
-  const scrollBases =
-    period > 0 ? [scroll, scroll + 17, scroll + 97, scroll + period * 0.35] : [scroll];
-  for (const base of scrollBases) {
-    const canvas = wrappingLayerCanvas(stageId, layer, progress, base, seal);
-    if (layer !== "props") {
-      if (parallax > 0) {
-        const off = parallaxOffset(base, parallax, band, loop);
-        const seam = wrapPositionSeamFrac(canvas, off);
-        let adj = 0;
-        for (const x of [16, 48, 96, 160, 240, 320, 400] as const) {
-          adj = Math.max(adj, columnPairMismatchFrac(canvas, x, x + 1));
-        }
-        seamWorst = Math.max(seamWorst, Math.max(0, seam - adj));
-        seamWorst = Math.max(seamWorst, edgeColumnMismatchFrac(canvas));
-      } else {
-        seamWorst = Math.max(seamWorst, edgeColumnMismatchFrac(canvas));
-      }
-    }
-    if (period > 0) {
-      const a = wrappingLayerCanvas(stageId, layer, progress, base, seal);
-      const b = wrappingLayerCanvas(
-        stageId,
-        layer,
-        progress,
-        base + period,
-        seal,
-      );
-      periodWorst = Math.max(periodWorst, scrollCycleMismatchFrac(a, b));
-      const atZero = wrappingLayerCanvas(
-        stageId,
-        layer,
-        progress,
-        base,
-        seal,
-        0,
-      );
-      const atPeriod = wrappingLayerCanvas(
-        stageId,
-        layer,
-        progress,
-        base,
-        seal,
-        ART_W,
-      );
-      periodWorst = Math.max(
-        periodWorst,
-        scrollCycleMismatchFrac(atZero, atPeriod),
-      );
-    }
-  }
-  return { seam: seamWorst, period: periodWorst };
-}
-
-function measureLayerWrapSeamInner(
-  stageId: number,
-  layer: WrapLayerName,
-  progress: number,
-  scroll: number,
-  seal: boolean,
-): number {
-  const parts = measureLayerWrapSeamParts(stageId, layer, progress, scroll, seal);
-  return Math.max(parts.seam, parts.period);
-}
-
-export function measureLayerWrapSeam(
-  stageId: number,
-  layer: WrapLayerName,
-  progress: number,
-  scroll = 0,
-): number {
-  return measureLayerWrapSeamInner(stageId, layer, progress, scroll, true);
-}
-
-export function measureLayerWrapSeamPreSeal(
-  stageId: number,
-  layer: WrapLayerName,
-  progress: number,
-  scroll = 0,
-): number {
-  return measureLayerWrapSeamInner(stageId, layer, progress, scroll, false);
-}
-
-export function measureLayerWrapSeamPartsPreSeal(
-  stageId: number,
-  layer: WrapLayerName,
-  progress: number,
-  scroll = 0,
-): { seam: number; period: number } {
-  return measureLayerWrapSeamParts(stageId, layer, progress, scroll, false);
-}
-
-export function measureParallaxLayerDelta(
-  stageId: number,
-  layer: "clouds" | "mid",
-  progress: number,
-  scrollA: number,
-  scrollB: number,
-): number {
-  const a = wrappingLayerCanvas(stageId, layer, progress, scrollA, true);
-  const b = wrappingLayerCanvas(stageId, layer, progress, scrollB, true);
-  return scrollCycleMismatchFrac(a, b);
-}
-
-function measureGoldenGatePropOcclusionAt(
-  progress: number,
-  scroll = 0,
-): number {
-  const box = clipBoundsToArt(goldenGateIdentifyingBox(progress));
-  if (!box) return 0;
-  const x0 = Math.floor(box.x0);
-  const y0 = Math.floor(box.y0);
-  const x1 = Math.ceil(box.x1);
-  const y1 = Math.ceil(box.y1);
-  const w = x1 - x0;
-  const h = y1 - y0;
-  const [, g] = mk();
-  g.drawImage(hero1(progress), 0, 0);
-  const hero = g.getImageData(x0, y0, w, h).data;
-  g.drawImage(props1(placedPropSlots(1, progress, scroll)), 0, 0);
-  const both = g.getImageData(x0, y0, w, h).data;
-  let bridgePx = 0;
-  let occluded = 0;
-  for (let i = 0; i < hero.length; i += 4) {
-    if (hero[i + 3]! < 32) continue;
-    bridgePx += 1;
-    if (both[i + 3]! < 32) continue;
-    const dr = Math.abs(hero[i]! - both[i]!);
-    const dg = Math.abs(hero[i + 1]! - both[i + 1]!);
-    const db = Math.abs(hero[i + 2]! - both[i + 2]!);
-    if (dr + dg + db > 24) occluded += 1;
-  }
-  return bridgePx > 0 ? occluded / bridgePx : 0;
-}
-
-export function measureGoldenGatePropOcclusionMax(): number {
-  const period = wrapLayerScrollPeriod("props");
-  const scrolls = [0, 40, 120, 200, period * 0.25, period * 0.5, period * 0.75, period];
-  const progresses = [0.2, 0.25, 0.3, 0.364, 0.4, 0.45, 0.5, 0.55, 0.6, 0.7] as const;
-  let worst = 0;
-  for (const p of progresses) {
-    for (const scroll of scrolls) {
-      worst = Math.max(worst, measureGoldenGatePropOcclusionAt(p, scroll));
-    }
-  }
-  return worst;
-}
-
-export function measurePlacedPropsExcludeOverlapMax(): number {
-  const period = wrapLayerScrollPeriod("props");
-  const scrolls = [0, 40, 120, 200, period * 0.25, period * 0.5, period];
-  let worst = 0;
-  for (const p of WRAP_LAYER_PROGRESS) {
-    for (const scroll of scrolls) {
-      worst = Math.max(worst, measurePlacedPropsExcludeOverlap(1, p, scroll));
-      worst = Math.max(worst, measurePlacedPropsExcludeOverlap(2, p, scroll));
-      worst = Math.max(worst, measurePlacedPropsExcludeOverlap(3, p, scroll));
-    }
-  }
-  for (const p of [0.7, 0.8, 0.9, 0.95] as const) {
-    for (const scroll of scrolls) {
-      worst = Math.max(worst, measurePlacedPropsExcludeOverlap(3, p, scroll));
-    }
-  }
-  return worst;
-}
-
-export function measurePropsWrapOutOfRange(
-  stageId: number,
-  progress: number,
-): number {
-  const period = wrapLayerScrollPeriod("props");
-  const scrolls = [0, 40, 120, 200, period * 0.25, period * 0.5, period * 0.75, period];
-  let worst = 0;
-  for (const scroll of scrolls) {
-    const slots = propsForStage(stageId, progress, scroll);
-    if (slots.length === 0) continue;
-    let bad = 0;
-    for (const slot of slots) {
-      const x = slot[1];
-      if (!(x >= 0 && x < ART_W)) bad += 1;
-    }
-    worst = Math.max(worst, bad / slots.length);
-  }
-  return worst;
-}
-
-export function measureWrapSeamMismatch(
-  stageId: number,
-  progress?: number,
-): number {
-  const progressSamples =
-    progress === undefined ? WRAP_LAYER_PROGRESS : [progress];
-  let worst = 0;
-  for (const p of progressSamples) {
-    for (const layer of wrappingLayersForStage(stageId)) {
-      worst = Math.max(worst, measureLayerWrapSeamPreSeal(stageId, layer, p, 0));
-    }
-  }
-  return worst;
-}
-
 function heroLayer(stageId: number, p: number): PixelCanvas {
   if (stageId === 1) return hero1(p);
   if (stageId === 2) return hero2(p);
@@ -1676,11 +1106,11 @@ function fgLayer(stageId: number, scroll: number): PixelCanvas {
   if (stageId === 1) return fg1();
   if (stageId === 2) return fg2(scroll);
   if (stageId === 3) return fg3(scroll);
-  if (stageId === 4) return wrappingLayer4("fg", 0, scroll);
-  if (stageId === 8) return wrappingLayer8("fg", 0, scroll);
+  if (stageId === 4) return fg4(scroll);
+  if (stageId === 8) return fg8(scroll);
   if (stageId === 5) return fg5(scroll);
   if (stageId === 6) return stage06.fgLayer(scroll);
-  if (stageId === 7) return wrappingLayer7("fg", 0, scroll);
+  if (stageId === 7) return fg7(scroll);
   if (stageId === 9) return fg09(scroll);
   if (stageId === STAGE10_ID) return fgLayer10(scroll);
   if (stageId === 11) return s11.fgLayer(scroll);

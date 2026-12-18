@@ -177,9 +177,18 @@ export const MOBILE_CANVAS_CSS_W = 390 - 8 * 2 - 4 * 2;
 
 const REDUCED_MOTION_DISSOLVE_DURATION_S = 2;
 
+let reducedMotionQuery: MediaQueryList | null | undefined;
+
+// Called dozens of times per frame; one MediaQueryList stays live, so reading
+// .matches still follows the OS setting without a new matchMedia per call.
 export function reducedMotion(): boolean {
-  if (typeof globalThis.matchMedia !== "function") return false;
-  return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reducedMotionQuery === undefined) {
+    reducedMotionQuery =
+      typeof globalThis.matchMedia === "function"
+        ? globalThis.matchMedia("(prefers-reduced-motion: reduce)")
+        : null;
+  }
+  return reducedMotionQuery?.matches ?? false;
 }
 
 export type ParallaxMotionBand = "far" | "mid" | "gameplay";
