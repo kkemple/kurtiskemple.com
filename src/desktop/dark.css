@@ -1,0 +1,654 @@
+/*
+ * Dark theme, for visitors whose system is set to dark.
+ *
+ * Window bodies, menus and the dock turn to deep ink with cream text. Title
+ * bars keep their paints and dark stripes, outlines and shadows stay dark, so
+ * every window is the same object it is by day. Each app keeps its own
+ * material: the writing room stays lilac, the library brown, the record
+ * cabinet red, the labs green, each as a dark version of its paper.
+ *
+ * Apps that are already dark (Photography's darkroom, Sound Lab, Science and
+ * the book) are left as they are.
+ */
+
+:root {
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d1c31;
+    --ink: #f2ebd8;
+    --accent: #c9adff;
+    /* Outlines and drop shadows. */
+    --frame: #0d0c1a;
+    /* Menus, the dock and the desktop labels sit a step below the windows. */
+    --chrome: #16152a;
+    --raised: #2a2843;
+    --field: #141327;
+  }
+
+  body {
+    background: #2b2350;
+  }
+
+  /* Chrome: menu bar, menus, dock */
+
+  .top,
+  .dock {
+    background: var(--chrome);
+    border-color: var(--frame);
+  }
+
+  .pulldown {
+    background: var(--bg);
+    border-color: var(--frame);
+    box-shadow: 4px 4px var(--frame);
+  }
+
+  .dock button.on,
+  .dock button:hover {
+    background: var(--raised);
+    border-color: color-mix(in srgb, var(--ink) 55%, transparent);
+  }
+
+  .dock button i {
+    border-color: var(--frame);
+  }
+
+  .dock button.sleep {
+    color: #9a97b2;
+  }
+
+  .dock button.appTab {
+    background: #24223b;
+    border-color: color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+
+  .dock button.appTab.on {
+    background: #3a3364;
+    border-color: color-mix(in srgb, var(--ink) 70%, transparent);
+    box-shadow: inset 1px 1px #0008;
+  }
+
+  .dock button.appTab:hover {
+    border-color: color-mix(in srgb, var(--ink) 70%, transparent);
+  }
+
+  .apps span {
+    background: var(--chrome);
+    color: var(--ink);
+    box-shadow: 1px 1px 0 #0009;
+  }
+
+  .apps button:hover span,
+  .apps button:focus-visible span {
+    background: var(--ink);
+    color: var(--chrome);
+  }
+
+  /* Windows */
+
+  .win {
+    border-color: var(--frame);
+    box-shadow: 5px 6px 0 #07061199;
+  }
+
+  .win.active {
+    box-shadow: 6px 7px 0 var(--frame), 0 12px 28px #0006;
+  }
+
+  /* Title bars keep their paint, so their text, stripes and buttons stay dark. */
+  .bar {
+    color: #22223d;
+    border-color: var(--frame);
+  }
+
+  .bar a.sectionTitle {
+    color: #22223d;
+  }
+
+  .bar button {
+    background: #fffbed;
+    color: #22223d;
+  }
+
+  .bar button:hover {
+    background: #22223d;
+    color: #fffbed;
+  }
+
+  /* Buttons */
+
+  .push {
+    color: #22223d;
+    border-color: var(--frame);
+    box-shadow: 3px 3px var(--frame);
+  }
+
+  .push.alt {
+    background: var(--raised);
+    color: var(--ink);
+  }
+
+  .push:hover {
+    color: #22223d;
+  }
+
+  .push:active {
+    box-shadow: 1px 1px var(--frame);
+  }
+
+  .transport button {
+    border-color: color-mix(in srgb, var(--ink) 70%, transparent);
+    box-shadow: 1px 1px var(--frame);
+  }
+
+  .transport button:hover,
+  #play {
+    color: #22223d;
+  }
+
+  .print img {
+    border-color: var(--frame);
+  }
+
+  .print .caption button:hover {
+    color: #22223d;
+  }
+
+  /* Previews */
+
+  .favorites a:hover {
+    background: #2b2749;
+  }
+
+  #vinyl .inside {
+    background: #251e1d;
+  }
+
+  .waxAnchor .sampleTag {
+    color: inherit;
+  }
+
+  .studyRow[aria-pressed=true] {
+    background: #3b2841;
+  }
+
+  .studyRow:hover {
+    background: #243128;
+  }
+
+  .labRow > svg {
+    border-color: var(--frame);
+  }
+
+  .space #library.win .inside {
+    background: #221d17;
+  }
+
+  #library .pocketHead {
+    background: #2c251c;
+    border-color: #e8cfa62a;
+  }
+
+  .space #library.win #lrPocket h3 {
+    color: #dcbb90;
+  }
+
+  .space #library.win .lrPair a {
+    color: #efe2cc;
+  }
+
+  .space #library.win .lrPair a + a {
+    border-color: #e8cfa62a;
+  }
+
+  .space #library.win .lrPair a:hover,
+  .space #library.win .lrPair a:focus-visible {
+    background: #33291f;
+  }
+
+  .currentText .currentAuthor {
+    color: #d8ae86;
+  }
+
+  .currentLong,
+  .currentShort {
+    color: #cbbcaa;
+  }
+
+  /* App windows: shared controls */
+
+  .appWindow .content {
+    --inputBG: var(--field);
+    --line: color-mix(in srgb, var(--ink) 26%, transparent);
+    --activeFill: var(--ink);
+    --activeInk: var(--bg);
+  }
+
+  .lrFind input,
+  .lrFind select {
+    background: var(--field);
+  }
+
+  .lrShelf:hover {
+    background: var(--raised);
+  }
+
+  .lrCurrentRow .lrCard {
+    background: var(--raised);
+    border-color: color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+
+  .lrMeta small {
+    color: #aca8c0;
+  }
+
+  .lrStars {
+    color: #f0a65f;
+  }
+
+  /* Writing */
+
+  #app-archive .content {
+    background: #1b1a2f;
+    --activeFill: #c5b4f6;
+    --activeInk: #1b1a2f;
+    --line: #c5b4f63a;
+  }
+
+  .fileRail {
+    background: #242141;
+    box-shadow: 0 0 0 100vmax #242141;
+  }
+
+  .topicKey[aria-pressed=true] {
+    background: #3b3268;
+    border-color: #a48de080;
+  }
+
+  .topicKey:hover {
+    background: #2f2953;
+  }
+
+  .topicKey .miniGlyph,
+  .entry > a > .miniGlyph {
+    color: #b39cf0;
+  }
+
+  .fileTools {
+    background: #1b1a2f;
+  }
+
+  #app-archive .entry small {
+    color: #aaa6c2;
+  }
+
+  #app-archive .star {
+    color: #b9a0ee;
+  }
+
+  #app-archive .star:hover {
+    background: #2f2953;
+  }
+
+  #app-archive .star[aria-pressed=true] {
+    color: #dcc8ff;
+  }
+
+  #app-archive .texttools {
+    background: #1b1a2f;
+  }
+
+  .readingProgress {
+    background: #a984f2;
+  }
+
+  #app-archive .paper header small {
+    color: #bba0ea;
+  }
+
+  #app-archive .paper .words a {
+    color: #cdb4ff;
+  }
+
+  #app-archive .paper .words a:hover {
+    color: #e9ddff;
+  }
+
+  /* Library */
+
+  #app-library .content {
+    background: #201b16;
+    color: #efe2cc;
+    --line: #e8cfa63d;
+    --activeFill: #f1d8a8;
+    --activeInk: #201b16;
+  }
+
+  .shelfRail {
+    background: #2b241c;
+    box-shadow: 0 0 0 100vmax #2b241c;
+  }
+
+  #app-library .lrShelf b {
+    color: #dcbb90;
+  }
+
+  #app-library .lrShelf[aria-pressed=true],
+  #app-library .lrShelf:hover {
+    background: #3a3024;
+    border-color: #8c7151;
+  }
+
+  #app-library .lrTools {
+    background: #201b16;
+    border-color: #8c7151;
+  }
+
+  #app-library #lrCurrent {
+    border-color: #8c715155;
+  }
+
+  #app-library .lrCurrentRow .lrCard.nowCard {
+    background: #2c251c;
+    border-color: #5e4d38;
+  }
+
+  #app-library .nowCard:hover {
+    box-shadow: 2px 3px #0c0a07;
+  }
+
+  #app-library #lrSummary {
+    color: #d8b78b;
+  }
+
+  #app-library .lrGrid .lrCover {
+    background: #2d261d;
+    border-color: #6d5b44;
+  }
+
+  #app-library .lrStars {
+    color: #f0a65f;
+  }
+
+  #app-library .lrSpread .lrSmall {
+    color: #ddb487;
+  }
+
+  #app-library .lrSpread dl {
+    border-color: #6d5b44;
+  }
+
+  #app-library .lrSpread dl dt {
+    color: #d9ab7c;
+  }
+
+  #app-library .lrSpread .lrCover img {
+    filter: drop-shadow(4px 6px 5px #0008);
+  }
+
+  /* Record cabinet */
+
+  #app-vinyl .content {
+    background: #241b1d;
+    color: #f4e3d3;
+    --inputBG: #1a1315;
+    --line: #f0c6b04a;
+    --activeFill: #f4e3d3;
+    --activeInk: #241b1d;
+  }
+
+  #app-vinyl .pageTag {
+    background: #f0c6a8;
+    color: #2a1a1c;
+  }
+
+  #app-vinyl #crateCount {
+    color: #e6ab8a;
+  }
+
+  .blackDisc {
+    box-shadow: 2px 2px 6px #0009;
+  }
+
+  .waxFlip button {
+    border-color: #f0c6b040;
+  }
+
+  .waxFlip button[aria-pressed=true] {
+    background: #f4e3d3;
+    color: #241b1d;
+  }
+
+  #app-vinyl .sideTracks > div {
+    border-color: #f0c6b033;
+  }
+
+  #app-vinyl .sideTracks > div span {
+    color: #f2a37f;
+  }
+
+  /* Labs */
+
+  #app-labs .content {
+    background-color: #17201a;
+    background-image: radial-gradient(#b6e8c724 .85px, transparent .95px);
+    color: #dcefdf;
+  }
+
+  #app-labs .projectPic,
+  #app-labs .plotArea {
+    border-color: #070d0a;
+    box-shadow: 4px 5px 0 #070d0a;
+  }
+
+  #app-labs .projectLink small {
+    background: #213026;
+    border-color: #4f9a72;
+  }
+
+  #app-labs .params {
+    background: #1e2a22;
+    border-color: #4a7d61;
+  }
+
+  .patternChoice[aria-pressed=true],
+  .patternChoice:hover {
+    outline-color: #7fd6a3;
+  }
+
+  #app-labs .tweak input {
+    accent-color: #6fcf97;
+  }
+
+  #app-labs .toolBtns button {
+    box-shadow: 2px 2px #070d0a;
+  }
+
+  #app-labs .toolBtns button:last-child {
+    color: #142a20;
+  }
+
+  #app-labs .fineNote {
+    border-color: #3d5e49;
+  }
+
+  /* My story */
+
+  #app-about .content {
+    background: #281d1d;
+  }
+
+  #app-about .story8 {
+    color: #f4e4dc;
+  }
+
+  .story8 header img,
+  .idCard > img {
+    border-color: #f4e4dc;
+  }
+
+  .idCard > img {
+    box-shadow: 0 0 0 1px var(--frame), 4px 5px 0 var(--frame);
+  }
+
+  .story8 header .eyebrow {
+    color: #f0aa8b;
+  }
+
+  .story8 .storyCopy a,
+  .story8 .refs a,
+  .idCard p a {
+    color: #e5aee8;
+  }
+
+  .story8 :is(.storyCopy, .refs) a:hover {
+    color: #f7d6f8;
+  }
+
+  .personalLinks a:hover {
+    background: #3a2a22;
+  }
+
+  .personalLinks a + a,
+  .story8 .personalLinks a + a {
+    border-color: #f0c6b03a;
+  }
+
+  .episode8 {
+    --card: #1a1220;
+    border-color: var(--frame);
+  }
+
+  .episode8:hover {
+    background: #2c2034;
+  }
+
+  #app-about a.episode8:focus-visible {
+    outline-color: #e5aee8;
+  }
+
+  /* Publications */
+
+  #app-research .content {
+    background: #182027;
+    color: #dbe7ef;
+  }
+
+  .researchIndex a {
+    border-color: #8fb3c34d;
+  }
+
+  .researchApp .push {
+    color: #22223d;
+  }
+
+  /* Help */
+
+  #app-help .content {
+    background: #211f19;
+  }
+
+  .manual details {
+    border-color: #6e6550;
+  }
+
+  .manual details[open] summary {
+    color: #f0b385;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Sound Lab's keys and the speaker are hardware: cream keys, dark ink, as by day. */
+  .scopeTools button {
+    background: #fffbed;
+    color: #22223d;
+  }
+
+  .scopeTools .bigPlay {
+    background: var(--pink);
+  }
+
+  .toolBtns button,
+  .scopeTools button {
+    box-shadow: 2px 2px var(--frame);
+  }
+
+  .spk,
+  .spk:before {
+    border-color: #22223d;
+  }
+
+  .spk {
+    box-shadow: 2px 2px var(--frame);
+  }
+
+  .spk:after {
+    background: #22223d;
+  }
+
+  .playing .spk:after {
+    box-shadow: 0 0 0 1px #22223d;
+  }
+
+  .projectPic,
+  .plotArea,
+  .plotBlue {
+    border-color: var(--frame);
+  }
+
+  .projectPic {
+    box-shadow: 3px 4px var(--frame);
+  }
+
+  .win .bar:focus-visible {
+    outline-color: #22223d;
+  }
+}
+
+/* Small screens stack the windows; their shadows and the back key stay dark. */
+@media (prefers-color-scheme: dark) and (max-width: 850px), (prefers-color-scheme: dark) and (max-height: 585px) {
+  .win:not(:is(#pages, .appWindow)),
+  .space .win.extra:not(:is(#pages, .appWindow)) {
+    box-shadow: 4px 5px var(--frame);
+  }
+
+  .win.appWindow:is(#pages, .appWindow) .bar .back {
+    background: #fffbed;
+    color: #22223d;
+    border-color: #22223d;
+  }
+}
+
+/* The rails' divider lines, drawn as a background on wide windows. */
+@media (prefers-color-scheme: dark) {
+  @container (min-width: 736px) {
+    .fileCabinet {
+      background: linear-gradient(90deg, #242141 0 clamp(176px, 24cqw, 235px), #3d3766 clamp(176px, 24cqw, 235px) calc(clamp(176px, 24cqw, 235px) + 1px), transparent 0);
+    }
+    .bookRoom {
+      background: linear-gradient(90deg, #2b241c 0 clamp(162px, 21.5cqw, 208px), #4c3f2f clamp(162px, 21.5cqw, 208px) calc(clamp(162px, 21.5cqw, 208px) + 1px), transparent 0);
+    }
+    /* The gradient above draws the rails here, as it does by day. */
+    .fileRail,
+    .shelfRail {
+      background: transparent;
+      box-shadow: none;
+    }
+  }
+
+  @container (max-width: 850px) {
+    #app-library .lrShelf {
+      border-color: #8c715177;
+    }
+    #app-library .lrShelf[aria-pressed=true] {
+      background: #f1d8a8;
+      color: #201b16;
+    }
+    #app-library .lrShelf[aria-pressed=true] b {
+      color: #201b16;
+    }
+  }
+}
