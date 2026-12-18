@@ -165,9 +165,11 @@
   .library .shelves{flex-wrap:nowrap;overflow-x:auto;max-width:100%;margin:0 calc(-1 * 4.166%);padding:4px 4.166%;scrollbar-width:none}
   .library .shelves::-webkit-scrollbar{display:none}
   .library .shelves a{white-space:nowrap}
-  .library .tools{width:100%}
-  .library .search{flex:1;min-width:0}
+  .library .tools{width:100%;flex-direction:column;align-items:stretch}
+  .library .search{flex:1 1 auto;min-width:0;width:100%}
   .library .search input{width:100%}
+  .library .sort{justify-content:flex-end}
+  .library .sort select{min-width:12rem}
   .library .sort label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 }
 @media (prefers-reduced-motion:reduce){
