@@ -154,18 +154,26 @@ export function syncSaveFromHost(host: PersistHost): ChopperSave {
   };
 }
 
-export function persistHost(host: PersistHost): boolean {
+/**
+ * "saved": written (or kept in memory when storage is blocked).
+ * "conflict": the stored save belongs to another trip or a newer game version
+ * and was left alone. "failed": the write itself failed.
+ */
+export type PersistResult = "saved" | "conflict" | "failed";
+
+export function persistHost(host: PersistHost): PersistResult {
   if (host.storageBlocked) {
     host.save = syncSaveFromHost(host);
-    return true;
+    return "saved";
   }
   const current = readSave();
+  if (current.status === "newer") return "conflict";
   if (current.status === "ok" && current.save != null) {
-    if (current.save.tripId !== host.tripId) return false;
+    if (current.save.tripId !== host.tripId) return "conflict";
   }
   const next = syncSaveFromHost(host);
   host.save = next;
-  return writeSave(next);
+  return writeSave(next) ? "saved" : "failed";
 }
 
 export function markStageCleared(host: PersistHost, stageIndex: number, bonus: boolean): void {

@@ -246,6 +246,11 @@ function syncTitle(session: Session, playButton: HTMLButtonElement): void {
     hud.newTripBtn.classList.remove("btn-primary");
   }
 
+  if (session.saveFailing && hud.titleNote.classList.contains("hidden")) {
+    hud.titleNote.textContent = "PROGRESS ISN'T SAVING IN THIS BROWSER";
+    hud.titleNote.classList.remove("hidden");
+  }
+
   const undo = save.undo.available;
   hud.titleUndoToast.classList.toggle("hidden", !undo);
   refreshRideUndo(session);
@@ -583,6 +588,17 @@ export function startChopper(): ReturnType<typeof createSession> {
 
   window.addEventListener("keydown", (event) => {
     const code = event.code;
+    if (code === "Enter") {
+      const target = event.target;
+      // The hold button has no click action; its Enter hold is handled below.
+      if (target instanceof HTMLButtonElement && target !== hud.holdNewTripBtn) {
+        // A visible focused button handles Enter itself (its click). Running
+        // the global Enter action too would fire the same step twice.
+        if (target.closest(".hidden") == null) return;
+        // A hidden button that kept focus must not also activate.
+        event.preventDefault();
+      }
+    }
     if (hud.newTripOverlay.classList.contains("hidden") === false) {
       if (code === "Escape") {
         cancelHold(false);

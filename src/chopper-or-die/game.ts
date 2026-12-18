@@ -37,6 +37,8 @@ import {
   TRICKS,
   VIEW_H,
   VIEW_W,
+  WIPEOUT_DELAY_S,
+  WIPEOUT_RETURN_HEALTH,
 } from "./constants";
 import {
   addGasCan,
@@ -147,6 +149,7 @@ export interface Session {
   saveStatus: SaveReadStatus;
   tripId: string;
   storageBlocked: boolean;
+  saveFailing: boolean;
   wipeouts: number;
   outOfGasCount: number;
   stageStartHealth: number;
@@ -181,6 +184,7 @@ function createGameState(): GameState {
     time: 0,
     shakeTime: 0,
     shakeMag: 0,
+    wipeoutDelay: 0,
     spawnTimer: INITIAL_SPAWN_TIMER,
     trafficTimer: INITIAL_TRAFFIC_TIMER,
     dissolveTime: 0,
@@ -234,16 +238,27 @@ function asPersistHost(session: Session): PersistHost {
   };
 }
 
+function noteSaveResult(session: Session, saved: boolean): void {
+  if (!saved && !session.saveFailing) {
+    // Append so it doesn't replace an announcement made in the same step.
+    const current = session.hud.liveRegion.textContent ?? "";
+    announce(
+      session,
+      `${current} Progress can't be saved in this browser right now.`.trim(),
+    );
+  }
+  session.saveFailing = !saved;
+}
+
 function writeCheckpoint(session: Session): void {
   const host = asPersistHost(session);
-  persistHost(host);
+  const result = persistHost(host);
   session.save = host.save;
+  noteSaveResult(session, result !== "failed");
   if (session.game.score > session.hiScore) {
     session.hiScore = session.game.score;
-    saveHiScore(session.hiScore);
-  } else {
-    saveHiScore(session.hiScore);
   }
+  saveHiScore(session.hiScore);
 }
 
 export function createSession(audio: SoundEngine, hud: HudNodes): Session {
@@ -277,6 +292,7 @@ export function createSession(audio: SoundEngine, hud: HudNodes): Session {
     saveStatus: initial.status,
     tripId: initial.save.tripId,
     storageBlocked: initial.storageBlocked,
+    saveFailing: false,
     wipeouts: initial.save.run.wipeouts,
     outOfGasCount: initial.save.run.outOfGas,
     stageStartHealth: INITIAL_HEALTH,
@@ -467,6 +483,7 @@ function beginStage(
   session.game.combo = INITIAL_COMBO;
   session.game.comboTimer = 0;
   session.game.shakeTime = 0;
+  session.game.wipeoutDelay = 0;
   session.game.spawnTimer = RUN_SPAWN_TIMER;
   session.game.trafficTimer = RUN_TRAFFIC_TIMER;
   session.game.dissolveTime = 0;
@@ -488,7 +505,6 @@ function beginStage(
   session.goals = createGoalProgress(stage, keepGoals);
   resetPlayerForRide(session);
   saveStageStartCheckpoint(session);
-  writeCheckpoint(session);
   hideRideOverlays(session);
   renderHealthBar(session);
   updateHud(session);
@@ -504,6 +520,7 @@ function beginStage(
     session,
     `Stage ${stageIndex + 1}: ${stage.fromCity} to ${stage.toCity}.`,
   );
+  writeCheckpoint(session);
 }
 
 export function startGame(session: Session): void {
@@ -521,7 +538,10 @@ export function continueGame(session: Session): void {
   const keepScore = save.run.score > 0 || save.cleared.length > 0;
   if (keepScore) {
     session.game.score = save.run.score;
-    session.game.health = save.run.health;
+    // A save written from the wipeout screen holds 0 health; resume it the
+    // same way the wipeout's own "back to checkpoint" does.
+    session.game.health =
+      save.run.health > 0 ? save.run.health : WIPEOUT_RETURN_HEALTH;
     session.game.bestCombo = save.run.bestCombo;
     session.game.fuelGal = save.run.fuelGal;
   }
@@ -608,12 +628,14 @@ export function rideStageFromMap(session: Session, stageNumber: number): void {
   const entry = session.save.goals[String(stageNumber)];
   const goals = goalsFromSave(stage, entry);
   const keepScore = session.save.run.score > 0 || session.save.cleared.length > 0;
-  beginStage(session, stageIndex, goals, keepScore);
+  // Set the run before beginStage so its stage-start checkpoint, stage score
+  // and stage-start health capture these values, not the previous session's.
   if (keepScore) {
     session.game.score = session.save.run.score;
-    session.game.health = Math.max(session.save.run.health, 3);
+    session.game.health = Math.max(session.save.run.health, WIPEOUT_RETURN_HEALTH);
     session.game.bestCombo = session.save.run.bestCombo;
   }
+  beginStage(session, stageIndex, goals, keepScore);
   session.game.ridesTaken = (entry?.rides ?? 0) + 1;
   writeCheckpoint(session);
 }
@@ -659,6 +681,8 @@ export function togglePause(session: Session): void {
   ) {
     return;
   }
+  // The trip was replaced in another tab; only the overlay's button leaves.
+  if (!session.hud.tabChangedOverlay.classList.contains("hidden")) return;
   if (session.game.mode === "playing") {
     session.game.mode = "paused";
     session.audio.updateEngine(0, false, false);
@@ -713,7 +737,7 @@ export function returnFromWipeout(session: Session): void {
     session.game.stageIndex = checkpoint.stageIndex;
     session.game.stageDistance = checkpoint.stageDistance;
     session.game.score = checkpoint.score;
-    session.game.health = Math.max(checkpoint.health, 3);
+    session.game.health = Math.max(checkpoint.health, WIPEOUT_RETURN_HEALTH);
     session.goals = checkpoint.goalProgress.map((goal) => ({ ...goal }));
     if (checkpoint.stationIndex >= 0) {
       session.game.stationsVisited = [];
@@ -726,8 +750,9 @@ export function returnFromWipeout(session: Session): void {
   } else {
     session.game.stageDistance = 0;
     session.game.stationsVisited = [];
-    session.game.health = Math.max(session.game.health, 3);
+    session.game.health = Math.max(session.game.health, WIPEOUT_RETURN_HEALTH);
   }
+  session.game.wipeoutDelay = 0;
   session.game.fuelGal = fillTank();
   session.game.lowFuelWarned = false;
   session.game.sputterTimer = 0;
@@ -805,9 +830,15 @@ function showOutOfGas(session: Session): void {
     checkpoint != null && checkpoint.stationIndex >= 0
       ? checkpoint.stationIndex
       : null;
-  const nextScore = applyOutOfGasScorePenalty(session.game.score);
+  // Apply the penalty now so the checkpoint written below already carries it:
+  // reloading on this screen, or a later wipeout back to the same checkpoint,
+  // must not hand the lost 10% back.
+  session.game.score = applyOutOfGasScorePenalty(session.game.score);
+  if (checkpoint != null) {
+    checkpoint.score = Math.min(checkpoint.score, session.game.score);
+  }
   session.hud.oogLine.textContent = outOfGasPushLine(stage, stationIndex);
-  session.hud.oogScore.textContent = `SCORE -10%: ${nextScore.toLocaleString()}.`;
+  session.hud.oogScore.textContent = `SCORE -10%: ${session.game.score.toLocaleString()}.`;
   hideRideOverlays(session);
   session.hud.outOfGasOverlay.classList.remove("hidden");
   updateHud(session);
@@ -840,12 +871,10 @@ function recordWin(session: Session): void {
   };
   if (session.game.score > session.hiScore) {
     session.hiScore = session.game.score;
-    saveHiScore(session.hiScore);
-  } else {
-    saveHiScore(session.hiScore);
   }
+  saveHiScore(session.hiScore);
   if (!session.storageBlocked) {
-    writeSave(session.save);
+    noteSaveResult(session, writeSave(session.save));
   }
 }
 
@@ -930,14 +959,13 @@ export function rerideStage(session: Session): void {
   const kept = session.goals.map((goal) => ({ ...goal }));
   session.game.ridesTaken += 1;
   beginStage(session, session.game.stageIndex, kept, true);
-  session.game.health = Math.max(session.game.health, 3);
+  session.game.health = Math.max(session.game.health, WIPEOUT_RETURN_HEALTH);
   renderHealthBar(session);
   session.audio.resumeMusic();
 }
 
 export function returnFromOutOfGas(session: Session): void {
   if (session.game.mode !== "outOfGas") return;
-  session.game.score = applyOutOfGasScorePenalty(session.game.score);
   const checkpoint = session.checkpoint;
   session.game.mode = "playing";
   if (checkpoint != null) {
@@ -955,6 +983,7 @@ export function returnFromOutOfGas(session: Session): void {
     session.game.stageDistance = 0;
     session.game.stationsVisited = [];
   }
+  session.game.wipeoutDelay = 0;
   session.game.fuelGal = fillTank();
   session.game.lowFuelWarned = false;
   session.game.sputterTimer = 0;
@@ -1107,9 +1136,9 @@ function damagePlayer(session: Session, reason = "WIPEOUT!"): void {
   );
   if (session.game.health <= 0) {
     session.wipeouts += 1;
-    window.setTimeout(() => {
-      if (session.game.mode === "playing") showWipeout(session);
-    }, 620);
+    // Counted down in game time by update(), so pausing holds it and nothing
+    // else (a stage end, a dropped timeout) can skip the wipeout.
+    session.game.wipeoutDelay = WIPEOUT_DELAY_S;
   }
 }
 
@@ -1343,6 +1372,7 @@ function checkStations(session: Session): void {
 }
 
 function checkStageEnd(session: Session): void {
+  if (session.game.wipeoutDelay > 0) return;
   const stage = currentStage(session);
   if (session.game.stageDistance < stage.distanceUnits) return;
   session.game.stageDistance = stage.distanceUnits;
@@ -1441,6 +1471,18 @@ export function update(session: Session, dt: number): void {
   if (player.trickTimer > 0) {
     player.trickTimer -= dt;
     if (player.trickTimer <= 0) player.trickPose = "none";
+  }
+
+  if (game.wipeoutDelay > 0) {
+    game.wipeoutDelay -= dt;
+    if (game.wipeoutDelay <= 0) {
+      game.wipeoutDelay = 0;
+      showWipeout(session);
+      session.spacePressed = false;
+      session.whipPressed = false;
+      session.dirPressedInAir = false;
+      return;
+    }
   }
 
   const stage = currentStage(session);

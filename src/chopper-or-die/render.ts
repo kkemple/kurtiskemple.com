@@ -64,7 +64,13 @@ function stateSignCanvas(state: string): HTMLCanvasElement {
 
 export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
   ctx.save();
-  if (state.game.shakeTime > 0 && !reducedMotion()) {
+  // shakeTime only counts down while playing, so only shake while playing:
+  // otherwise a shake that was live at pause or stage end runs forever.
+  if (
+    state.game.mode === "playing" &&
+    state.game.shakeTime > 0 &&
+    !reducedMotion()
+  ) {
     ctx.translate(
       rand(-state.game.shakeMag, state.game.shakeMag),
       rand(-state.game.shakeMag, state.game.shakeMag),
