@@ -191,6 +191,59 @@ export class SoundEngine {
     window.setTimeout(() => this.tone(659, 784, 0.11, "square", 0.065), 72);
   }
 
+  /** Two falling beeps: fuel is low. (It used to reuse the car horn.) */
+  sfxLowFuel(): void {
+    this.tone(988, 740, 0.12, "triangle", 0.08);
+    window.setTimeout(() => this.tone(988, 740, 0.12, "triangle", 0.08), 180);
+    window.setTimeout(() => this.tone(740, 494, 0.2, "triangle", 0.08), 360);
+  }
+
+  sfxGas(): void {
+    this.tone(196, 294, 0.09, "triangle", 0.09);
+    window.setTimeout(() => this.tone(262, 392, 0.12, "triangle", 0.09), 80);
+  }
+
+  sfxBoost(): void {
+    this.tone(220, 1320, 0.35, "sawtooth", 0.06);
+    this.noise(0.25, 0.05);
+  }
+
+  sfxRepair(): void {
+    this.tone(1320, 1320, 0.05, "square", 0.05);
+    window.setTimeout(() => this.tone(1568, 1568, 0.05, "square", 0.05), 70);
+    window.setTimeout(() => this.tone(1976, 1976, 0.08, "square", 0.05), 140);
+  }
+
+  sfxGoal(): void {
+    [523, 659, 784, 1047].forEach((freq, index) => {
+      window.setTimeout(() => this.tone(freq, freq, 0.1, "square", 0.065), index * 70);
+    });
+  }
+
+  sfxBail(): void {
+    this.noise(0.18, 0.1);
+    this.tone(330, 110, 0.32, "sawtooth", 0.07);
+  }
+
+  sfxFanfare(): void {
+    const notes: readonly (readonly [number, number])[] = [
+      [392, 0],
+      [523, 120],
+      [659, 240],
+      [784, 360],
+      [659, 520],
+      [784, 640],
+    ];
+    for (const [freq, at] of notes) {
+      window.setTimeout(() => this.tone(freq, freq, at === 640 ? 0.4 : 0.12, "square", 0.07), at);
+    }
+  }
+
+  sfxChime(): void {
+    this.tone(1047, 1047, 0.5, "triangle", 0.06);
+    window.setTimeout(() => this.tone(1568, 1568, 0.6, "triangle", 0.05), 150);
+  }
+
   private playing(): boolean {
     const isPlaying = this.isPlaying;
     if (isPlaying == null) {

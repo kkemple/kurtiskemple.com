@@ -166,7 +166,20 @@ export interface Session {
    * left as they were, so replays can't be farmed for points.
    */
   practice: boolean;
+  /** First-ride tips on stage 1: which have shown, and the one on screen. */
+  tutorial: TutorialState;
+  /** The last input came from the touch pad, so tips name its buttons. */
+  touchInput: boolean;
 }
+
+interface TutorialState {
+  shown: Set<TipId>;
+  queue: TipId[];
+  tip: string | null;
+  timer: number;
+}
+
+type TipId = "steer" | "goals" | "wheelie" | "ramp" | "whip" | "pickup";
 
 function createGameState(): GameState {
   return {
@@ -329,7 +342,97 @@ export function createSession(audio: SoundEngine, hud: HudNodes): Session {
     outOfGasCount: initial.save.run.outOfGas,
     stageStartHealth: INITIAL_HEALTH,
     practice: false,
+    tutorial: { shown: new Set(), queue: [], tip: null, timer: 0 },
+    touchInput: typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches,
   };
+}
+
+// First-ride tutorial: on stage 1, until it is cleared once, each verb gets a
+// short tip the first time it matters. Saved as settings.seenTutorial.
+const TIP_S = 4.5;
+const TIPS: Record<TipId, { keys: string; touch: string }> = {
+  steer: {
+    keys: "↑ ↓ CHANGE LANES  •  → FASTER  ← SLOWER",
+    touch: "▲ ▼ CHANGE LANES  •  ▶ FASTER  ◀ SLOWER",
+  },
+  goals: {
+    keys: "FINISH THE GOALS UP TOP TO CLEAR THE STAGE",
+    touch: "FINISH THE GOALS UP TOP TO CLEAR THE STAGE",
+  },
+  wheelie: {
+    keys: "HOLD SPACE TO WHEELIE OVER POTHOLES & OIL",
+    touch: "HOLD WHEELIE TO HOP POTHOLES & OIL",
+  },
+  ramp: {
+    keys: "HIT THE RAMP  •  SPACE (+ ARROW) IN THE AIR = TRICK",
+    touch: "HIT THE RAMP  •  TAP TRICK IN THE AIR",
+  },
+  whip: {
+    keys: "PRESS X TO SWING THE CHAIN WHIP",
+    touch: "TAP CHAIN WHIP TO KNOCK THEM AWAY",
+  },
+  pickup: {
+    keys: "GRAB IT!  PICKS = POINTS  •  GAS = FUEL  •  SODA = BOOST",
+    touch: "GRAB IT!  PICKS = POINTS  •  GAS = FUEL  •  SODA = BOOST",
+  },
+};
+
+function tutorialActive(session: Session): boolean {
+  return session.game.stageIndex === 0 && !session.practice && !session.save.settings.seenTutorial;
+}
+
+function queueTip(session: Session, id: TipId): void {
+  const tutorial = session.tutorial;
+  if (tutorial.shown.has(id) || tutorial.queue.includes(id)) return;
+  tutorial.queue.push(id);
+}
+
+function updateTutorial(session: Session, dt: number): void {
+  const tutorial = session.tutorial;
+  if (!tutorialActive(session)) {
+    tutorial.tip = null;
+    return;
+  }
+  if (session.game.stageTime > 0.6) queueTip(session, "steer");
+  if (session.game.stageTime > 8) queueTip(session, "goals");
+  for (const entity of session.entities) {
+    if (entity.x > VIEW_W - 40) continue;
+    if (entity.type === "pothole" || entity.type === "oil") queueTip(session, "wheelie");
+    else if (entity.type === "ramp") queueTip(session, "ramp");
+    else if (entity.type === "rival" || entity.type === "trash") queueTip(session, "whip");
+    else if (
+      entity.type === "pick" ||
+      entity.type === "gas" ||
+      entity.type === "soda" ||
+      entity.type === "wrench"
+    ) {
+      queueTip(session, "pickup");
+    }
+  }
+  if (tutorial.tip !== null) {
+    tutorial.timer -= dt;
+    if (tutorial.timer > 0) return;
+    tutorial.tip = null;
+  }
+  const next = tutorial.queue.shift();
+  if (next === undefined) return;
+  tutorial.shown.add(next);
+  const tip = TIPS[next];
+  tutorial.tip = session.touchInput ? tip.touch : tip.keys;
+  tutorial.timer = TIP_S;
+  announce(session, tutorial.tip.replace(/[•↑↓←→▲▼▶◀]/g, " "));
+}
+
+function finishTutorial(session: Session): void {
+  if (!tutorialActive(session)) return;
+  session.save = { ...session.save, settings: { ...session.save.settings, seenTutorial: true } };
+  session.tutorial.tip = null;
+}
+
+/** "PUSHED BACK TO: STAGE START." -> "Pushed back to: stage start." for speech. */
+function sentenceCase(text: string): string {
+  const lower = text.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
 function currentStage(session: Session): StageDef {
@@ -337,25 +440,36 @@ function currentStage(session: Session): StageDef {
 }
 
 function hideRideOverlays(session: Session): void {
+  // A button in an overlay that is going away must not keep focus: Space
+  // and Enter would reach it during the ride.
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.closest(".overlay") != null) active.blur();
   session.hud.titleOverlay.classList.add("hidden");
   session.hud.pauseOverlay.classList.add("hidden");
-  session.hud.gameOverOverlay.classList.add("hidden");
   session.hud.stageClearOverlay.classList.add("hidden");
   session.hud.stageFailedOverlay.classList.add("hidden");
   session.hud.outOfGasOverlay.classList.add("hidden");
-  session.hud.finaleOverlay.classList.add("hidden");
   session.hud.victoryOverlay.classList.add("hidden");
   session.hud.wipeoutOverlay.classList.add("hidden");
   session.hud.restOverlay.classList.add("hidden");
   session.hud.newTripOverlay.classList.add("hidden");
   session.hud.mapOverlay.classList.add("hidden");
   session.hud.tabChangedOverlay.classList.add("hidden");
-  session.hud.newHiBadge.classList.add("hidden");
   session.hud.victoryNewHi.classList.add("hidden");
 }
 
 function announce(session: Session, text: string): void {
   session.hud.liveRegion.textContent = text;
+}
+
+/**
+ * Shows an overlay, says what happened to screen readers, and moves focus to
+ * its main button so keyboard and switch users land on the next step.
+ */
+function showOverlay(session: Session, overlay: HTMLElement, message: string): void {
+  overlay.classList.remove("hidden");
+  announce(session, message);
+  overlay.querySelector<HTMLButtonElement>(".btn-primary:not(.hidden)")?.focus({ preventScroll: true });
 }
 
 // The HUD is refreshed every frame, so each writer below touches the DOM only
@@ -368,6 +482,16 @@ function setText(node: HTMLElement, text: string): void {
 
 function setClass(node: Element, className: string): void {
   if (node.className !== className) node.className = className;
+}
+
+// Width in whole percent, so the DOM is touched at most 100 times a fill.
+function setMeter(meter: HTMLElement, fraction: number): void {
+  const pct = Math.round(Math.min(1, Math.max(0, fraction)) * 100);
+  const fill = meter.firstElementChild;
+  if (!(fill instanceof HTMLElement)) throw new Error("Meter is missing its fill");
+  const width = `${pct}%`;
+  if (fill.style.width !== width) fill.style.width = width;
+  meter.classList.toggle("idle", pct === 0);
 }
 
 function syncChildCount(host: HTMLElement, count: number, tag: string): void {
@@ -517,6 +641,11 @@ export function updateHud(session: Session): void {
   );
   setText(session.hud.speed, formatSpeed(session.game.speed));
   setText(session.hud.combo, formatCombo(session.game.combo));
+  setMeter(
+    session.hud.comboMeter,
+    session.game.combo > 1 ? session.game.comboTimer / COMBO_WINDOW_S : 0,
+  );
+  setMeter(session.hud.boostMeter, Math.max(0, session.player.boostTimer) / BOOST_S);
   setText(session.hud.zone, formatStageLabel(session.game.stageIndex));
   renderFuelGauge(session);
   renderGoalList(session, session.hud.goalList, true);
@@ -831,13 +960,14 @@ export function togglePause(session: Session): void {
     session.audio.updateEngine(0, false, false);
     session.audio.stopMusic();
     renderGoalList(session, session.hud.pauseGoals, false);
-    session.hud.pauseOverlay.classList.remove("hidden");
+    showOverlay(session, session.hud.pauseOverlay, "Paused.");
     return;
   }
   if (session.game.mode === "paused") {
     session.game.mode = "playing";
     session.audio.resumeMusic();
-    session.hud.pauseOverlay.classList.add("hidden");
+    hideRideOverlays(session);
+    announce(session, "Resumed.");
   }
 }
 
@@ -863,7 +993,11 @@ function showWipeout(session: Session): void {
   session.hud.goDist.textContent = formatDistance(session.game.distance);
   session.hud.goCombo.textContent = formatCombo(session.game.bestCombo);
   hideRideOverlays(session);
-  session.hud.wipeoutOverlay.classList.remove("hidden");
+  showOverlay(
+    session,
+    session.hud.wipeoutOverlay,
+    `Wipeout. ${sentenceCase(session.game.wipeoutReturnLabel)}`,
+  );
   updateHud(session);
   writeCheckpoint(session);
 }
@@ -916,12 +1050,14 @@ function showStageClear(session: Session): void {
     session.game.score += bonusGoalScore(stage);
   }
   session.game.score += bonus;
+  finishTutorial(session);
   const host = asPersistHost(session);
   markStageCleared(host, session.game.stageIndex, hadBonus);
   session.save = host.save;
   commitHiScore(session, session.game.score);
   writeCheckpoint(session);
   session.hud.clearTitle.textContent = session.practice ? "PRACTICE CLEAR!" : "STAGE CLEAR!";
+  session.audio.sfxFanfare();
   session.hud.clearSubtitle.textContent = session.practice
     ? "REPLAYS DON'T CHANGE YOUR TRIP SCORE."
     : `WELCOME TO ${stage.toCity.toUpperCase()}.`;
@@ -935,7 +1071,13 @@ function showStageClear(session: Session): void {
   session.hud.clearFuel.textContent = formatFuel(session.game.fuelGal);
   session.hud.clearMiles.textContent = formatMiles(stage.miles);
   hideRideOverlays(session);
-  session.hud.stageClearOverlay.classList.remove("hidden");
+  showOverlay(
+    session,
+    session.hud.stageClearOverlay,
+    session.practice
+      ? "Practice clear. Replays don't change your trip score."
+      : `Stage clear. Welcome to ${stage.toCity}. Clear bonus ${bonus.toLocaleString()}.`,
+  );
   updateHud(session);
 }
 
@@ -948,7 +1090,11 @@ function showStageFailed(session: Session): void {
   renderGoalList(session, session.hud.failedGoals, false);
   session.hud.failedRide.textContent = `RIDE ${session.game.ridesTaken + 1}. COMPLETED GOALS ARE KEPT.`;
   hideRideOverlays(session);
-  session.hud.stageFailedOverlay.classList.remove("hidden");
+  showOverlay(
+    session,
+    session.hud.stageFailedOverlay,
+    `Not yet, ${stage.toCity}. Goals missing. Re-ride the leg; completed goals are kept.`,
+  );
   updateHud(session);
 }
 
@@ -984,7 +1130,11 @@ function showOutOfGas(session: Session): void {
   session.hud.oogLine.textContent = outOfGasPushLine(stage, stationIndex);
   session.hud.oogScore.textContent = `SCORE -10%: ${session.game.score.toLocaleString()}.`;
   hideRideOverlays(session);
-  session.hud.outOfGasOverlay.classList.remove("hidden");
+  showOverlay(
+    session,
+    session.hud.outOfGasOverlay,
+    `Out of gas. ${sentenceCase(session.hud.oogLine.textContent ?? "")} Score minus 10 percent.`,
+  );
   updateHud(session);
   writeCheckpoint(session);
 }
@@ -1028,6 +1178,7 @@ function startFinaleRide(session: Session): void {
   hideRideOverlays(session);
   session.audio.resumeMusic();
   addPopup(session, VIEW_W / 2, 140, "WELCOME TO VIRGINIA BEACH.", "#ffd400", 18);
+  session.audio.sfxFanfare();
   announce(session, "Welcome to Virginia Beach.");
   recordWin(session);
   updateHud(session);
@@ -1048,7 +1199,11 @@ function showVictory(session: Session): void {
   session.hud.victoryCombo.textContent = formatCombo(session.game.bestCombo);
   session.hud.victoryNewHi.classList.toggle("hidden", !newHi);
   hideRideOverlays(session);
-  session.hud.victoryOverlay.classList.remove("hidden");
+  showOverlay(
+    session,
+    session.hud.victoryOverlay,
+    `Trip complete. Final score ${session.game.score.toLocaleString()}.${newHi ? " New high score!" : ""}`,
+  );
   updateHud(session);
 }
 
@@ -1057,6 +1212,7 @@ function enterDissolve(session: Session, short: boolean): void {
   session.game.dissolveTime = 0;
   session.game.dissolveFromIndex = session.game.stageIndex;
   session.game.dissolveShort = short;
+  session.audio.sfxChime();
   session.hud.stageClearOverlay.classList.add("hidden");
   session.hud.restOverlay.classList.add("hidden");
   session.audio.resumeMusic();
@@ -1073,7 +1229,7 @@ function enterRest(session: Session): void {
   session.hud.restBanner.textContent = stop.banner;
   session.hud.restCity.textContent = stop.city;
   session.hud.stageClearOverlay.classList.add("hidden");
-  session.hud.restOverlay.classList.remove("hidden");
+  showOverlay(session, session.hud.restOverlay, `${sentenceCase(stop.banner)}`);
   writeCheckpoint(session);
 }
 
@@ -1151,7 +1307,7 @@ export function returnToTitle(session: Session): void {
   session.audio.updateEngine(0, false, false);
   session.audio.stopMusic();
   hideRideOverlays(session);
-  session.hud.titleOverlay.classList.remove("hidden");
+  showOverlay(session, session.hud.titleOverlay, "Title screen.");
   updateHud(session);
 }
 
@@ -1239,14 +1395,14 @@ function onGoalComplete(session: Session, goalId: string | null): void {
     "#00c4b4",
     16,
   );
-  session.audio.sfxPickup();
+  session.audio.sfxGoal();
   updateHud(session);
 }
 
 function bumpCombo(session: Session): void {
   session.game.combo = Math.min(10, session.game.combo + 1);
   session.game.bestCombo = Math.max(session.game.bestCombo, session.game.combo);
-  session.game.comboTimer = 4.2;
+  session.game.comboTimer = COMBO_WINDOW_S;
   onGoalComplete(
     session,
     noteCombo(session.goals, currentStage(session), goalP(session), session.game.combo),
@@ -1318,6 +1474,9 @@ function trickIndex(keys: Session["keys"], airTricks: number): number {
 }
 
 const RAMP_S = 90;
+/** How long a combo lasts without a new event, and how long a soda boost lasts. */
+const COMBO_WINDOW_S = 4.2;
+const BOOST_S = 4.2;
 const WAVE_S = 75;
 const SPAWN_PEAK = [0.62, 0.48] as const;
 const TRAFFIC_PEAK = [2.7, 2.1] as const;
@@ -1795,7 +1954,7 @@ export function update(session: Session, dt: number): void {
     if (game.fuelGal < LOW_FUEL_GAL && !game.lowFuelWarned) {
       game.lowFuelWarned = true;
       addPopup(session, player.x, player.y - 70, "LOW FUEL", "#ff2a85", 15);
-      session.audio.sfxHorn();
+      session.audio.sfxLowFuel();
     }
     if (game.fuelGal <= 0) {
       game.fuelGal = 0;
@@ -1909,6 +2068,7 @@ export function update(session: Session, dt: number): void {
         game.comboTimer = 0;
         game.speed *= 0.55;
         addPopup(session, player.x, player.y - 76, "BAIL!", "#ff2a85", 16);
+        session.audio.sfxBail();
         shake(session, 8, 0.22);
         spawnSparks(session, player.x - 20, player.y + 4, 16, "#94a3b8");
       } else if (player.airHadTrick) {
@@ -2097,7 +2257,7 @@ export function update(session: Session, dt: number): void {
         if (game.fuelGal >= LOW_FUEL_GAL) game.lowFuelWarned = false;
         bumpCombo(session);
         addPoints(session, 200, "GAS CAN!", "#00c4b4");
-        session.audio.sfxPickup();
+        session.audio.sfxGas();
         onGoalComplete(
           session,
           noteGasCan(session.goals, currentStage(session), goalP(session)),
@@ -2115,10 +2275,10 @@ export function update(session: Session, dt: number): void {
       } else if (entity.type === "soda") {
         entity.hit = true;
         session.entities.splice(index, 1);
-        player.boostTimer = 4.2;
+        player.boostTimer = BOOST_S;
         bumpCombo(session);
         addPoints(session, 300, "SODA BOOST!", "#00c4b4");
-        session.audio.sfxPickup();
+        session.audio.sfxBoost();
         onGoalComplete(
           session,
           notePickup(session.goals, currentStage(session), goalP(session)),
@@ -2132,7 +2292,7 @@ export function update(session: Session, dt: number): void {
           renderHealthBar(session);
         }
         addPoints(session, 200, healed ? "+1 HEALTH!" : "HEALTH FULL", "#00c4b4");
-        session.audio.sfxPickup();
+        session.audio.sfxRepair();
         onGoalComplete(
           session,
           notePickup(session.goals, currentStage(session), goalP(session)),
@@ -2206,6 +2366,7 @@ export function update(session: Session, dt: number): void {
     }
   }
 
+  updateTutorial(session, dt);
   checkStageEnd(session);
   updateParticles(session, dt);
   updatePopups(session, dt);
