@@ -11,8 +11,8 @@ const { records } = await buildSource();
 const formats = ["All formats", ...new Set(records.map((r) => r[3]))];
 ---
 
-<section class="collection waxPage">
-  <div class="crateTop"><Fragment set:html={glyph("disc")} /><h2>Vinyl</h2><span class="pageTag">{records.length} records</span></div>
+<section class="appPage collection waxPage">
+  <div class="crateTop"><Fragment set:html={glyph("disc")} /><h2 class="appTitle">Vinyl</h2><span class="pageTag">{records.length} records</span></div>
   <div class="catalogTools">
     <FindField id="crateQ" placeholder="Artist or album" label="Search vinyl" />
     <select id="crateG" aria-label="Format">{formats.map((g) => <option>{g}</option>)}</select>

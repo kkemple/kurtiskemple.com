@@ -17,6 +17,8 @@ import Music from "./previews/Music.astro";
 import Pocket from "./previews/Pocket.astro";
 import Crate from "./previews/Crate.astro";
 import LabsHome from "./previews/LabsHome.astro";
+import GamesHome from "./previews/GamesHome.astro";
+import ResearchHome from "./previews/ResearchHome.astro";
 import { mac, searchIcon } from "../../desktop/shared/art";
 import { appIds, folderIcons, menuNames, sideIcons } from "../../desktop/shared/desk";
 import { deskState } from "./state";
@@ -46,6 +48,8 @@ const state = deskState(Astro.props.code);
   <PreviewWindow id="library" state={state}><Pocket /></PreviewWindow>
   <PreviewWindow id="vinyl" state={state}><Crate /></PreviewWindow>
   <PreviewWindow id="labs" state={state}><LabsHome /></PreviewWindow>
+  <PreviewWindow id="research" state={state}><ResearchHome /></PreviewWindow>
+  <PreviewWindow id="games" state={state}><GamesHome /></PreviewWindow>
   {
     appIds.map((id) => (
       <AppWindow id={id} state={state}>{state.app === id && <View code={state.code!}><slot /></View>}</AppWindow>

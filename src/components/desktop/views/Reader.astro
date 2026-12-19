@@ -15,7 +15,7 @@ const posts = data.posts;
 const p = posts[i];
 ---
 
-<article class="paper">
+<article class="appPage narrow paper">
   <div class="texttools">
     <SectionBack parent="archive" label="Writing" />
     <div>
@@ -27,7 +27,7 @@ const p = posts[i];
   </div>
   <header>
     <small set:html={`${p.cat} &nbsp; / &nbsp; ${postDate(p.date)} &nbsp; / &nbsp; ${p.min} min`} />
-    <h2>{p.title}</h2>
+    <h2 class="appTitle">{p.title}</h2>
     <i>By Kurtis Kemple</i>
   </header>
   <div class="words" data-essay={p.slug} style="font-size:20px"><slot /></div>

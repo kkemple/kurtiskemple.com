@@ -552,7 +552,8 @@
     color: #dcecef;
   }
 
-  .gameShot {
+  .gameShot,
+  .gameThumb {
     border-color: var(--frame);
     box-shadow: 3px 4px var(--frame);
   }

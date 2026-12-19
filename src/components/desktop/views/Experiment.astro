@@ -14,9 +14,9 @@ const lab = labsData[n];
 const values = labDefaults(n);
 ---
 
-<section class="collection instrument">
+<section class="appPage collection instrument">
   <SectionBack parent="labs" label="Labs" />
-  <h2>{lab.title}</h2>
+  <h2 class="appTitle">{lab.title}</h2>
   <div class="toolSplit">
     <div class={`plotArea labColor${n}`} id="labPlot" role="img" aria-label={lab.title}><LabPlot n={n} args={values} /></div>
     <div class="params">

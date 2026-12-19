@@ -104,17 +104,7 @@ button:disabled {
   min-height: 0;
 }
 
-.collection,.paper {
-  padding: clamp(22px,4vw,64px);
-  max-width: 1350px;
-  margin: auto;
-}
-
 .collection h2,.paper header h2 {
-  font: var(--title);
-  line-height: 1;
-  letter-spacing: -.055em;
-  margin-bottom: .5em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -191,18 +181,8 @@ button:disabled {
   padding-top: 32px;
 }
 
-.paper {
-  max-width: 800px;
-  padding-top: 0;
-}
-
 .paper header {
   padding: 40px 0 36px;
-}
-
-.paper header h2 {
-  margin: .3em 0;
-  font-size: clamp(40px,4.2vw,70px);
 }
 
 .paper header i {
@@ -224,7 +204,7 @@ button:disabled {
 }
 
 .words {
-  font: 20px/1.68 var(--serif);
+  font: var(--appRead);
   overflow-wrap: anywhere;
 }
 
@@ -357,8 +337,8 @@ button:disabled {
   align-self: start;
 }
 
-.bio p,.bookInfo p {
-  font: clamp(19px,1.56vw,25px)/1.44 var(--serif);
+.bookInfo p {
+  font: var(--appLead);
   margin-bottom: 1em;
 }
 
@@ -422,9 +402,7 @@ button:disabled {
     grid-template-columns: 1fr 1fr;
     gap: 14px 10px;
   }
-  .collection,.paper {
-    padding-inline: 20px;
-  }
+
   .contact span {
     font-size: 10px;
     display: block;
@@ -2022,6 +2000,20 @@ main {
   left: max(18%,50% - 369px);
 }
 
+#research {
+  --paint: #f9da8b;
+  width: min(52%,560px);
+  top: 16%;
+  left: max(24%,50% - 280px);
+}
+
+#games {
+  --paint: #9fe3ec;
+  width: min(56%,620px);
+  top: 12%;
+  left: max(22%,50% - 310px);
+}
+
 .win.extra h2 {
   font: 700 clamp(36px,5.6cqw,62px)/1 var(--sans);
   letter-spacing: -.068em;
@@ -2363,15 +2355,8 @@ main {
   object-position: top;
 }
 
-.lrSpread h2 {
-  margin: 10px 0 16px !important;
-  font-size: clamp(32px,4.6cqw,58px) !important;
-  line-height: 1.04 !important;
-  overflow-wrap: anywhere;
-}
-
 .lrBy {
-  font: italic 19px/1.45 Georgia,serif;
+  font: var(--appLead);
 }
 
 .lrSpread .lrStars {
@@ -2383,7 +2368,7 @@ main {
   margin: 24px 0 0;
   padding: 0 0 0 16px;
   border-left: 3px solid var(--paint);
-  font: 19px/1.45 Georgia,serif;
+  font: var(--appLead);
 }
 
 .lrSpread dl {
@@ -2407,6 +2392,105 @@ main {
 
 #vinyl .inside {
   background: #f5edd9;
+}
+
+/* Research on the desktop */
+
+.researchHome {
+  padding: clamp(14px,4cqw,30px);
+}
+
+.researchLead {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 14px;
+  align-items: start;
+  margin-bottom: 14px;
+}
+
+.researchLead svg {
+  width: 44px;
+}
+
+.researchLead p {
+  font: 15px/1.4 var(--sans);
+}
+
+.researchRow {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 18px;
+  column-gap: 10px;
+  align-items: center;
+  border-top: 1.5px solid;
+  padding: 10px 0;
+}
+
+.researchRow small {
+  grid-column: 1;
+  font: 12px/1.4 var(--mono);
+  letter-spacing: -.02em;
+}
+
+.researchRow span {
+  grid-column: 1;
+  font: 600 15px/1.3 var(--sans);
+  overflow-wrap: anywhere;
+}
+
+.researchRow .icon {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+.researchRow:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Game launcher */
+
+.gameHome {
+  padding: clamp(14px,4cqw,30px);
+}
+
+.gameRow {
+  display: grid;
+  grid-template-columns: 42% 1fr 22px;
+  gap: 4cqw;
+  align-items: center;
+}
+
+.gameThumb {
+  display: block;
+  aspect-ratio: 40/21;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.gameThumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gameRow small {
+  display: block;
+  font: 12px/1.4 var(--mono);
+  letter-spacing: -.02em;
+}
+
+.gameRow strong {
+  display: block;
+  margin-top: 3px;
+  font: 600 clamp(15px,5.9cqw,26px)/1.06 var(--sans);
+  letter-spacing: -.035em;
+}
+
+.gameRow:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* Experiment launcher */
@@ -2556,12 +2640,7 @@ main {
   .lrNav {
     margin-bottom: 24px;
   }
-  .lrSpread h2 {
-    font-size: 30px !important;
-  }
-  .lrBy {
-    font-size: 17px;
-  }
+
   .lrHead {
     margin-bottom: 19px;
   }
@@ -2850,7 +2929,6 @@ main {
     --x: .023;
     --y: 3.5%;
     --w: .291;
-    --h: 43.5%;
   }
   .space #hello.win {
     --x: .248;
@@ -2861,7 +2939,6 @@ main {
     --x: .639;
     --y: 4.2%;
     --w: .359;
-    --h: 43%;
   }
   .space #notes.win {
     --x: 0;
@@ -2875,23 +2952,34 @@ main {
   }
   .space #science.win {
     --x: .303;
-    --y: max(51.1%,var(--under,0px));
+    --y: 51.1%;
     --w: .385;
-    --h: calc(96.6% - var(--y));
+  }
+  /* The figure has its own proportions; the window takes its height from them. */
+  .space #science.win:not(.enlarged) .bpView {
+    aspect-ratio: 1.25;
   }
   .space #vinyl.win {
     --x: .654;
     --y: 40.4%;
     --w: .312;
-    --h: 41.5%;
   }
   .space #labs.win {
     --x: .039;
     --y: 70.5%;
     --w: .305;
-    --h: 25.7%;
   }
-  .space #music.win:not(:is(#pages,.appWindow)):not(.enlarged) {
+  .space #research.win {
+    --x: .53;
+    --y: 54%;
+    --w: .33;
+  }
+  .space #games.win {
+    --x: .039;
+    --y: auto;
+    --w: .3;
+  }
+  .space :is(#music,#games).win:not(:is(#pages,.appWindow)):not(.enlarged) {
     bottom: 5.1%;
   }
   .space .win.extra:not(:is(#pages,.appWindow)):not(.enlarged) {
@@ -2899,9 +2987,7 @@ main {
     min-height: 125px;
     resize: both;
   }
-  .space #library.win:not(.enlarged),.space #vinyl.win:not(.enlarged) {
-    min-height: 193px;
-  }
+
   .space #notes.win:not(.enlarged),.space #music.win:not(.enlarged) {
     min-width: 200px;
   }
@@ -2966,10 +3052,8 @@ main {
   }
   .space #library:not(.enlarged) #lrPocket {
     display: grid;
-    height: 100%;
-    grid-template-rows: auto minmax(0,1fr) auto;
-    gap: clamp(6px,1.4vh,17px);
-    padding: clamp(9px,1.7vh,22px) 5cqw 5.1vh;
+    gap: clamp(6px,2cqw,17px);
+    padding: clamp(9px,3cqw,22px) 5cqw clamp(12px,4cqw,30px);
   }
   #lrPocket h3 {
     font: clamp(10px,3.8cqw,15px)/1.15 var(--mono);
@@ -2993,9 +3077,7 @@ main {
     transform: translateY(-3px);
   }
   .lrPair .lrCover {
-    height: 100%;
     width: 100%;
-    aspect-ratio: auto;
   }
   .lrPair img {
     width: 100%;
@@ -3162,14 +3244,11 @@ main {
   }
   .space #labs.win {
     --y: 70.9%;
-    --h: 26.1%;
   }
   .space #labs:not(.enlarged) .labRow small {
     display: none;
   }
-  .space #library:not(.enlarged) #lrPocket {
-    gap: 1vh;
-  }
+
 }
 
 @media (min-width:851px) and (min-height:586px) and (max-height:660px) {
@@ -3203,11 +3282,6 @@ main {
   }
   .space #labs.win {
     --y: 68%;
-    --h: 26.5%;
-  }
-  .space #science.win {
-    --y: max(48.7%,var(--under,0px));
-    --h: calc(95.7% - var(--y));
   }
   .space #vinyl:not(.enlarged) .recordCase {
     padding-top: 2.5vh;
@@ -3289,6 +3363,12 @@ main {
   }
   .space #library.win {
     order: 9;
+  }
+  .space #research.win {
+    order: 10;
+  }
+  .space #games.win {
+    order: 11;
   }
   .space .apps.sideApps {
     margin-top: -3px;
@@ -3487,23 +3567,11 @@ main {
 }
 
 :is(#pages,.appWindow) .collection {
-  padding: clamp(21px,5.1cqw,65px);
-  width: 100%;
-  max-width: 1240px;
   overflow-wrap: anywhere;
-}
-
-:is(#pages,.appWindow) .collection h2 {
-  font-size: clamp(36px,6.5cqw,75px);
-  letter-spacing: -.065em;
 }
 
 :is(#pages,.appWindow) .lrHead h2 {
   margin: 0;
-}
-
-:is(#pages,.appWindow) .lrDetail h2 {
-  line-height: 1.05;
 }
 
 :is(#pages,.appWindow) .lrSpread>div {
@@ -3751,17 +3819,15 @@ main {
 
 .waxPreview,.waxAnchor {
   display: block;
-  height: 100%;
 }
 
 .waxAnchor {
   display: grid;
-  grid-template-rows: auto minmax(0,1fr) auto;
+  grid-template-rows: auto auto auto;
   align-items: center;
   justify-items: start;
-  gap: clamp(7px,1.5vh,18px);
-  padding: clamp(12px,2.1vh,24px) 6cqw 7vh;
-  min-height: 155px;
+  gap: clamp(7px,2.4cqw,18px);
+  padding: clamp(12px,4cqw,24px) 6cqw clamp(14px,5cqw,30px);
 }
 
 .waxAnchor .sampleTag {
@@ -3776,10 +3842,10 @@ main {
 .sleeveStack {
   isolation: isolate;
   position: relative;
-  height: 100%;
   width: 92%;
+  aspect-ratio: 1.75;
   justify-self: center;
-  container-type: size;
+  container-type: inline-size;
 }
 
 .jacketArt {
@@ -3832,7 +3898,7 @@ main {
 .sleeveStack>.jacketArt {
   position: absolute;
   left: 22%;
-  width: min(51%,88cqh);
+  width: 51%;
   top: 50%;
   transform: translateY(-50%) rotate(-5deg);
   z-index: 3;
@@ -3852,12 +3918,12 @@ main {
 }
 
 .waxDisc {
-  width: min(49%,86cqh);
+  width: 49%;
   aspect-ratio: 1;
   background: repeating-radial-gradient(circle,#131222 0 1px,#393752 1.5px 2px,#131222 2.5px 3.4px);
   border-radius: 50%;
   position: absolute;
-  left: calc(22% + min(27%,46cqh));
+  left: 49%;
   top: 50%;
   transform: translateY(-50%);
   box-shadow: 1px 2px 3px #25234566;
@@ -3925,12 +3991,6 @@ main {
 .albumSpread>div:first-child {
   position: sticky;
   top: 25px;
-}
-
-:is(#pages,.appWindow) .albumSpread h2 {
-  font-size: clamp(34px,5cqw,65px);
-  line-height: 1;
-  margin: .15em 0 .38em;
 }
 
 .albumSpread p {
@@ -4007,9 +4067,8 @@ main {
 }
 
 .projectLink h3 {
-  font-size: clamp(23px,3.4cqw,38px);
-  line-height: 1.1;
-  letter-spacing: -.045em;
+  font: var(--appHead);
+  letter-spacing: var(--appHeadTrack);
 }
 
 .projectLink h3 .icon {
@@ -4018,9 +4077,8 @@ main {
 }
 
 .projectLink p {
-  font-size: clamp(15px,1.75cqw,20px);
   margin-top: 12px;
-  line-height: 1.45;
+  font: var(--appBody);
 }
 
 .projectPic,.plotArea,.plotBlue {
@@ -4102,7 +4160,7 @@ main {
 }
 
 .params p {
-  font: clamp(17px,2.2cqw,24px)/1.38 var(--serif);
+  font: var(--appLead);
   margin-bottom: 21px;
 }
 
@@ -4296,16 +4354,13 @@ main {
 .soundNote {
   margin-top: 25px;
   max-width: 56ch;
-  font: 19px/1.5 var(--serif);
+  font: var(--appLead);
 }
 
 @media(min-width:851px) and (min-height:586px) {
-  .space #library.win:not(.enlarged) #lrPocket {
-    padding-bottom: 6.6vh;
-  }
+
   .space #vinyl.win:not(.enlarged) .waxAnchor {
     padding-left: 12cqw;
-    padding-bottom: 7vh;
   }
   .space #vinyl.win:not(.enlarged) .waxLink {
     justify-self: end;
@@ -4360,9 +4415,7 @@ main {
     gap: 16px;
     grid-template-rows: auto auto auto;
   }
-  .space #vinyl .sleeveStack {
-    height: min(56vw,315px);
-  }
+
   .space #vinyl .waxAnchor .sampleTag {
     justify-self: start;
   }
@@ -4612,8 +4665,54 @@ main {
   touch-action: manipulation;
 }
 
+/* Every app's page shares one frame and one type scale. A view's root is
+   .appPage (.narrow for reading pages) and its title is .appTitle. */
+
+.appWindow .content {
+  --appPad: clamp(20px,4.4cqw,56px);
+  --appWide: 1180px;
+  --appNarrow: 800px;
+  --appTitle: 700 clamp(36px,5.4cqw,64px)/1.02 var(--sans);
+  --appTitleTrack: -.06em;
+  --appTitleGap: clamp(14px,2cqw,24px);
+  --appLead: 400 clamp(17px,1.6cqw,20px)/1.5 var(--sans);
+  --appBody: 400 clamp(15px,1.3cqw,17px)/1.55 var(--sans);
+  --appHead: 700 clamp(22px,2.8cqw,32px)/1.1 var(--sans);
+  --appHeadTrack: -.045em;
+  --appRead: 400 20px/1.68 var(--serif);
+  --appLabel: 400 12px/1.45 var(--mono);
+}
+
 .appWindow .content>:is(section,article) {
-  --pad: clamp(19px,4.6cqw,55px);
+  --pad: var(--appPad);
+}
+
+.appWindow .appPage {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--appWide);
+  margin: 0 auto;
+  padding: var(--appPad);
+}
+
+.appWindow .appPage.narrow {
+  max-width: var(--appNarrow);
+}
+
+.appWindow .appTitle {
+  margin: 0 0 var(--appTitleGap);
+  font: var(--appTitle);
+  letter-spacing: var(--appTitleTrack);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* Beside the list, the rails of Writing and Library are narrow: their titles
+   keep the scale's face and spacing at the size a rail fits. */
+@container application (min-width:736px) {
+  .appWindow :is(.fileRail,.shelfRail) .appTitle {
+    font-size: clamp(30px,4.4cqw,46px);
+  }
 }
 
 .appWindow .content :is(select,input[type=search]) {
@@ -4941,7 +5040,7 @@ main {
 }
 
 .fileRail,.shelfRail {
-  padding: 24px 14px;
+  padding: var(--appPad) 14px;
   position: sticky;
   top: 0;
   background: #eeeafb;
@@ -4950,12 +5049,6 @@ main {
   min-width: 0;
 }
 
-.fileRail h2,.shelfRail h2 {
-  font-size: clamp(30px,4.4cqw,46px);
-  letter-spacing: -.065em;
-  line-height: 1.1;
-  margin: 0 8px 25px;
-}
 
 .fileRail nav,#app-library .lrTabs {
   display: flex;
@@ -4995,8 +5088,9 @@ main {
   color: #7555a8;
 }
 
+/* The pane's toolbar sticks to the top: its own padding stays when it does. */
 .fileList,.shelfBody {
-  padding: 0 clamp(17px,3.2cqw,42px) 30px;
+  padding: calc(var(--appPad) - 16px) var(--appPad) var(--appPad);
   min-width: 0;
 }
 
@@ -5004,7 +5098,7 @@ main {
   position: sticky;
   top: 0;
   z-index: 2;
-  padding: 21px 0 16px;
+  padding: 16px 0;
   background: #fffdf6;
   border-bottom: 1.5px solid var(--ink);
 }
@@ -5075,11 +5169,6 @@ main {
   background: #eee7fa;
 }
 
-#app-archive .paper {
-  width: min(100%,810px);
-  padding: 0 var(--pad) 65px;
-}
-
 #app-archive .texttools {
   background: #fffdf6;
   min-height: 54px;
@@ -5104,13 +5193,6 @@ main {
 
 #app-archive .paper header {
   padding: clamp(25px,4.5cqw,50px) 0 30px;
-}
-
-#app-archive .paper header h2 {
-  font-size: clamp(34px,6cqw,61px);
-  line-height: 1.03;
-  letter-spacing: -.055em;
-  margin: 15px 0 20px;
 }
 
 #app-archive .paper header small {
@@ -5164,12 +5246,6 @@ main {
   box-shadow: 0 0 0 100vmax #f3e3c4;
 }
 
-.shelfRail h2,.lrDetail h2 {
-  font-family: Georgia,serif;
-  letter-spacing: -.055em;
-  font-weight: normal;
-}
-
 #app-library .lrShelf {
   gap: 8px;
   min-height: 45px;
@@ -5208,8 +5284,8 @@ main {
 }
 
 #app-library #lrCurrent h3 {
-  font: normal clamp(24px,3cqw,33px)/1.1 Georgia,serif;
-  letter-spacing: -.045em;
+  font: var(--appHead);
+  letter-spacing: var(--appHeadTrack);
   margin: 0 0 16px;
 }
 
@@ -5293,31 +5369,19 @@ main {
   color: #8e4612;
 }
 
-#app-library .lrDetail {
-  max-width: 1030px;
-}
-
 #app-library .lrSpread {
   grid-template-columns: minmax(0,34%) minmax(0,1fr);
   gap: 6%;
-}
-
-#app-library .lrSpread h2 {
-  font: normal clamp(32px,4.7cqw,54px)/1.06 Georgia,serif !important;
-  letter-spacing: -.047em;
 }
 
 #app-library .lrSpread .lrSmall {
   color: #78481e;
 }
 
-#app-library .lrBy {
-  font: 500 16px/1.45 var(--sans);
-}
 
 .bookSynopsis {
   margin: 15px 0 0;
-  font: 20px/1.48 var(--serif);
+  font: var(--appLead);
 }
 
 #app-library .lrSpread dl {
@@ -5344,22 +5408,12 @@ main {
   --railColor: #828e94;
 }
 
-.imageIndex {
-  padding: 0 var(--pad) var(--pad);
-}
-
 .darkroomHead {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  padding: clamp(16px,3.7cqw,45px) 0 5px;
-}
-
-.darkroomHead h2 {
-  font-size: clamp(31px,5.5cqw,61px);
-  line-height: 1.12;
-  letter-spacing: -.062em;
+  padding: 0 0 5px;
 }
 
 #photoCount,.filmNum {
@@ -5517,17 +5571,6 @@ main {
   padding-bottom: 22px;
 }
 
-#app-vinyl .crateTop h2,#app-vinyl .albumSpread h2 {
-  font-family: Georgia,serif;
-  font-style: italic;
-  letter-spacing: -.06em;
-}
-
-#app-vinyl .crateTop h2 {
-  margin: 0;
-  line-height: 1;
-}
-
 .crateTop>.miniGlyph {
   font-size: clamp(28px,4.8cqw,51px);
 }
@@ -5676,20 +5719,17 @@ main {
   }
   .fileRail,.shelfRail {
     position: static;
-    padding: 19px 19px 0;
+    padding: var(--appPad) var(--appPad) 0;
     box-shadow: none;
     clip-path: none;
     background: none;
   }
-  .fileRail h2,.shelfRail h2 {
-    margin: 0;
-    font-size: 37px;
-  }
+
   .fileRail nav,.shelfRail>a {
     display: none;
   }
   .fileList,.shelfBody {
-    padding-inline: 19px;
+    padding-inline: var(--appPad);
   }
   .appWindow .fileTools,#app-library .lrTools {
     padding: 14px 0;
@@ -5742,9 +5782,7 @@ main {
   #app-library .lrSpread>.lrCover {
     width: min(48%,180px);
   }
-  #app-library .lrSpread h2 {
-    font-size: clamp(30px,6.5cqw,46px) !important;
-  }
+
   #app-gallery .contact:not(.photoRows) {
     grid-template-columns: repeat(auto-fill,minmax(142px,1fr));
   }
@@ -5787,9 +5825,7 @@ main {
     display: grid;
     grid-template-columns: 1fr auto;
   }
-  #app-gallery .imageIndex {
-    padding: 0 16px 25px;
-  }
+
   #app-gallery .darkroomHead {
     display: block;
   }
@@ -5826,12 +5862,8 @@ main {
     padding-inline: 7px;
     font-size: 14px;
   }
-  #app-archive .paper {
-    padding-inline: 18px;
-  }
-  #app-archive .paper header h2 {
-    font-size: 34px;
-  }
+
+
   #app-archive .texttools>div {
     gap: 0;
   }
@@ -5907,23 +5939,12 @@ main {
   --railColor: #806f87;
 }
 
-.synthPage {
-  max-width: 1140px;
-  margin: auto;
-  padding: clamp(18px,4cqw,44px);
-}
-
 .synthTitle {
   display: flex;
   gap: 12px;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 20px;
-}
-
-.synthTitle h2 {
-  font: bold clamp(34px,5.6cqw,57px)/1 var(--sans);
-  letter-spacing: -.065em;
 }
 
 #runningLamp,.scopeStrip,.deskKnobs label {
@@ -6098,7 +6119,6 @@ main {
 }
 
 #app-soundlab .soundNote {
-  font: 15px/1.48 var(--sans);
   max-width: 66ch;
   color: #d9d1da;
   border-top: 1px solid #6e6374;
@@ -6121,11 +6141,6 @@ main {
   --railColor: #829fcd;
 }
 
-#app-science .projectIndex h2,#app-science .instrument h2 {
-  font: normal clamp(41px,6.7cqw,72px)/1.04 Georgia,serif;
-  letter-spacing: -.05em;
-}
-
 #app-science .projectIndex h2 {
   border-bottom: 1px solid #98b8e88c;
   padding-bottom: 21px;
@@ -6145,14 +6160,9 @@ main {
   color: #d4f995;
 }
 
-#app-science .projectLink h3 {
-  font: normal clamp(25px,3.3cqw,37px)/1.1 Georgia,serif;
-  letter-spacing: -.044em;
-}
 
 #app-science .projectLink p {
   color: #c5ddff;
-  font: clamp(15px,1.7cqw,19px)/1.44 var(--sans);
 }
 
 #app-science .projectLink:hover .projectPic {
@@ -6200,9 +6210,6 @@ main {
   top: 15px;
 }
 
-#app-science .params p:first-child {
-  font: clamp(17px,2.1cqw,23px)/1.38 Georgia,serif;
-}
 
 #app-science #figMetric {
   flex-wrap: wrap;
@@ -6222,11 +6229,6 @@ main {
   color: #163e34;
 }
 
-#app-labs .projectIndex h2,#app-labs .instrument h2 {
-  letter-spacing: -.075em;
-  font-weight: 750;
-}
-
 #app-labs .projectPic,#app-labs .plotArea {
   border: 2px solid #142a25;
   box-shadow: 4px 5px 0 #1e473a;
@@ -6241,9 +6243,6 @@ main {
   margin: 23px 0 12px;
 }
 
-#app-labs .projectLink p {
-  font-weight: 450;
-}
 
 #app-labs .toolSplit {
   grid-template-columns: minmax(0,1.12fr) minmax(0,1fr);
@@ -6261,9 +6260,6 @@ main {
   border-radius: 6px;
 }
 
-#app-labs .params>p:first-child {
-  font: clamp(16px,1.85cqw,19px)/1.42 var(--sans);
-}
 
 .presetStrip {
   display: grid;
@@ -6323,7 +6319,6 @@ main {
 }
 
 .personalFile {
-  padding: var(--pad);
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -6351,15 +6346,20 @@ main {
   letter-spacing: .075em;
 }
 
-.idCard h2,.researchApp h2,.manual h2 {
+.idCard h2 {
   font-size: clamp(37px,6.25cqw,69px);
   line-height: 1;
   letter-spacing: -.066em;
   margin: 14px 0 22px;
 }
 
-.idCard p,.researchApp p {
+.idCard p {
   font: clamp(18px,2.35cqw,24px)/1.5 var(--serif);
+  margin: 0 0 18px;
+}
+
+.researchApp p {
+  font: var(--appLead);
   margin: 0 0 18px;
 }
 
@@ -6402,12 +6402,6 @@ main {
   color: #223545;
 }
 
-.researchApp,.manual {
-  padding: var(--pad);
-  max-width: 930px;
-  margin: auto;
-}
-
 .researchMark {
   display: flex;
   gap: 13px;
@@ -6416,11 +6410,6 @@ main {
 
 .researchMark>svg {
   width: 49px;
-}
-
-.researchApp h2 {
-  font-family: Georgia,serif;
-  font-weight: normal;
 }
 
 .researchIndex {
@@ -6449,7 +6438,7 @@ main {
 }
 
 .researchApp p.researchNote {
-  font: 16px/1.45 var(--sans);
+  font: var(--appBody);
 }
 
 .researchApp .push {
@@ -6469,7 +6458,6 @@ main {
 
 #app-book .bookInfo {
   min-height: 100%;
-  max-width: 1050px;
   align-items: center;
   gap: 7%;
 }
@@ -6486,14 +6474,6 @@ main {
   margin-bottom: 14px;
 }
 
-#app-book .bookInfo h2 {
-  line-height: 1;
-  font-size: clamp(39px,6.8cqw,81px);
-}
-
-#app-book .bookInfo p {
-  font-size: clamp(17px,2.4cqw,23px);
-}
 
 #app-book .refs a {
   color: #ffcfab;
@@ -6553,9 +6533,8 @@ main {
 }
 
 .gameLink h3 {
-  font-size: clamp(23px,3.4cqw,38px);
-  line-height: 1.1;
-  letter-spacing: -.045em;
+  font: var(--appHead);
+  letter-spacing: var(--appHeadTrack);
 }
 
 .gameLink h3 .icon {
@@ -6565,8 +6544,7 @@ main {
 
 .gameLink p {
   margin: 12px 0 20px;
-  font-size: clamp(15px,1.75cqw,20px);
-  line-height: 1.45;
+  font: var(--appBody);
 }
 
 .gameLink .push {
@@ -6597,11 +6575,6 @@ main {
 
 .manualTitle svg {
   width: 58px;
-}
-
-.manualTitle h2 {
-  margin: 0;
-  font-size: clamp(32px,5.7cqw,60px);
 }
 
 .manual details {
@@ -6712,9 +6685,7 @@ main {
 }
 
 @container(max-width:510px) {
-  .synthPage {
-    padding: 15px;
-  }
+
   #app-soundlab .soundPanel {
     padding: 14px 10px;
   }
@@ -6777,9 +6748,7 @@ main {
     width: 45px;
     flex: none;
   }
-  #app-science .instrument h2,#app-labs .instrument h2 {
-    font-size: 34px;
-  }
+
   #app-science .projectPic,#app-labs .projectPic {
     aspect-ratio: 1.29;
   }
@@ -6869,11 +6838,11 @@ main {
 
 .space #library.win #lrPocket {
   display: grid !important;
-  grid-template-rows: auto minmax(0,1fr) !important;
+  grid-template-rows: auto auto !important;
   gap: 0 !important;
   padding: 0 !important;
   width: 100%;
-  height: 100%;
+  height: auto;
   max-width: none !important;
   margin: 0;
 }
@@ -6971,33 +6940,26 @@ main {
     --x: .003;
     --w: .26;
     --y: 2.1%;
-    --h: 42.5%;
   }
-  .space #library.win:not(.enlarged) .inside {
-    container-type: size;
-  }
-  .space #library.win:not(.enlarged) #lrPocket {
-    padding-bottom: clamp(12px,3.2vh,36px) !important;
-    min-height: 170px;
-  }
+
   .space #library.win:not(.enlarged) .pocketHead {
-    padding: clamp(6px,2.8cqh,12px) 4.2cqw;
+    padding: clamp(6px,2.8cqw,12px) 4.2cqw;
   }
   .space #library.win:not(.enlarged) .lrPair a {
-    grid-template-columns: clamp(31px,min(20cqw,22cqh),90px) minmax(0,1fr);
+    grid-template-columns: clamp(31px,20cqw,90px) minmax(0,1fr);
     padding: 2px 9.8cqw 2px 4.2cqw;
     gap: 3.8cqw;
   }
   .space #library.win:not(.enlarged) .currentText {
-    gap: clamp(2px,1.55cqh,7px);
+    gap: clamp(2px,1.55cqw,7px);
   }
   .space #library.win:not(.enlarged) .currentText strong {
-    font: 650 clamp(12px,min(5.32cqw,5.85cqh),21px)/1.12 var(--sans);
+    font: 650 clamp(12px,5.32cqw,21px)/1.12 var(--sans);
     letter-spacing: -.034em;
     text-wrap: pretty;
   }
   .space #library.win:not(.enlarged) .currentLong,.space #library.win:not(.enlarged) .currentShort {
-    font: clamp(11px,min(4.5cqw,4.68cqh),16px)/1.22 var(--sans);
+    font: clamp(11px,4.5cqw,16px)/1.22 var(--sans);
     letter-spacing: -.01em;
   }
   .space #library.win.enlarged #lrPocket {
@@ -7076,14 +7038,8 @@ main {
   letter-spacing: .065em;
 }
 
-.story8 h2 {
-  margin: 5px 0 0;
-  font: 700 clamp(38px,8.8cqw,78px)/1 var(--sans);
-  letter-spacing: -.072em;
-}
-
 .storyCopy p {
-  font: clamp(19px,2.55cqw,24px)/1.48 var(--serif);
+  font: var(--appRead);
   text-wrap: pretty;
 }
 
@@ -7221,9 +7177,7 @@ main {
 }
 
 @container(max-width:380px) {
-  #app-about .story8 {
-    padding: 20px 17px 28px;
-  }
+
   .episode8 {
     grid-template-columns: 26cqw minmax(0,1fr);
     padding: 12px;
@@ -7310,10 +7264,6 @@ main {
 
 #app-archive .fileWords {
   display: block;
-}
-
-#app-archive .paper header h2 {
-  text-wrap: balance;
 }
 
 #app-archive .paper .words :is(pre,table) {
@@ -7589,11 +7539,9 @@ main {
     width: 100%;
   }
   #app-library .shelfBody,#app-archive .fileList {
-    padding-inline: clamp(14px,4.6cqw,24px);
+    padding-inline: var(--appPad);
   }
-  .fileRail,.shelfRail {
-    padding-inline: clamp(14px,4.6cqw,24px);
-  }
+
   #app-library .lrFind,#app-archive .fileTools,#app-gallery .catalogTools {
     gap: 9px;
   }
@@ -7712,9 +7660,7 @@ main {
   #app-gallery .caption button {
     padding-inline: 8px;
   }
-  #app-archive .paper {
-    padding-inline: 14px;
-  }
+
   #app-archive .texttools button {
     padding-inline: 0;
   }

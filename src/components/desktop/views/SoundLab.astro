@@ -11,8 +11,8 @@ const { tunes, intervals } = await buildSource();
 const [name, p, q] = tunes[0] as [string, number, number];
 ---
 
-<section class="synthPage">
-  <header class="synthTitle"><h2>Sound Lab</h2><span id="runningLamp">Stopped</span></header>
+<section class="appPage synthPage">
+  <header class="synthTitle"><h2 class="appTitle">Sound Lab</h2><span id="runningLamp">Stopped</span></header>
   <div class="soundPanel">
     <div class="scopeHead between"><div><small id="intervalName">{intervals[0]}</small><h3 id="studyName">{name}</h3></div><span id="ratioRead">{`${p} ∶ ${q}`}</span></div>
     <svg id="soundScope" width={scopeSize.width} height={scopeSize.height} viewBox={`0 0 ${scopeSize.width} ${scopeSize.height}`} preserveAspectRatio="none" role="img" aria-label="Frequency ratio display"><Shapes shapes={scopeFrame(p, q, "waves", 0)} /></svg>

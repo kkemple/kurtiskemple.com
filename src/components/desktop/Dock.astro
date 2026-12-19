@@ -6,7 +6,7 @@
  */
 import Key from "./Key.astro";
 import Glyph from "./Glyph.astro";
-import { appIds, apps, previewIds, previewNames, previewPaint, sections } from "../../desktop/shared/desk";
+import { appIds, apps, previewIds, previewNames, previewPaint, sections, startOpen } from "../../desktop/shared/desk";
 import type { DeskState } from "./state";
 
 interface Props {
@@ -25,7 +25,7 @@ const tabClass = (id: string) => (state.active === id ? "on" : "");
   }
   {
     previewIds.map((id) => (
-      <Key action={`switch:${id}`} class={tabClass(id)} hidden={state.preview === id || sections[id] === state.app}>
+      <Key action={`switch:${id}`} class={tabClass(id)} hidden={state.preview === id || sections[id] === state.app || !startOpen.includes(id)}>
 <i style={`--paint:${previewPaint[id]}`} />{previewNames[id]}</Key>
     ))
   }
