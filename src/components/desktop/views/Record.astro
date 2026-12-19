@@ -16,7 +16,7 @@ const [artist, title, year, format, pressing, , ink, , discogs, spotify] = recor
 const count = records.length;
 ---
 
-<section class="collection waxDetail">
+<section class="appPage collection waxDetail">
   <div class="lrNav between">
     <SectionBack parent="vinyl" label="Vinyl" /><span>{`${i + 1} / ${count}`}</span>
     <div class="row"><Key action={`otherAlbum:${(i - 1 + count) % count}`} label="Previous record" hidden={count < 2}><Glyph icon="l" /></Key><Key action={`otherAlbum:${(i + 1) % count}`} label="Next record" hidden={count < 2}><Glyph icon="r" /></Key></div>
@@ -25,7 +25,7 @@ const count = records.length;
     <div class="albumOut"><span class="blackDisc" style={`--press:${ink}`} data-face="A"></span><Sleeve n={i} /></div>
     <div>
       <p>{artist}</p>
-      <h2>{title}</h2>
+      <h2 class="appTitle">{title}</h2>
       <div class="monoLine">{`${year} · ${format}`}</div>
       <p class="pressing">{pressing}</p>
       {

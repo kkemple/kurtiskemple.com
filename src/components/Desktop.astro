@@ -115,14 +115,6 @@ const dataUrl = `/desktop-data.js?v=${version}`;
         if (matchMedia("(max-width:850px),(max-height:585px)").matches) {
           for (const win of main.querySelectorAll(".win.enlarged")) win.classList.remove("enlarged");
           main.classList.toggle("inApp", !!main.querySelector(".appWindow:not([hidden])"));
-        } else {
-          // Keep the Science title clear of the greeting when it wraps (app.js: clearTitle).
-          const area = main.querySelector(".space"),
-            hello = main.querySelector("#hello");
-          if (!hello.hidden) {
-            const limit = Math.min(area.clientHeight * 0.56, area.clientHeight - 219);
-            area.style.setProperty("--under", Math.max(0, Math.min(limit, hello.offsetTop + hello.offsetHeight + 11)) + "px");
-          }
         }
       })();
     </script>

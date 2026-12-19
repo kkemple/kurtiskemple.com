@@ -2,7 +2,7 @@
 /** A window on the desktop. Its app opens full screen in its place. */
 import Key from "./Key.astro";
 import ViewLink from "./ViewLink.astro";
-import { extraIds, previewNames, sections, viewTitles, type PreviewId } from "../../desktop/shared/desk";
+import { extraIds, previewNames, sections, startOpen, viewTitles, type PreviewId } from "../../desktop/shared/desk";
 import { zIndex, type DeskState } from "./state";
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
 }
 const { id, state } = Astro.props;
 const name = previewNames[id];
-const hidden = state.preview === id;
+const hidden = state.preview === id || !startOpen.includes(id);
 ---
 
 <section

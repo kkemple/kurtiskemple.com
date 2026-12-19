@@ -1,0 +1,15 @@
+---
+/** The Games window on the desktop: each game, opening on its own page. */
+import { Image } from "astro:assets";
+import Glyph from "../Glyph.astro";
+import { games } from "../../../data/games";
+import { pad } from "../lib";
+---
+
+<div class="gameHome">
+  {
+    games.map((game, i) => (
+      <a href={game.path} class="gameRow"><span class="gameThumb"><Image src={game.shot} alt="" widths={[240, 480]} sizes="240px" /></span><span><small>{`${game.kind.toUpperCase()} / ${pad(i + 1)}`}</small><strong>{game.title}</strong></span><Glyph icon="r" /></a>
+    ))
+  }
+</div>

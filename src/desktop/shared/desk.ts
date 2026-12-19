@@ -28,6 +28,8 @@ export const previewNames = {
   library: "Library",
   vinyl: "Vinyl",
   labs: "Labs",
+  research: "Research",
+  games: "Games",
 } as const;
 export type PreviewId = keyof typeof previewNames;
 export const previewIds = Object.keys(previewNames) as PreviewId[];
@@ -41,6 +43,8 @@ export const previewPaint: Record<PreviewId, string> = {
   library: "#f8d287",
   vinyl: "#faad90",
   labs: "#a1e4b0",
+  research: "#f9da8b",
+  games: "#9fe3ec",
 };
 /** The app each preview opens full screen. */
 export const sections = {
@@ -52,8 +56,12 @@ export const sections = {
   science: "science",
   labs: "labs",
   vinyl: "vinyl",
+  research: "research",
+  games: "games",
 } as const;
-export const extraIds = ["library", "vinyl", "labs"];
+export const extraIds = ["library", "vinyl", "labs", "research", "games"];
+/** The windows a fresh desktop opens with. The rest open from their icons, the menus or the dock. */
+export const startOpen: PreviewId[] = ["hello", "notes", "photo", "research"];
 
 /** Apps: [name, paint, glyph, x %, y %, width %, height %]. */
 export const apps = {
@@ -155,7 +163,7 @@ export const menus: Record<string, [string, string][]> = {
     ["Reset layout", "reset"],
   ],
   // The Window menu lists windows in their reading order, not the dock's.
-  Window: (["hello", "photo", "notes", "music", "science", "library", "vinyl", "labs"] as const).map((id) => [previewNames[id], "open:" + id]),
+  Window: (["hello", "photo", "notes", "research", "music", "science", "library", "vinyl", "labs", "games"] as const).map((id) => [previewNames[id], "open:" + id]),
   Help: [
     ["Using this site", "help"],
     ["My story", "about"],
@@ -169,6 +177,7 @@ export const menuNames = ["File", "View", "Window", "Help", "Menu"];
 /** Stacking order on a fresh desktop, bottom first: the apps, then the previews. */
 export const initialOrder = [
   ...appIds.map((id) => "app-" + id),
+  "games",
   "library",
   "photo",
   "vinyl",
@@ -176,5 +185,6 @@ export const initialOrder = [
   "labs",
   "music",
   "science",
+  "research",
   "hello",
 ];

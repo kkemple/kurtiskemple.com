@@ -6,11 +6,11 @@ import { buildSource } from "../../../desktop/source";
 const { essays } = await buildSource();
 ---
 
-<section class="collection bookInfo">
+<section class="appPage collection bookInfo">
   <div class="bookart"><small>Kurtis Kemple</small><b>Effective<br />DevRel</b><div></div><strong>Apress</strong></div>
   <div>
     <small class="eyebrow">Kurtis Kemple · Apress</small>
-    <h2>Effective DevRel</h2>
+    <h2 class="appTitle">Effective DevRel</h2>
     <p>How do you decide what a developer relations team should work on? How do you know whether it worked?</p>
     <p>I wrote this book about the strategy, day-to-day operations, and measurement behind developer relations.</p>
     <div class="refs"><Ext to="book">Find the book at Springer ↗</Ext>{essays.metrics >= 0 && <ViewLink code={`read:${essays.metrics}`}>Read my guide to metrics →</ViewLink>}</div>

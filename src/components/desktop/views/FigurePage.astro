@@ -16,12 +16,12 @@ const state = figureDefaults(n);
 const fig = diagram(n, state);
 ---
 
-<section class="collection instrument">
+<section class="appPage collection instrument">
   <div class="between">
     <SectionBack parent="science" label="Science" />
     <div class="row"><Key action="figStep:-1" label="Previous figure"><Glyph icon="l" /></Key><span class="monoLine">Fig. {figureNumbers[n]}</span><Key action="figStep:1" label="Next figure"><Glyph icon="r" /></Key></div>
   </div>
-  <h2>{p.title}</h2>
+  <h2 class="appTitle">{p.title}</h2>
   <div class="toolSplit">
     <div class="plotBlue"><div id="figurePlot" role="img" tabindex="0" aria-label={`${p.title}. Drag or use arrow keys to rotate.`}><Figure n={n} /></div><div id="figMetric"><span>{fig.caption}</span><span>{fig.legend}</span></div></div>
     <div class="params">

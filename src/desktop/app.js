@@ -10,7 +10,7 @@ import { drawShapes } from './shared/shapes';
 import { diagram, figureDefaults, figureDownload, figureNumbers, paramLabel } from './shared/figures';
 import { labDownload, plotLab } from './shared/labs';
 import { scopeFrame, waveFrame } from './shared/scope';
-import { appFor, initialOrder, parentView as sectionsParent, sections as sections6, viewTitles as menus } from './shared/desk';
+import { appFor, initialOrder, parentView as sectionsParent, sections as sections6, startOpen, viewTitles as menus } from './shared/desk';
 
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
@@ -1365,7 +1365,6 @@ function shrinkApp(w) {
   dropApp(w);
   front(p);
   syncPathToTop();
-  clearTitle();
 }
 // A desktop icon: show that app's window at its desktop size.
 function showWindow(section) {
@@ -1377,7 +1376,6 @@ function showWindow(section) {
   front(p);
   paintLayers();
   syncPathToTop();
-  clearTitle();
 }
 // □ and double-click: a preview opens full screen, a full-screen app shrinks back.
 function maximize(w) {
@@ -1477,13 +1475,12 @@ function resetDesktop() {
       w.setAttribute('style', w.defaultStyle);
     } else w.removeAttribute('style');
     w.classList.remove('enlarged', 'active', 'dragging');
-    w.hidden = isApp(w);
+    w.hidden = isApp(w) || !startOpen.includes(w.id);
     w.dataset.min = 'n';
   });
   layers = initialLayers();
   paintLayers();
   syncPathToTop();
-  clearTitle();
   area.scrollTop = 0;
   $('.dock').scrollLeft = 0;
   windows.forEach(fitWindow);
@@ -1525,27 +1522,9 @@ function fitWindow(w) {
   }
 }
 // Leave the Science title exposed if the greeting wraps to an extra line.
-function clearTitle() {
-  const hello = $('#hello');
-  if (
-    small() ||
-    hello.hidden ||
-    hello.classList.contains('enlarged') ||
-    hello.style.top ||
-    hello.style.width
-  )
-    return;
-  const limit = Math.min(area.clientHeight * 0.56, area.clientHeight - 219);
-  area.style.setProperty(
-    '--under',
-    Math.max(0, Math.min(limit, hello.offsetTop + hello.offsetHeight + 11)) + 'px',
-  );
-}
 const fit = new ResizeObserver((changes) => {
-  if (changes.some((c) => c.target === area || c.target.id === 'hello')) clearTitle();
-  for (const entry of changes) if (entry.target !== area) fitWindow(entry.target);
+  for (const entry of changes) fitWindow(entry.target);
 });
-fit.observe(area);
 windows.forEach((w) => fit.observe(w));
 function zoom(w) {
   if (w.id === 'science') {

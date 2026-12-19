@@ -25,7 +25,7 @@ const topics = [
 ];
 ---
 
-<section class="manual">
-  <div class="manualTitle"><Fragment set:html={mac} /><h2>Desktop help</h2></div>
+<section class="appPage narrow manual">
+  <div class="manualTitle"><Fragment set:html={mac} /><h2 class="appTitle">Desktop help</h2></div>
   {topics.map(([h, t], i) => <details open={i === 0}><summary>{h}</summary><p>{t}</p></details>)}
 </section>

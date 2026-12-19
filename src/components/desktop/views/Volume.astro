@@ -30,7 +30,7 @@ const facts = [
 const brief = (briefs as Record<string, string[]>)[b.id];
 ---
 
-<section class="collection lrDetail">
+<section class="appPage collection lrDetail">
   <div class="lrNav between">
     <SectionBack parent="library" label="Library" /><span>{`${group.indexOf(b) + 1} / ${group.length}`}</span>
     <div class="row"><Key action="turnbook:-1" label="Previous book" hidden={group.length < 2}><Glyph icon="l" /></Key><Key action="turnbook:1" label="Next book" hidden={group.length < 2}><Glyph icon="r" /></Key></div>
@@ -39,7 +39,7 @@ const brief = (briefs as Record<string, string[]>)[b.id];
     <Jacket book={b} />
     <div>
       <div class="lrSmall">{shelfStatus[b.shelf]}</div>
-      <h2>{b.title}</h2>
+      <h2 class="appTitle">{b.title}</h2>
       <p class="lrBy">{[credit(b), ...b.additionalAuthors].join(", ")}</p>
       {brief ? <p class="bookSynopsis">{brief[1]}</p> : null}
       <Stars rating={b.rating} />

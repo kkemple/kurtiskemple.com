@@ -1,0 +1,12 @@
+---
+/** The Research window on the desktop: the published paper and where the work lives. */
+import Ext from "../Ext.astro";
+import Glyph from "../Glyph.astro";
+import { researchArt } from "../../../desktop/shared/art";
+---
+
+<div class="researchHome">
+  <div class="researchLead"><Fragment set:html={researchArt} /><p>I study the mathematics of physical systems. My work on black hole thermodynamics appeared in <i>Physics Letters B</i>.</p></div>
+  <Ext to="doi" class="researchRow"><small>Publication</small><span>Physics Letters B · 140493</span><Glyph icon="up" /></Ext>
+  <Ext to="https://orcid.org/0009-0001-1482-6335" class="researchRow"><small>Research profile</small><span>ORCID · 0009-0001-1482-6335</span><Glyph icon="up" /></Ext>
+</div>
