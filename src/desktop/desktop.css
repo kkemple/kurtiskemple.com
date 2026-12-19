@@ -2705,19 +2705,19 @@ main {
     min-width: 0;
     width: 10%;
     display: grid;
-    grid-auto-rows: calc((100dvh - 108px)/10);
+    grid-auto-rows: calc((100dvh - 108px)/11);
     gap: 0;
     align-items: center;
   }
   .space .sideApps {
-    top: calc(2% + (100dvh - 108px)*6/10);
+    top: calc(2% + (100dvh - 108px)*6/11);
     right: auto;
   }
   .space .apps button {
     gap: 3px;
   }
   .space .apps svg {
-    width: clamp(28px,calc((100dvh - 108px)/10 - 27px),52px);
+    width: clamp(22px,calc((100dvh - 108px)/11 - 27px),52px);
   }
   .space .apps span {
     font-size: 10px;

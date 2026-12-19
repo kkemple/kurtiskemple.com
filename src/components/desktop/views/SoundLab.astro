@@ -1,41 +1,17 @@
 ---
-/** Sound Lab, on its first study and stopped. The scope is an SVG the desktop redraws as a study plays. */
-import Key from "../Key.astro";
-import Glyph from "../Glyph.astro";
-import Shapes from "../Shapes.astro";
-import { scopeFrame, scopeSize } from "../../../desktop/shared/scope";
-import { buildSource } from "../../../desktop/source";
-import { pad } from "../lib";
-
-const { tunes, intervals } = await buildSource();
-const [name, p, q] = tunes[0] as [string, number, number];
+/**
+ * Sound Lab: a groovebox of four machines on one clock. src/soundlab/ui.ts
+ * builds the instrument into [data-groove] when the view opens.
+ */
 ---
 
-<section class="appPage synthPage">
-  <header class="synthTitle"><h2 class="appTitle">Sound Lab</h2><span id="runningLamp">Stopped</span></header>
-  <div class="soundPanel">
-    <div class="scopeHead between"><div><small id="intervalName">{intervals[0]}</small><h3 id="studyName">{name}</h3></div><span id="ratioRead">{`${p} ∶ ${q}`}</span></div>
-    <svg id="soundScope" width={scopeSize.width} height={scopeSize.height} viewBox={`0 0 ${scopeSize.width} ${scopeSize.height}`} preserveAspectRatio="none" role="img" aria-label="Frequency ratio display"><Shapes shapes={scopeFrame(p, q, "waves", 0)} /></svg>
-    <div class="scopeStrip">
-      <div><Key action="scope:waves" pressed={true}>Waves</Key><Key action="scope:xy" pressed={false}>X / Y</Key></div>
-      <span id="scopeLegend"><span data-scope="waves">High + low</span><span data-scope="xy" hidden>Phase portrait</span></span>
-    </div>
+<section class="appPage grooveApp">
+  <header class="grooveHead">
+    <h2 class="appTitle">Sound Lab</h2>
+    <p>Four little machines, one beat. Tap pads, light up steps, hold an effect. Save a link or download a WAV.</p>
+  </header>
+  <div data-groove>
+    <p class="gbxBoot">Warming up the machines…</p>
+    <noscript>Sound Lab needs JavaScript and Web Audio.</noscript>
   </div>
-  <div class="deskKnobs">
-    <div class="scopeTools">
-      <Key action="tone:-1" label="Previous study"><Glyph icon="l" /></Key>
-      <Key action="play" class="bigPlay" label={`Play ${name}`} pressed={false}>Play</Key>
-      <Key action="tone:1" label="Next study"><Glyph icon="r" /></Key>
-    </div>
-    <label>Speed<select id="studioRate" aria-label="Loop speed">{[0.5, 0.75, 1, 1.25, 1.5].map((n) => <option value={n} selected={n === 1}>{n}×</option>)}</select></label>
-    <label>Volume<input id="studioVolume" aria-label="Volume" type="range" min="0" max="100" value="32" /></label>
-  </div>
-  <div class="studyList">
-    {
-      tunes.map(([title, a, b], i) => (
-        <Key action={`study:${i}`} class="studyRow" pressed={i === 0}><span>{pad(i + 1)}</span><strong>{title}</strong><span>{intervals[i]}</span><b>{`${a} ∶ ${b}`}</b></Key>
-      ))
-    }
-  </div>
-  <p class="soundNote" id="ratioNote">For every <span data-voice="q">{q}</span> cycles of the lower voice, the higher voice completes <span data-voice="p">{p}</span>. <span data-scope="waves">Switch to X / Y to trace one voice against the other.</span><span data-scope="xy" hidden>The two voices set the horizontal and vertical positions of the moving point.</span></p>
 </section>

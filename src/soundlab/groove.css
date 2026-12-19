@@ -1,0 +1,912 @@
+/* Sound Lab's groovebox (src/soundlab/ui.ts). A dark instrument panel with
+   pastel faceplates and cream keys, in the desktop's own colors. The panel is
+   dark in both themes, like the old Sound Lab's. */
+
+#app-soundlab .grooveApp {
+  padding: clamp(14px, 2.4cqw, 30px);
+}
+
+.grooveHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.grooveHead .appTitle {
+  margin: 0;
+  font-size: clamp(30px, 4cqw, 46px);
+}
+
+.grooveHead p {
+  margin: 0;
+  max-width: 52ch;
+  font: var(--appBody);
+  color: color-mix(in srgb, currentColor 72%, transparent);
+}
+
+.gbxBoot {
+  font: 12px var(--mono);
+}
+
+.gbx {
+  --panel: #151628;
+  --rim: #696379;
+  --lcd: #0e0f1f;
+  --lcdInk: #e9e4d2;
+  --key: #fffbed;
+  --keyInk: #22223d;
+  --well: #2a2843;
+  container: gbx / inline-size;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: var(--panel);
+  color: var(--lcdInk);
+  border: 1px solid var(--rim);
+  border-radius: 10px;
+  box-shadow: inset 0 2px 4px #05040c, 4px 5px 0 #22223de6;
+  font: 12px/1.3 var(--mono);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gbx button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.gbx :focus-visible {
+  outline: 2px solid #ffe682;
+  outline-offset: 2px;
+}
+
+.gbx kbd {
+  font: 10px var(--mono);
+  opacity: .55;
+}
+
+/* Display: scope, readout, clock */
+.gbxDisplay {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  min-height: 118px;
+}
+
+.gbxScreen {
+  position: relative;
+  min-height: 112px;
+  border: 1px solid #4d5066;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #232341;
+}
+
+.gbxScope {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gbxScopeModes {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  border: 1px solid #67627b;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.gbxScopeModes button {
+  padding: 3px 8px;
+  background: #151628cc;
+  border: 0;
+  font-size: 11px;
+}
+
+.gbxScopeModes [aria-pressed=true] {
+  background: #b3eed5;
+  color: #191b2a;
+}
+
+.gbxLcd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--lcd);
+  border: 1px solid #3b3a55;
+  border-radius: 4px;
+  min-width: 0;
+}
+
+.gbxLcdTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.gbxWho {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gbxWho::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border: 1px solid #0007;
+  background: var(--paint);
+}
+
+.gbxChip {
+  padding: 2px 8px;
+  background: #ffe682;
+  color: #22223d !important;
+  border: 0;
+  border-radius: 3px;
+}
+
+.gbxReads {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 12px;
+}
+
+.gbxRead {
+  color: var(--k);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gbxRead.locked::after {
+  content: ' ●';
+  color: #ffe682;
+}
+
+.gbxHint {
+  margin: auto 0 0;
+  color: #b5b6d3;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.gbxClock {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+  min-width: 176px;
+}
+
+.gbxClockTop,
+.gbxClockMid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gbxBpm {
+  font: 700 30px/1 var(--mono);
+  letter-spacing: -.04em;
+  color: #ffe682;
+  cursor: ns-resize;
+  touch-action: none;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.gbxBpm::after {
+  content: ' BPM';
+  font: 10px var(--mono);
+  letter-spacing: 0;
+  color: #b5b6d3;
+}
+
+.gbxMood {
+  padding: 3px 9px;
+  background: var(--well);
+  border: 1px solid var(--rim);
+  border-radius: 3px;
+}
+
+.gbxLamp {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: #b5b6d3;
+}
+
+.gbxLamp::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #bcadbd;
+}
+
+.gbxLamp.lit::before {
+  background: #a8ffd3;
+  box-shadow: 0 0 8px #78ffbcad;
+}
+
+.gbxSlots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.gbxSlot {
+  position: relative;
+  padding: 5px 2px;
+  font-size: 11px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--well);
+  border: 1px solid var(--rim);
+  border-radius: 3px;
+  font-weight: 700 !important;
+  text-align: center;
+  opacity: .6;
+}
+
+.gbxSlot.filled {
+  opacity: 1;
+}
+
+.gbxSlot.sel {
+  background: var(--key);
+  color: var(--keyInk) !important;
+  border-color: var(--keyInk);
+}
+
+.gbxSlot.now::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #a8ffd3;
+}
+
+.gbxChain {
+  color: #b5b6d3;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Body: rack, faceplate, effects */
+.gbxBody {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr) minmax(150px, 190px);
+  gap: 10px;
+}
+
+.gbxRack {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.gbxCard {
+  position: relative;
+  display: grid;
+}
+
+.gbxDevice {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: 1px 8px;
+  align-items: center;
+  text-align: left;
+  padding: 8px 30px 8px 9px;
+  background: var(--well);
+  border: 1px solid var(--rim);
+  border-radius: 5px;
+  transition: background .08s, transform .08s;
+}
+
+.gbxDevice i {
+  grid-row: span 2;
+  width: 12px;
+  height: 30px;
+  border-radius: 2px;
+  background: var(--paint);
+  border: 1px solid #0006;
+}
+
+.gbxDevice b {
+  font-size: 13px;
+}
+
+.gbxDevice small {
+  font-size: 10px;
+  color: #b5b6d3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gbxCard.sel .gbxDevice {
+  background: var(--paint);
+  color: var(--keyInk) !important;
+  border-color: var(--keyInk);
+  box-shadow: 2px 2px 0 #05040c;
+}
+
+.gbxCard.sel .gbxDevice small {
+  color: #22223dcc;
+}
+
+.gbxCard.hit .gbxDevice i {
+  animation: gbxBlink .14s steps(1);
+}
+
+.gbxCard.muted .gbxDevice {
+  opacity: .5;
+}
+
+.gbxMute {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  font-size: 10px !important;
+  background: #0e0f1f;
+  border: 1px solid var(--rim);
+  border-radius: 3px;
+}
+
+.gbxMute[aria-pressed=true] {
+  background: #ff8f7e;
+  color: #22223d !important;
+}
+
+@keyframes gbxBlink {
+  0% { background: #fff; box-shadow: 0 0 10px #fff; }
+}
+
+.gbxFace {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  background: var(--paint);
+  color: var(--keyInk);
+  border: 2px solid var(--keyInk);
+  border-radius: 8px;
+  box-shadow: inset 0 -3px 0 #22223d33;
+  transition: background .15s;
+}
+
+.gbxKnobs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 8px;
+  align-content: start;
+}
+
+.gbxKnob {
+  --v: .5;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  cursor: ns-resize;
+  touch-action: none;
+  border-radius: 6px;
+}
+
+.gbxKnob i {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: conic-gradient(from 225deg, var(--k) calc(var(--v) * 270deg), #22223d55 0 270deg, transparent 0);
+}
+
+.gbxKnob i::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: #22223d;
+  box-shadow: inset 0 -2px 0 #000a, 0 1px 0 #fff6;
+}
+
+.gbxKnob i::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1.5px);
+  top: 8px;
+  width: 3px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--k);
+  transform-origin: 50% 15px;
+  rotate: calc(-135deg + var(--v) * 270deg);
+}
+
+.gbxKnob span {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.gbxKnob.locked i {
+  box-shadow: 0 0 0 2px #ffe682;
+}
+
+.gbxVol i {
+  width: 34px;
+  height: 34px;
+}
+
+.gbxVol i::after {
+  top: 6px;
+  height: 9px;
+  transform-origin: 50% 11px;
+}
+
+.gbxVol span {
+  color: #b5b6d3;
+}
+
+.gbxTools {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+}
+
+.gbxTools[hidden] {
+  display: none;
+}
+
+.gbxSampleName {
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gbxTool {
+  display: block;
+  padding: 6px 4px;
+  text-align: center;
+  background: var(--key);
+  border: 1px solid var(--keyInk);
+  border-radius: 3px;
+  box-shadow: 0 2px 0 var(--keyInk);
+  font-size: 11px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.gbxTool.on {
+  background: #ff8f7e;
+}
+
+.gbxFile {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.gbxTool:has(.gbxFile:focus-visible) {
+  outline: 2px solid #22223d;
+  outline-offset: 2px;
+}
+
+.gbxPads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gbxPad {
+  position: relative;
+  height: 56px;
+  display: grid;
+  align-content: space-between;
+  justify-items: start;
+  padding: 6px 7px;
+  background: var(--key);
+  color: var(--keyInk) !important;
+  border: 1px solid var(--keyInk);
+  border-radius: 5px;
+  box-shadow: 0 3px 0 var(--keyInk);
+  touch-action: none;
+  text-align: left;
+  transition: transform .04s, box-shadow .04s;
+}
+
+.gbxPad span {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.gbxPad kbd {
+  justify-self: end;
+}
+
+.gbxPad:active,
+.gbxPad.hit {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--keyInk);
+}
+
+.gbxPad.hit {
+  animation: gbxPadHit .16s ease-out;
+}
+
+@keyframes gbxPadHit {
+  0% { background: #fff; box-shadow: 0 1px 0 var(--keyInk), 0 0 0 3px #fff8; }
+}
+
+.gbxPad.sel {
+  box-shadow: 0 3px 0 var(--keyInk), inset 0 0 0 3px var(--keyInk);
+}
+
+.gbxPad.sel.hit,
+.gbxPad.sel:active {
+  box-shadow: 0 1px 0 var(--keyInk), inset 0 0 0 3px var(--keyInk);
+}
+
+.gbxFxPads {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-content: start;
+}
+
+.gbxFx {
+  display: grid;
+  align-content: space-between;
+  justify-items: start;
+  min-height: 50px;
+  padding: 7px 8px;
+  text-align: left;
+  background: var(--well);
+  border: 1px solid var(--rim);
+  border-radius: 5px;
+  box-shadow: 0 3px 0 #05040c;
+  touch-action: none;
+}
+
+.gbxFx kbd {
+  justify-self: end;
+}
+
+.gbxFx[aria-pressed=true] {
+  background: #f7afca;
+  color: #22223d !important;
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #05040c, 0 0 14px #f7afca88;
+}
+
+/* Steps */
+.gbxSteps {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.gbxStep {
+  position: relative;
+  height: 40px;
+  padding: 0;
+  background: var(--well);
+  border: 1px solid var(--rim);
+  border-radius: 4px;
+}
+
+.gbxStep:nth-child(4n+1) {
+  border-color: #9b94b0;
+}
+
+.gbxStep:nth-child(4n+1)::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #9b94b0;
+}
+
+.gbxStep.any {
+  background: color-mix(in srgb, var(--paint) 28%, var(--well));
+}
+
+.gbxStep.mine {
+  background: var(--paint);
+  border-color: var(--keyInk);
+}
+
+.gbxStep.now {
+  box-shadow: 0 0 0 2px var(--lcdInk), 0 0 12px #fffbed99;
+}
+
+.gbxStep.lock i {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffe682;
+  box-shadow: 0 0 0 1px #22223d;
+}
+
+.gbxStep.latched {
+  outline: 2px dashed #ffe682;
+  outline-offset: 2px;
+  animation: gbxLatch 1s steps(2) infinite;
+}
+
+@keyframes gbxLatch {
+  50% { outline-color: transparent; }
+}
+
+/* Transport */
+.gbxTransport {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.gbxGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gbxGroup button {
+  min-height: 36px;
+  padding: 6px 12px;
+  background: var(--key);
+  color: var(--keyInk) !important;
+  border: 1px solid #171522;
+  border-radius: 3px;
+  box-shadow: 0 3px #05040c;
+}
+
+.gbxGroup button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px #05040c;
+}
+
+.gbxGroup button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.gbx .gbxPlay {
+  min-width: 82px;
+  background: #f7afca;
+  font-weight: 700;
+}
+
+.gbx .gbxPlay[aria-pressed=true] {
+  background: #b1f0cf;
+}
+
+.gbx .gbxRec[aria-pressed=true],
+.gbx .gbxTape[aria-pressed=true] {
+  background: #ff8f7e;
+}
+
+.gbx .gbxSave {
+  background: #ffe682;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gbxPad.hit,
+  .gbxCard.hit .gbxDevice i,
+  .gbxStep.latched {
+    animation: none;
+  }
+}
+
+/* Narrow windows and phones */
+@container gbx (max-width: 860px) {
+  .gbxDisplay {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .gbxScreen {
+    grid-column: 1 / -1;
+    height: 96px;
+  }
+
+  .gbxBody {
+    grid-template-columns: 1fr;
+  }
+
+  .gbxRack {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .gbxDevice {
+    padding-right: 26px;
+  }
+
+  .gbxDevice small {
+    display: none;
+  }
+
+  .gbxDevice i {
+    grid-row: auto;
+    height: 12px;
+  }
+
+  .gbxFxPads {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .gbxFx {
+    min-height: 42px;
+  }
+}
+
+@container gbx (max-width: 560px) {
+  .gbx {
+    padding: 9px;
+  }
+
+  .gbxDisplay {
+    grid-template-columns: 1fr;
+  }
+
+  .gbxClock {
+    min-width: 0;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+
+  .gbxSlots,
+  .gbxChain {
+    grid-column: 1 / -1;
+  }
+
+  .gbxRack {
+    gap: 4px;
+  }
+
+  .gbxDevice {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 6px 4px 22px;
+  }
+
+  .gbxDevice i {
+    width: 100%;
+    height: 5px;
+  }
+
+  .gbxMute {
+    top: auto;
+    bottom: 3px;
+    right: 50%;
+    translate: 50% 0;
+    width: 18px;
+    height: 16px;
+  }
+
+  .gbxFace {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+
+  .gbxKnobs {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .gbxTools {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .gbxSampleName {
+    grid-column: 1 / -1;
+  }
+
+  .gbxPad {
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .gbxPad kbd,
+  .gbxFx kbd {
+    display: none;
+  }
+
+  .gbxSteps {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .gbxStep {
+    height: 38px;
+  }
+
+  .gbxTransport {
+    justify-content: start;
+  }
+
+  .gbxGroup button {
+    padding: 6px 10px;
+  }
+}
+
+/* The dock tab glows while the groovebox plays, even with its window minimized. */
+main[data-groove-live] .dock :is([data-action="switch:app-soundlab"],[data-action="switch:music"])::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f7afca;
+  box-shadow: 0 0 6px #f7afca;
+}
+
+/* The desktop's small Sound Lab window: every machine's row in the pattern now playing. */
+#music .tune #wave.gbxMini,
+.space #music:not(.enlarged) .tune #wave.gbxMini {
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  height: clamp(16px, 3.4vh, 34px);
+  max-height: none;
+  padding: 2px;
+  box-sizing: border-box;
+  background: #151628;
+  border-radius: 3px;
+}
+#music .gbxMini > div {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 1px;
+}
+#music .gbxMini i {
+  background: rgb(255 255 255 / .09);
+  border-radius: 1px;
+}
+#music .gbxMini i:nth-child(4n + 1) {
+  background: rgb(255 255 255 / .17);
+}
+#music .gbxMini i.on {
+  background: var(--paint);
+}
+#music .gbxMini .muted i.on {
+  opacity: .35;
+}
+#music .gbxMini i.now {
+  background: rgb(255 255 255 / .42);
+}
+#music .gbxMini i.now.on {
+  background: #fffbed;
+}

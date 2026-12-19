@@ -61,7 +61,7 @@ export const sections = {
 } as const;
 export const extraIds = ["library", "vinyl", "labs", "research", "games"];
 /** The windows a fresh desktop opens with. The rest open from their icons, the menus or the dock. */
-export const startOpen: PreviewId[] = ["hello", "notes", "photo", "research"];
+export const startOpen: PreviewId[] = ["hello", "notes", "photo", "research", "games", "music"];
 
 /** Apps: [name, paint, glyph, x %, y %, width %, height %]. */
 export const apps = {
@@ -134,6 +134,7 @@ export const sideIcons = [
   ["Science", "science", scienceArt, "scienceShortcut"],
   ["Library", "library", libraryArt, ""],
   ["Vinyl", "vinyl", vinylArt, ""],
+  ["Sound Lab", "soundlab", soundArt, ""],
   ["Labs", "labs", labsArt, ""],
   ["Games", "games", gamesArt, ""],
 ] as const;
@@ -183,8 +184,8 @@ export const initialOrder = [
   "vinyl",
   "notes",
   "labs",
-  "music",
   "science",
   "research",
+  "music",
   "hello",
 ];
