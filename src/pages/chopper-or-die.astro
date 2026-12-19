@@ -85,6 +85,7 @@ const jsonLd = {
           <div class="hud-cell">
             <span class="hud-label">STAGE</span>
             <span class="hud-val" id="hudZone">{INITIAL_STAGE_LABEL}</span>
+            <span class="hud-cheat hidden" id="hudCheat">CHEAT</span>
           </div>
           <div class="hud-cell">
             <span class="hud-label">HEALTH</span>
@@ -131,7 +132,7 @@ const jsonLd = {
           <div class="poster">
             <div class="checker"></div>
             <div class="poster-inner">
-              <h1 class="title-logo">CHOPPER OR DIE</h1>
+              <h1 class="title-logo" id="titleLogo">CHOPPER OR DIE</h1>
               <div class="subtitle-tag">PACIFIC TO ATLANTIC • 12 STAGES</div>
               <div class="controls-panel" id="controlsPanel">
                 <div><span class="kbd">↑↓ / W S</span> Switch 4 Lanes</div>
@@ -147,6 +148,7 @@ const jsonLd = {
                 <button type="button" class="btn-primary" id="playBtn">START TRIP</button>
                 <button type="button" class="btn-secondary hidden" id="newTripBtn">NEW TRIP</button>
                 <button type="button" class="btn-secondary" id="titleMapBtn">ROUTE MAP</button>
+                <button type="button" class="btn-secondary hidden" id="stageSelectBtn">STAGE SELECT</button>
               </div>
               <div class="undo-toast hidden" id="titleUndoToast">
                 <span>TRIP RESET.</span>
@@ -169,6 +171,27 @@ const jsonLd = {
                 <span class="hold-label" id="holdNewTripLabel">HOLD</span>
               </button>
               <button type="button" class="btn-secondary" id="cancelNewTripBtn">CANCEL</button>
+            </div>
+            <div class="checker"></div>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="stageSelectOverlay" role="dialog" aria-modal="true" aria-labelledby="stageSelectTitle">
+          <div class="poster select-poster">
+            <div class="checker"></div>
+            <div class="poster-inner">
+              <div class="poster-body">
+                <h2 class="title-logo compact" id="stageSelectTitle">STAGE SELECT</h2>
+                <div class="subtitle-tag">CHEAT RIDE. NOTHING IS SAVED.</div>
+                <div class="select-label" id="stageSelectStagesLabel">STAGE</div>
+                <div class="select-grid" id="stageSelectStages" role="group" aria-labelledby="stageSelectStagesLabel"></div>
+                <div class="select-label" id="stageSelectPointsLabel">START FROM</div>
+                <div class="select-grid points" id="stageSelectPoints" role="group" aria-labelledby="stageSelectPointsLabel"></div>
+              </div>
+              <div class="poster-actions map-actions">
+                <button type="button" class="btn-primary" id="stageSelectRideBtn">RIDE</button>
+                <button type="button" class="btn-secondary" id="stageSelectCloseBtn">CLOSE</button>
+              </div>
             </div>
             <div class="checker"></div>
           </div>

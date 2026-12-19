@@ -190,6 +190,7 @@ export interface HudNodes {
   comboMeter: HTMLElement;
   boostMeter: HTMLElement;
   zone: HTMLElement;
+  cheatTag: HTMLElement;
   health: HTMLElement;
   fuelSegments: HTMLElement;
   fuelValue: HTMLElement;
