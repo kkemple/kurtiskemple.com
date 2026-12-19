@@ -409,6 +409,8 @@
 }
 
 .vnlTags {
+  /* Holds its row even with no tags, so the controls don't move between records. */
+  min-height: 21px;
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
@@ -982,8 +984,4 @@ main[data-vinyl-live] .dock :is([data-action="switch:app-vinyl"], [data-action="
   background: var(--c);
   box-shadow: 0 -1px 0 #22223d55;
   z-index: 1;
-}
-
-.vnlTags:empty {
-  display: none;
 }
