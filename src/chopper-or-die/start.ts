@@ -18,6 +18,7 @@ import {
   returnToTitle,
   rerideStage,
   rideStageFromMap,
+  startCheatRide,
   startGame,
   togglePause,
   undoNewTrip,
@@ -34,6 +35,14 @@ import {
   milesRidden,
   stageUnlocked,
 } from "./route-map";
+import {
+  CHEAT_CODE,
+  CHEAT_UNLOCK_KEY,
+  LOGO_TAPS,
+  LOGO_TAP_WINDOW_MS,
+  createCodeMatcher,
+  startPoints,
+} from "./stage-select";
 import type { ControlKey, HudNodes } from "./types";
 
 let started = false;
@@ -99,6 +108,7 @@ function readHud(): HudNodes {
     comboMeter: requireElement("hudComboMeter"),
     boostMeter: requireElement("hudBoostMeter"),
     zone: requireElement("hudZone"),
+    cheatTag: requireElement("hudCheat"),
     health: requireElement("hudHealth"),
     fuelSegments: requireElement("fuelSegments"),
     fuelValue: requireElement("fuelValue"),
@@ -198,6 +208,56 @@ function readDevJump(): { stage: number; p: number } | null {
     return null;
   }
   return { stage, p };
+}
+
+function readCheatUnlock(): boolean {
+  try {
+    if (new URLSearchParams(window.location.search).get("cheats") === "1") return true;
+    return globalThis.localStorage?.getItem(CHEAT_UNLOCK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function rememberCheatUnlock(): void {
+  try {
+    globalThis.localStorage?.setItem(CHEAT_UNLOCK_KEY, "1");
+  } catch {
+    // Storage blocked: the unlock lasts for this visit only.
+  }
+}
+
+interface StageSelectNodes {
+  button: HTMLButtonElement;
+  overlay: HTMLElement;
+  stages: HTMLElement;
+  points: HTMLElement;
+  rideBtn: HTMLButtonElement;
+  closeBtn: HTMLButtonElement;
+  logo: HTMLElement;
+}
+
+function stageSelectNodes(): StageSelectNodes {
+  return {
+    button: requireButton("stageSelectBtn"),
+    overlay: requireElement("stageSelectOverlay"),
+    stages: requireElement("stageSelectStages"),
+    points: requireElement("stageSelectPoints"),
+    rideBtn: requireButton("stageSelectRideBtn"),
+    closeBtn: requireButton("stageSelectCloseBtn"),
+    logo: requireElement("titleLogo"),
+  };
+}
+
+function choiceButton(label: string, pressed: boolean, onPick: () => void): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn-mini select-choice";
+  button.textContent = label;
+  button.setAttribute("aria-pressed", String(pressed));
+  if (pressed) button.classList.add("on");
+  button.addEventListener("click", onPick);
+  return button;
 }
 
 function syncTitle(session: Session, playButton: HTMLButtonElement): void {
@@ -476,6 +536,84 @@ export function startChopper(): ReturnType<typeof createSession> {
 
   syncTitle(session, playButton);
 
+  const select = stageSelectNodes();
+  let selectStage = 1;
+  let selectPoint = 0;
+  let cheatsUnlocked = readCheatUnlock();
+  select.button.classList.toggle("hidden", !cheatsUnlocked);
+
+  const renderStageSelect = (): void => {
+    select.stages.replaceChildren();
+    for (let number = 1; number <= STAGE_COUNT; number += 1) {
+      const stage = stageAt(number - 1);
+      const button = choiceButton(
+        `${number} · ${stage.landmark.toUpperCase()}`,
+        number === selectStage,
+        () => {
+          selectStage = number;
+          selectPoint = 0;
+          renderStageSelect();
+          select.stages.querySelector<HTMLButtonElement>(`[data-stage="${number}"]`)?.focus();
+        },
+      );
+      button.dataset.stage = String(number);
+      select.stages.appendChild(button);
+    }
+    select.points.replaceChildren();
+    startPoints(selectStage).forEach((point, index) => {
+      const button = choiceButton(point.label, index === selectPoint, () => {
+        selectPoint = index;
+        renderStageSelect();
+        select.points.querySelector<HTMLButtonElement>(`[data-point="${index}"]`)?.focus();
+      });
+      button.dataset.point = String(index);
+      button.dataset.p = String(point.p);
+      select.points.appendChild(button);
+    });
+  };
+
+  const openStageSelect = (): void => {
+    renderStageSelect();
+    select.overlay.classList.remove("hidden");
+    select.rideBtn.focus();
+  };
+
+  const closeStageSelect = (): void => {
+    select.overlay.classList.add("hidden");
+    select.button.focus();
+  };
+
+  const unlockCheats = (): void => {
+    if (!cheatsUnlocked) {
+      cheatsUnlocked = true;
+      rememberCheatUnlock();
+      select.button.classList.remove("hidden");
+      announce(session, "Stage select unlocked.");
+    }
+    openStageSelect();
+  };
+
+  const cheatCode = createCodeMatcher(CHEAT_CODE);
+  let logoTaps: number[] = [];
+  select.logo.addEventListener("pointerdown", (event) => {
+    if (session.game.mode !== "title") return;
+    const now = event.timeStamp;
+    logoTaps = [...logoTaps.filter((at) => now - at < LOGO_TAP_WINDOW_MS), now];
+    if (logoTaps.length >= LOGO_TAPS) {
+      logoTaps = [];
+      unlockCheats();
+    }
+  });
+  select.button.addEventListener("click", openStageSelect);
+  select.closeBtn.addEventListener("click", closeStageSelect);
+  select.rideBtn.addEventListener("click", () => {
+    const point = startPoints(selectStage)[selectPoint];
+    if (point === undefined) return;
+    select.overlay.classList.add("hidden");
+    startCheatRide(session, selectStage, point.p);
+    refreshRideUndo(session);
+  });
+
   playButton.addEventListener("click", beginPrimary);
   hud.newTripBtn.addEventListener("click", openNewTrip);
   hud.cancelNewTripBtn.addEventListener("click", () => {
@@ -582,6 +720,22 @@ export function startChopper(): ReturnType<typeof createSession> {
   window.addEventListener("keydown", (event) => {
     const code = event.code;
     session.touchInput = false;
+    if (select.overlay.classList.contains("hidden") === false) {
+      if (code === "Escape") closeStageSelect();
+      // Buttons in the panel take Enter and Space themselves; nothing reaches
+      // the game underneath.
+      return;
+    }
+    if (
+      session.game.mode === "title" &&
+      hud.newTripOverlay.classList.contains("hidden") &&
+      hud.mapOverlay.classList.contains("hidden") &&
+      !event.repeat &&
+      cheatCode(code)
+    ) {
+      unlockCheats();
+      return;
+    }
     if (code === "Enter") {
       const target = event.target;
       // The hold button has no click action; its Enter hold is handled below.

@@ -874,6 +874,95 @@ canvas {
   z-index: 50;
 }
 
+/* STAGE SELECT (cheat). It opens over the title screen. */
+#stageSelectOverlay {
+  z-index: 50;
+}
+
+.select-poster {
+  max-height: 100%;
+}
+
+.select-poster .poster-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 8px;
+  padding-top: 10px;
+  padding-bottom: 12px;
+}
+
+.select-poster .poster-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.select-poster .title-logo.compact {
+  margin: 0;
+  font-size: clamp(18px, 3vw, 28px);
+  text-shadow: 3px 3px 0 var(--pink), 5px 5px 0 var(--ink);
+}
+
+.select-label {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: var(--ink);
+  text-align: left;
+  width: 100%;
+}
+
+.select-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.select-grid.points {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.select-choice {
+  min-height: 36px;
+  text-align: left;
+  line-height: 1.2;
+}
+
+@media (max-height: 520px) {
+  .select-poster .poster-inner {
+    padding-top: 6px;
+    padding-bottom: 8px;
+    gap: 4px;
+  }
+  .select-poster .subtitle-tag {
+    margin: 0;
+    font-size: 10px;
+  }
+  .select-grid {
+    gap: 4px;
+  }
+  .select-choice {
+    min-height: 26px;
+    padding: 3px 8px;
+    font-size: 10px;
+  }
+}
+
+.hud-cheat {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #ffffff;
+  background: var(--pink);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: 0 4px;
+  align-self: flex-start;
+}
+
 .map-poster {
   max-height: 100%;
 }

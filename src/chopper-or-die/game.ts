@@ -166,6 +166,11 @@ export interface Session {
    * left as they were, so replays can't be farmed for points.
    */
   practice: boolean;
+  /**
+   * A ride started from the STAGE SELECT cheat: nothing it does is saved, not
+   * the trip, its goals, a stage clear nor the hi score. Always also practice.
+   */
+  cheatRide: boolean;
   /** First-ride tips on stage 1: which have shown, and the one on screen. */
   tutorial: TutorialState;
   /** The last input came from the touch pad, so tips name its buttons. */
@@ -287,6 +292,7 @@ function noteSaveResult(session: Session, saved: boolean): void {
 }
 
 function writeCheckpoint(session: Session): void {
+  if (session.cheatRide) return;
   const host = asPersistHost(session);
   const result = persistHost(host);
   session.save = host.save;
@@ -342,6 +348,7 @@ export function createSession(audio: SoundEngine, hud: HudNodes): Session {
     outOfGasCount: initial.save.run.outOfGas,
     stageStartHealth: INITIAL_HEALTH,
     practice: false,
+    cheatRide: false,
     tutorial: { shown: new Set(), queue: [], tip: null, timer: 0 },
     touchInput: typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches,
   };
@@ -647,6 +654,7 @@ export function updateHud(session: Session): void {
   );
   setMeter(session.hud.boostMeter, Math.max(0, session.player.boostTimer) / BOOST_S);
   setText(session.hud.zone, formatStageLabel(session.game.stageIndex));
+  session.hud.cheatTag.classList.toggle("hidden", !session.cheatRide);
   renderFuelGauge(session);
   renderGoalList(session, session.hud.goalList, true);
   renderGoalList(session, session.hud.pauseGoals, false);
@@ -764,12 +772,14 @@ function beginStage(
 export function startGame(session: Session): void {
   session.audio.unlock();
   session.practice = false;
+  session.cheatRide = false;
   beginStage(session, INITIAL_STAGE_INDEX, null, false);
 }
 
 export function continueGame(session: Session): void {
   session.audio.unlock();
   session.practice = false;
+  session.cheatRide = false;
   const save = session.save;
   const stageIndex = continueStageIndex(save);
   const stage = stageAt(stageIndex);
@@ -892,6 +902,7 @@ export function rideStageFromMap(session: Session, stageNumber: number): void {
   const entry = session.save.goals[String(stageNumber)];
   const goals = goalsFromSave(stage, entry);
   session.practice = cleared;
+  session.cheatRide = false;
   if (cleared) {
     session.game.score = INITIAL_SCORE;
     session.game.scoreCarry = 0;
@@ -912,15 +923,9 @@ export function rideStageFromMap(session: Session, stageNumber: number): void {
   writeCheckpoint(session);
 }
 
-export function applyDevJump(session: Session, stageNumber: number, p: number): void {
-  if (!Number.isInteger(stageNumber) || stageNumber < 1 || stageNumber > STAGE_COUNT) {
-    return;
-  }
-  if (!(p >= 0) || !(p <= 1) || !Number.isFinite(p)) {
-    return;
-  }
-  const stageIndex = stageNumber - 1;
-  beginStage(session, stageIndex, null, false);
+/** Put the rider at stage progress `p`: stations and state lines behind it
+ * count as passed. */
+function jumpToProgress(session: Session, stageIndex: number, p: number): void {
   const stage = stageAt(stageIndex);
   session.game.stageDistance = stage.distanceUnits * p;
   session.game.distance = session.game.stageDistance;
@@ -934,6 +939,47 @@ export function applyDevJump(session: Session, stageNumber: number, p: number): 
   for (let index = 0; index < crossings.length; index += 1) {
     const crossing = at(crossings, index);
     if (crossing.progress <= p) session.game.firedStateCrossings.push(index);
+  }
+}
+
+function validJump(stageNumber: number, p: number): boolean {
+  return (
+    Number.isInteger(stageNumber) &&
+    stageNumber >= 1 &&
+    stageNumber <= STAGE_COUNT &&
+    Number.isFinite(p) &&
+    p >= 0 &&
+    p <= 1
+  );
+}
+
+export function applyDevJump(session: Session, stageNumber: number, p: number): void {
+  if (!validJump(stageNumber, p)) return;
+  beginStage(session, stageNumber - 1, null, false);
+  jumpToProgress(session, stageNumber - 1, p);
+  updateHud(session);
+}
+
+/**
+ * STAGE SELECT: ride any stage from any point, for testing. Starts fresh
+ * (score, health and goals) and saves nothing; a wipeout returns to the
+ * point picked, and the clear goes back to the trip as a practice ride does.
+ */
+export function startCheatRide(session: Session, stageNumber: number, p: number): void {
+  if (!validJump(stageNumber, p)) return;
+  session.audio.unlock();
+  session.practice = true;
+  session.cheatRide = true;
+  const stageIndex = stageNumber - 1;
+  beginStage(session, stageIndex, null, false);
+  jumpToProgress(session, stageIndex, p);
+  const visited = session.game.stationsVisited;
+  if (session.checkpoint != null) {
+    session.checkpoint = {
+      ...session.checkpoint,
+      stageDistance: session.game.stageDistance,
+      stationIndex: visited.length > 0 ? Math.max(...visited) : -1,
+    };
   }
   updateHud(session);
 }
@@ -1051,16 +1097,24 @@ function showStageClear(session: Session): void {
   }
   session.game.score += bonus;
   finishTutorial(session);
-  const host = asPersistHost(session);
-  markStageCleared(host, session.game.stageIndex, hadBonus);
-  session.save = host.save;
+  if (!session.cheatRide) {
+    const host = asPersistHost(session);
+    markStageCleared(host, session.game.stageIndex, hadBonus);
+    session.save = host.save;
+  }
   commitHiScore(session, session.game.score);
   writeCheckpoint(session);
-  session.hud.clearTitle.textContent = session.practice ? "PRACTICE CLEAR!" : "STAGE CLEAR!";
+  session.hud.clearTitle.textContent = session.cheatRide
+    ? "CHEAT CLEAR!"
+    : session.practice
+      ? "PRACTICE CLEAR!"
+      : "STAGE CLEAR!";
   session.audio.sfxFanfare();
-  session.hud.clearSubtitle.textContent = session.practice
-    ? "REPLAYS DON'T CHANGE YOUR TRIP SCORE."
-    : `WELCOME TO ${stage.toCity.toUpperCase()}.`;
+  session.hud.clearSubtitle.textContent = session.cheatRide
+    ? "STAGE SELECT RIDES AREN'T SAVED."
+    : session.practice
+      ? "REPLAYS DON'T CHANGE YOUR TRIP SCORE."
+      : `WELCOME TO ${stage.toCity.toUpperCase()}.`;
   session.hud.nextStageBtn.textContent = session.practice ? "BACK TO TRIP" : "NEXT STAGE";
   renderGoalList(session, session.hud.clearGoals, false);
   session.hud.clearScore.textContent = formatFinalScore(
@@ -1074,9 +1128,11 @@ function showStageClear(session: Session): void {
   showOverlay(
     session,
     session.hud.stageClearOverlay,
-    session.practice
-      ? "Practice clear. Replays don't change your trip score."
-      : `Stage clear. Welcome to ${stage.toCity}. Clear bonus ${bonus.toLocaleString()}.`,
+    session.cheatRide
+      ? "Cheat clear. Stage select rides aren't saved."
+      : session.practice
+        ? "Practice clear. Replays don't change your trip score."
+        : `Stage clear. Welcome to ${stage.toCity}. Clear bonus ${bonus.toLocaleString()}.`,
   );
   updateHud(session);
 }
