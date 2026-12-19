@@ -81,6 +81,9 @@ export const vinylArt = art(
 export const labsArt = art(
   '<path fill="#e8eeff" d="M11 2h10v3h-2v7l10 14q1 3-3 3H6q-4 0-3-3l10-14V5h-2Z"/><path fill="#6ed6b2" d="M9 19q4-3 8-1t6 0l6 8q1 3-3 3H6q-4 0-3-3Z"/><path d="M13 5h6m-6 4h3m-3 3h3"/><circle cx="13" cy="23" r="2" fill="#ffdc70"/><circle cx="21" cy="25" r="1" fill="white"/><circle cx="25" cy="8" r="2" fill="#94ede0"/><circle cx="28" cy="3" r="1" fill="#ffcf71"/>',
 );
+export const gamesArt = art(
+  '<path d="M16 9V5q0-2 3-2h4"/><path fill="#9fe3ec" d="M8 9h16q5 0 6 7l1 7q0 5-4 5-3 0-5-4l-1-2H11l-1 2q-2 4-5 4-4 0-4-5l1-7q1-7 6-7z"/><path fill="#22223d" stroke="none" d="M8 14h2v3h3v2h-3v3H8v-3H5v-2h3z"/><circle cx="22" cy="16" r="1.8" fill="#f7afca"/><circle cx="25.5" cy="19.5" r="1.8" fill="#ffe682"/><path d="M14 13h4"/>',
+);
 export const soundArt = art(
   '<rect fill="#efadcd" x="2" y="4" width="28" height="24" rx="3"/><rect fill="#282744" x="5" y="7" width="22" height="14"/><path stroke="#95ebcb" d="M6 15h4l3-5 4 9 4-6 2 2h3"/><path d="M6 24h8m6 0h2m2 0h2"/>',
 );

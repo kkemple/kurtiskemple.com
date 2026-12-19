@@ -5,6 +5,7 @@
 import {
   bookArt,
   fileArt,
+  gamesArt,
   labsArt,
   libraryArt,
   mac,
@@ -63,6 +64,7 @@ export const apps = {
   soundlab: ["Sound Lab", "#f7afca", soundArt, 25, 12, 63, 78],
   science: ["Science", "#a4d0ff", scienceArt, 14.8, 3, 75, 92],
   labs: ["Labs", "#ace8af", labsArt, 12, 9.8, 70, 84],
+  games: ["Games", "#9fe3ec", gamesArt, 16, 7, 66, 84],
   about: ["My story", "#ffb17f", mac, 20, 6, 61, 87],
   research: ["Research", "#f9da8b", researchArt, 18, 6, 62, 85],
   book: ["Effective DevRel", "#ffa07c", bookArt, 23, 9, 57, 83],
@@ -88,6 +90,7 @@ export const viewTitles: Record<string, string> = {
   figure: "Science",
   labs: "Labs",
   experiment: "Labs",
+  games: "Games",
   soundlab: "Sound Lab",
   picture: "Photograph",
   read: "Reader",
@@ -124,6 +127,7 @@ export const sideIcons = [
   ["Library", "library", libraryArt, ""],
   ["Vinyl", "vinyl", vinylArt, ""],
   ["Labs", "labs", labsArt, ""],
+  ["Games", "games", gamesArt, ""],
 ] as const;
 
 /** Menus in the top bar. A target is a view code, an external link key or a desktop action. */
@@ -136,6 +140,7 @@ export const fileMenu: [string, string][] = [
   ["Sound Lab", "soundlab"],
   ["Science", "science"],
   ["Labs", "labs"],
+  ["Games", "games"],
   ["Research", "research"],
   ["Effective DevRel", "book"],
   ["Bookmarks", "bookmarks"],

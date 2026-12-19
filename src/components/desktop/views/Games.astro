@@ -1,0 +1,22 @@
+---
+/** The Games app: each game with a screenshot. A game opens on its own page. */
+import { Image } from "astro:assets";
+import Glyph from "../Glyph.astro";
+import { games } from "../../../data/games";
+---
+
+<section class="collection gameIndex">
+  <h2>Games</h2>
+  <ol class="gameList">
+    {
+      games.map((game) => (
+        <li>
+          <a href={game.path} class="gameLink">
+            <div class="gameShot"><Image src={game.shot} alt="" widths={[480, 960]} sizes="(max-width: 850px) 90vw, 480px" /></div>
+            <div><small>{game.kind}</small><h3>{game.title + " "}<Glyph icon="r" /></h3><p>{game.description}</p><span class="push">Play {game.title}</span></div>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</section>

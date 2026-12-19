@@ -545,6 +545,18 @@
     color: #22223d;
   }
 
+  /* Games */
+
+  #app-games .content {
+    background: #162326;
+    color: #dcecef;
+  }
+
+  .gameShot {
+    border-color: var(--frame);
+    box-shadow: 3px 4px var(--frame);
+  }
+
   /* Help */
 
   #app-help .content {
