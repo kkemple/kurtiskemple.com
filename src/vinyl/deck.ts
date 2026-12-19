@@ -208,8 +208,14 @@ export function playerHost() {
   return host;
 }
 
-/** Load an album into the embed and ask it to play. Resolves false when Spotify can't be reached. */
-export async function spotifyPlay(albumId: string): Promise<boolean> {
+let failed = false;
+
+/**
+ * Load an album into the embed, and play it when asked. Loading ahead of a
+ * click makes play start at once, and lets the embed's own button work.
+ * Resolves false when Spotify can't be reached.
+ */
+export async function spotifyCue(albumId: string, play: boolean): Promise<boolean> {
   const uri = `spotify:album:${albumId}`;
   if (!ready) {
     ready = loadApi().then(
@@ -232,18 +238,28 @@ export async function spotifyPlay(albumId: string): Promise<boolean> {
     );
   }
   const c = await ready;
+  failed = !c;
   if (!c) {
+    // Try again on the next cue: the network may come back.
     ready = null;
+    apiPromise = null;
     return false;
   }
   if (loaded !== uri) {
     c.loadUri(uri);
     loaded = uri;
   }
-  c.play();
+  if (play) c.play();
   return true;
 }
 
+export const spotifyPlay = (albumId: string) => spotifyCue(albumId, true);
+/** The album the embed holds, as an id. */
+export const spotifyLoaded = () => loaded.replace("spotify:album:", "");
+export const spotifyFailed = () => failed;
+export function spotifyResume() {
+  controller?.resume();
+}
 export function spotifyPause() {
   controller?.pause();
 }

@@ -41,6 +41,8 @@ const st = {
   phase: "idle" as Phase,
   stream: "none" as "none" | "wait" | "spotify" | "surface",
   progress: 0,
+  /** The preview's length in ms: Spotify's when it reports one. */
+  duration: 30000,
 };
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -79,6 +81,16 @@ function formatOf(r: VinylRecord) {
 
 const yearText = (r: VinylRecord) => (r.year ? String(r.year) : "");
 const metaLine = (r: VinylRecord) => [yearText(r), r.format].filter(Boolean).join(" · ");
+
+const ICON = {
+  prev: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg>`,
+  next: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg>`,
+  stop: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h10v10H3z"/></svg>`,
+};
+const clockText = (ms: number) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
 
 /* Geometry of the turntable, in the stage's units: 100 wide, 62.5 tall. */
 const PIVOT = [94, 7] as const;
@@ -153,6 +165,11 @@ const el = {} as {
   meta: HTMLElement;
   tags: HTMLElement;
   play: HTMLButtonElement;
+  playText: HTMLElement;
+  lift: HTMLButtonElement;
+  time: HTMLElement;
+  bar: HTMLElement;
+  slotNote: HTMLElement;
   flip: HTMLButtonElement;
   status: HTMLElement;
   slot: HTMLElement;
@@ -206,13 +223,18 @@ function build() {
       <h3 class="vnlTitle"></h3>
       <p class="vnlMeta"></p>
       <ul class="vnlTags"></ul>
+      <button type="button" class="vnlFlip" aria-pressed="false">Flip the sleeve</button>
     </div>
     <div class="vnlTransport">
-      <button type="button" class="vnlBtn vnlPlay"></button>
-      <button type="button" class="vnlBtn vnlFlip" aria-pressed="false">Flip the sleeve</button>
+      <button type="button" class="vnlKey vnlPrev" aria-label="Previous record" title="Previous record">${ICON.prev}</button>
+      <button type="button" class="vnlBtn vnlPlay"><span class="vnlPlayIcon" aria-hidden="true"></span><span class="vnlPlayText"></span></button>
+      <button type="button" class="vnlKey vnlNext" aria-label="Next record" title="Next record">${ICON.next}</button>
+      <button type="button" class="vnlKey vnlLift" aria-label="Lift the needle" title="Lift the needle" disabled>${ICON.stop}</button>
+      <span class="vnlTime" aria-hidden="true"></span>
     </div>
+    <div class="vnlBar" aria-hidden="true"><i></i></div>
     <p class="vnlStatus" role="status"></p>
-    <div class="vnlSlot" hidden></div>
+    <div class="vnlSlot"><p></p></div>
   </section>
   <section class="vnlBrowse" aria-label="The collection">
     <div class="vnlTools">
@@ -248,6 +270,11 @@ function build() {
     meta: q(".vnlMeta"),
     tags: q(".vnlTags"),
     play: q(".vnlPlay"),
+    playText: q(".vnlPlayText"),
+    lift: q(".vnlLift"),
+    time: q(".vnlTime"),
+    bar: q(".vnlBar i"),
+    slotNote: q(".vnlSlot p"),
     flip: q(".vnlFlip"),
     status: q(".vnlStatus"),
     slot: q(".vnlSlot"),
@@ -277,7 +304,11 @@ function build() {
   ).join("");
   el.rows = [...el.list.children] as HTMLElement[];
 
-  el.play.onclick = () => (st.phase === "idle" ? drop() : lift());
+  el.play.onclick = toggle;
+  el.lift.onclick = () => lift();
+  room.querySelector<HTMLButtonElement>(".vnlPrev")!.onclick = () => skip(-1);
+  room.querySelector<HTMLButtonElement>(".vnlNext")!.onclick = () => skip(1);
+
   el.flip.onclick = () => flip();
   el.sleeve.onclick = (e) => {
     if (!(e.target as Element).closest("a")) flip();
@@ -452,7 +483,7 @@ function crateInput() {
       step(moves[e.key]);
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      if (st.front === st.current && st.phase === "idle") drop();
+      if (st.front === st.current) toggle();
       else pull(st.front, false);
     } else if (e.key === "Escape" && st.phase !== "idle") {
       e.preventDefault();
@@ -485,9 +516,11 @@ function dig() {
 
 function pull(i: number, fromPointer: boolean) {
   if (i === st.current) {
-    if (st.phase === "idle") drop();
+    if (st.phase === "idle" || st.phase === "paused" || st.phase === "runout") toggle();
     return;
   }
+  // Picking another record while one plays keeps the music going.
+  const keepPlaying = st.phase === "playing" || st.phase === "dropping";
   if (st.phase !== "idle") lift(true);
   st.current = i;
   st.front = st.ids.includes(i) ? i : st.front;
@@ -495,10 +528,23 @@ function pull(i: number, fromPointer: boolean) {
   paintDeck();
   paintBrowse();
   address(i);
-  say(`On the deck: ${R[i].title} by ${R[i].artist}.`);
+  if (keepPlaying) drop();
+  else {
+    say(`On the deck: ${R[i].title} by ${R[i].artist}.`);
+    cue();
+  }
   const top = el.stage.getBoundingClientRect();
   if (fromPointer && (top.bottom < 0 || top.top > innerHeight - 80))
     el.stage.scrollIntoView({ block: "nearest", behavior: reduced() ? "instant" : "smooth" });
+}
+
+/** Previous or next record in the crate as it is filtered. */
+function skip(dir: 1 | -1) {
+  const list = st.ids.length ? st.ids : R.map((_, i) => i);
+  const at = list.indexOf(st.current);
+  const i = list[(at < 0 ? (dir > 0 ? 0 : list.length - 1) : at + dir + list.length) % list.length];
+  st.front = i;
+  pull(i, false);
 }
 
 function flip() {
@@ -557,12 +603,29 @@ function paintArm() {
 }
 
 function paintPlay() {
-  el.play.textContent = st.phase === "idle" ? "Drop the needle" : "Lift the needle";
-  el.play.classList.toggle("down", st.phase !== "idle");
-  el.slot.hidden = !(st.phase !== "idle" && R[st.current].spotify && st.stream !== "surface");
+  const r = R[st.current];
+  const label = { idle: "Play", dropping: "Cueing…", playing: "Pause", paused: "Resume", runout: "Play again" }[st.phase];
+  el.playText.textContent = label;
+  el.play.dataset.state = st.phase;
+  el.play.setAttribute("aria-busy", String(st.phase === "dropping"));
+  el.lift.disabled = st.phase === "idle";
   room?.classList.toggle("live", st.phase !== "idle");
   document.querySelector("main")?.toggleAttribute("data-vinyl-live", st.phase !== "idle");
+  const failed = deck.spotifyFailed();
+  el.slot.classList.toggle("empty", !r.spotify || failed || st.stream === "surface");
+  el.slotNote.textContent = !r.spotify
+    ? "This record isn’t on Spotify. Play gives you the surface noise; the sleeve’s back links to Discogs."
+    : failed || st.stream === "surface"
+      ? "Spotify’s player didn’t load. Play gives you the surface noise; the sleeve’s back links to the album."
+      : "Loading Spotify’s player…";
+  paintTime();
   paintMini();
+}
+
+function paintTime() {
+  const p = Math.min(1, st.progress);
+  el.time.textContent = st.phase === "idle" ? clockText(st.duration) : `${clockText(p * st.duration)} / ${clockText(st.duration)}`;
+  el.bar.style.width = `${(p * 100).toFixed(2)}%`;
 }
 
 /* Spin: the platter takes a moment to reach speed and to stop. */
@@ -595,26 +658,49 @@ let timers: number[] = [];
 let clock = 0;
 const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
 
+/** The one play control: play, pause, resume, or play again. */
+function toggle() {
+  if (st.phase === "idle" || st.phase === "runout") drop();
+  else if (st.phase === "paused") resume();
+  else if (st.phase === "playing") pause();
+  else lift();
+}
+
+/** Load the record into Spotify's player without playing, so a click plays at once. */
+function cue() {
+  const r = R[st.current];
+  watchHost();
+  if (!r.spotify) return;
+  void deck.spotifyCue(r.spotify, false).then(() => paintPlay());
+}
+
 function drop() {
   const r = R[st.current];
+  if (st.phase !== "idle") lift(true);
   const mine = ++token;
   window.dispatchEvent(new CustomEvent("kk:audio", { detail: { who: "vinyl" } }));
   st.phase = "dropping";
   st.progress = 0;
-  st.stream = r.spotify ? "wait" : "surface";
+  st.duration = PREVIEW_MS;
+  st.stream = r.spotify && !deck.spotifyFailed() ? "wait" : "surface";
   setSpin(true);
   paintArm();
   paintPlay();
   watchHost();
   say(`Cueing ${r.title}…`);
-  later(() => token === mine && deck.needleDrop(), reduced() ? 0 : 650);
-  if (!r.spotify) return later(() => token === mine && surface("This one isn’t on Spotify, so here’s the surface noise. The sleeve’s back links to Discogs."), 700);
+  if (st.stream === "surface") {
+    later(() => token === mine && deck.needleDrop(), reduced() ? 0 : 650);
+    return later(() => token === mine && surface(r.spotify ? "Spotify’s player didn’t load, so here’s the surface noise." : "Not on Spotify, so here’s the surface noise."), 700);
+  }
   void deck.spotifyPlay(r.spotify).then((ok) => {
     if (token !== mine) return;
-    if (!ok) return surface("Spotify didn’t load, so here’s the surface noise. The sleeve’s back links to the album.");
+    if (!ok) {
+      deck.needleDrop();
+      return surface("Spotify’s player didn’t load, so here’s the surface noise.");
+    }
     later(() => {
-      if (token === mine && st.stream === "wait") say("Press play on the Spotify player to hear the preview.");
-    }, 4000);
+      if (token === mine && st.stream === "wait") say("Press play on the Spotify player to start the preview.");
+    }, 3500);
   });
 }
 
@@ -625,12 +711,18 @@ function surface(message: string) {
   deck.surfaceOnly();
   say(message);
   paintPlay();
+  runClock();
+}
+
+function runClock() {
   const mine = token,
-    t0 = performance.now();
+    t0 = performance.now() - st.progress * st.duration;
+  cancelAnimationFrame(clock);
   const tick = (t: number) => {
-    if (token !== mine) return;
-    st.progress = (t - t0) / PREVIEW_MS;
+    if (token !== mine || st.phase !== "playing") return;
+    st.progress = (t - t0) / st.duration;
     paintArm();
+    paintTime();
     paintMini();
     if (st.progress >= 1) runout();
     else clock = requestAnimationFrame(tick);
@@ -638,14 +730,49 @@ function surface(message: string) {
   clock = requestAnimationFrame(tick);
 }
 
+function pause() {
+  if (st.phase !== "playing") return;
+  if (st.stream === "spotify") deck.spotifyPause();
+  cancelAnimationFrame(clock);
+  paused("Paused.");
+}
+
+/** A paused deck is quiet: the platter stops and the needle stays where it was. */
+function paused(message: string) {
+  st.phase = "paused";
+  deck.surfaceOff();
+  setSpin(false);
+  say(message);
+  paintArm();
+  paintPlay();
+}
+
+function resume() {
+  window.dispatchEvent(new CustomEvent("kk:audio", { detail: { who: "vinyl" } }));
+  st.phase = "playing";
+  setSpin(true);
+  if (st.stream === "spotify") {
+    deck.spotifyResume();
+    deck.duck();
+  } else {
+    deck.surfaceOnly();
+    runClock();
+  }
+  say(`Playing ${R[st.current].title}.`);
+  paintArm();
+  paintPlay();
+}
+
 function runout() {
   const r = R[st.current];
   const mine = token;
+  cancelAnimationFrame(clock);
   st.phase = "runout";
   st.progress = 1;
+  setSpin(true);
   paintArm();
   deck.runout(r.press.rpm);
-  say("The run-out groove. Lift the needle, or pull another record.");
+  say("That’s the end of the preview. Play it again, or pick another record.");
   paintPlay();
   later(() => token === mine && lift(), 14000);
 }
@@ -658,7 +785,7 @@ function lift(quiet = false) {
   cancelAnimationFrame(clock);
   if (quiet) deck.surfaceOff();
   else deck.needleLift();
-  deck.spotifyPause();
+  if (st.stream === "spotify" || st.stream === "wait") deck.spotifyPause();
   st.phase = "idle";
   st.stream = "none";
   st.progress = 0;
@@ -669,28 +796,37 @@ function lift(quiet = false) {
 }
 
 deck.onPlayback((u) => {
-  if (st.phase === "idle" || st.stream === "surface") return;
+  const r = R[st.current];
+  if (st.stream === "surface" || !r || deck.spotifyLoaded() !== r.spotify) return;
+  if (u.duration) st.duration = u.duration;
   if (!u.isPaused) {
-    if (st.stream !== "spotify" || st.phase !== "playing") {
+    if (st.phase !== "playing" || st.stream !== "spotify") {
+      // Started here or from the embed's own button: either way the needle is down.
+      if (st.phase === "idle" || st.phase === "runout") {
+        ++token;
+        timers.forEach(clearTimeout);
+        timers = [];
+        window.dispatchEvent(new CustomEvent("kk:audio", { detail: { who: "vinyl" } }));
+      }
       st.stream = "spotify";
       st.phase = "playing";
       deck.duck();
       setSpin(true);
-      say(`Playing a preview of ${R[st.current].title} from Spotify.`);
+      say(`Playing a preview of ${r.title}.`);
       paintPlay();
     }
+  } else if (st.phase === "idle") {
+    return;
   } else if (u.duration && u.position >= u.duration - 600) {
     if (st.phase !== "runout") runout();
     return;
   } else if (st.stream === "spotify" && st.phase === "playing") {
-    st.phase = "paused";
-    deck.surfaceOnly();
-    say("Paused.");
-    paintPlay();
+    paused("Paused.");
   }
-  if (u.duration) {
+  if (u.duration && st.phase !== "runout") {
     st.progress = u.position / u.duration;
     paintArm();
+    paintTime();
     paintMini();
   }
 });
@@ -702,7 +838,7 @@ function visibleSlot(): HTMLElement | null {
   const slots = [el.slot, mini?.slot].filter(Boolean) as HTMLElement[];
   return (
     slots.find((s) => {
-      if (s.hidden || !s.isConnected) return false;
+      if (s.hidden || !s.isConnected || s.classList.contains("empty")) return false;
       const w = s.closest<HTMLElement>(".win");
       return !!w && !w.hidden && s.getClientRects().length > 0;
     }) ?? null
@@ -713,14 +849,15 @@ function watchHost() {
   lost = 0;
   const host = deck.playerHost();
   const frame = () => {
-    const wanted = st.phase !== "idle" && st.stream !== "surface" && !!R[st.current].spotify;
-    const slot = wanted ? visibleSlot() : null;
+    const sounding = st.stream === "spotify" || st.stream === "wait";
+    const slot = R[st.current].spotify && st.stream !== "surface" ? visibleSlot() : null;
     if (!slot) {
       host.hidden = true;
-      if (!wanted) return;
-      // Spotify's player has to stay in sight while it plays.
-      if (++lost > 20) return lift();
-      hostRaf = requestAnimationFrame(frame);
+      // Spotify's player has to stay in sight while it plays: out of sight, it pauses.
+      if (sounding && st.phase !== "paused" && st.phase !== "idle") {
+        if (++lost > 20) pause();
+        hostRaf = requestAnimationFrame(frame);
+      }
       return;
     }
     lost = 0;
@@ -743,7 +880,7 @@ function watchHost() {
 }
 
 /* The small window: the now-playing stand. */
-let mini: { root: HTMLElement; idle: HTMLElement; stand: HTMLElement; disc: HTMLElement; title: HTMLElement; artist: HTMLElement; bar: HTMLElement; slot: HTMLElement; note: HTMLElement } | null = null;
+let mini: { root: HTMLElement; idle: HTMLElement; stand: HTMLElement; disc: HTMLElement; title: HTMLElement; artist: HTMLElement; bar: HTMLElement; slot: HTMLElement; note: HTMLElement; time: HTMLElement; play: HTMLButtonElement } | null = null;
 
 export function mountVinylMini(root: HTMLElement | null) {
   if (!root) return;
@@ -752,9 +889,9 @@ export function mountVinylMini(root: HTMLElement | null) {
   stand.hidden = true;
   stand.innerHTML = `<div class="vnlMiniTop"><span class="vnlMiniDisc"><i></i></span><div><small>Now spinning</small><strong></strong><span></span></div></div>
     <div class="vnlMiniBar" aria-hidden="true"><i></i></div>
-    <p class="vnlMiniNote"></p>
+    <p class="vnlMiniNote"><span></span><span class="vnlMiniTime"></span></p>
     <div class="vnlMiniSlot"></div>
-    <div class="vnlMiniBtns"><button type="button" class="vnlBtn">Lift the needle</button><a href="/vinyl/" data-action="vinyl" class="vnlBtn">Open the deck</a></div>`;
+    <div class="vnlMiniBtns"><button type="button" class="vnlBtn vnlMiniPlay"></button><button type="button" class="vnlKey" aria-label="Next record" title="Next record">${ICON.next}</button><a href="/vinyl/" data-action="vinyl" class="vnlBtn">Open the deck</a></div>`;
   root.append(stand);
   mini = {
     root,
@@ -765,9 +902,12 @@ export function mountVinylMini(root: HTMLElement | null) {
     artist: stand.querySelector(".vnlMiniTop div > span")!,
     bar: stand.querySelector(".vnlMiniBar i")!,
     slot: stand.querySelector(".vnlMiniSlot")!,
-    note: stand.querySelector(".vnlMiniNote")!,
+    note: stand.querySelector(".vnlMiniNote span")!,
+    time: stand.querySelector(".vnlMiniTime")!,
+    play: stand.querySelector(".vnlMiniPlay")!,
   };
-  stand.querySelector("button")!.onclick = () => lift();
+  mini.play.onclick = toggle;
+  stand.querySelector<HTMLButtonElement>(".vnlKey")!.onclick = () => skip(1);
   paintMini();
 }
 
@@ -787,7 +927,10 @@ function paintMini() {
   mini.disc.querySelector("i")!.style.backgroundImage = r.cover ? `url("${r.cover}")` : "none";
   mini.bar.style.width = `${(Math.min(1, st.progress) * 100).toFixed(1)}%`;
   mini.slot.hidden = !(r.spotify && st.stream !== "surface");
-  mini.note.textContent = st.phase === "runout" ? "Run-out groove" : st.stream === "surface" ? "Surface noise only" : st.stream === "wait" ? "Cueing…" : st.phase === "paused" ? "Paused" : "Spotify preview";
+  mini.slot.classList.toggle("empty", mini.slot.hidden);
+  mini.note.textContent = st.phase === "runout" ? "End of the preview" : st.stream === "surface" ? "Surface noise only" : st.stream === "wait" ? "Cueing…" : st.phase === "paused" ? "Paused" : "Spotify preview";
+  mini.time.textContent = `${clockText(Math.min(1, st.progress) * st.duration)} / ${clockText(st.duration)}`;
+  mini.play.textContent = { idle: "Play", dropping: "Cueing…", playing: "Pause", paused: "Resume", runout: "Play again" }[st.phase];
 }
 
 /* The desktop's hooks */
@@ -823,7 +966,8 @@ export function mountVinyl(node: HTMLElement, pick?: number) {
     say(pick == null ? `Record of the day: ${R[st.current].title}. Drop the needle, or dig through the crate.` : "");
   } else paintBrowse();
   paintDeck();
-  if (st.phase !== "idle") watchHost();
+  if (st.phase === "idle") cue();
+  else watchHost();
 }
 
 export function stopVinyl() {
