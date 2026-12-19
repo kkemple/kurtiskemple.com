@@ -54,6 +54,7 @@ interface DrawState {
   particles: readonly Particle[];
   popups: readonly Popup[];
   stateSigns: readonly StateSign[];
+  tutorial: { readonly tip: string | null; readonly timer: number };
 }
 
 const stateSignArt = new Map<string, HTMLCanvasElement>();
@@ -186,6 +187,30 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
         : stage
       : stage;
   drawLandmarkLabel(ctx, labelStage);
+  drawTip(ctx, state);
+  ctx.restore();
+}
+
+// A first-ride tip, in a box above the road so it never covers traffic.
+function drawTip(ctx: CanvasRenderingContext2D, state: DrawState): void {
+  const tip = state.tutorial.tip;
+  if (tip === null || state.game.mode !== "playing") return;
+  const fade = Math.min(1, state.tutorial.timer / 0.4, (4.5 - state.tutorial.timer) / 0.25);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, fade);
+  ctx.font = `900 16px ${FONT}`;
+  const width = Math.min(VIEW_W - 40, ctx.measureText(tip).width + 36);
+  const x = (VIEW_W - width) / 2;
+  const y = 206;
+  ctx.fillStyle = INK;
+  ctx.fillRect(x, y, width, 36);
+  ctx.strokeStyle = YELLOW;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x, y, width, 36);
+  ctx.fillStyle = YELLOW;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(tip, VIEW_W / 2, y + 19);
   ctx.restore();
 }
 
@@ -488,27 +513,82 @@ function drawEntity(
     ctx.fillRect(-16, -29, 32, 6);
     ctx.strokeRect(-16, -29, 32, 6);
   } else if (entity.type === "sheep") {
-    ctx.fillStyle = "#f2efe6";
-    ctx.fillRect(-18, -22, 36, 28);
+    // Woolly body, black face and legs, so it reads as a sheep at speed.
     ctx.strokeStyle = outline;
     ctx.lineWidth = OUTLINE_W;
-    ctx.strokeRect(-18, -22, 36, 28);
-    ctx.fillStyle = "#6c7a8a";
-    ctx.fillRect(-10, -30, 14, 12);
     ctx.fillStyle = INK;
-    ctx.fillRect(-22, -18, 6, 6);
-    ctx.fillRect(16, -18, 6, 6);
+    for (const lx of [-12, -4, 6, 13]) ctx.fillRect(lx, 2, 4, 10);
+    ctx.fillStyle = "#f7f4ea";
+    ctx.beginPath();
+    for (const [cx, cy, r] of [
+      [-12, -10, 10],
+      [0, -14, 11],
+      [12, -10, 10],
+      [-6, -2, 10],
+      [7, -2, 10],
+    ] as const) {
+      ctx.moveTo(cx + r, cy);
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.fillRect(-30, -18, 14, 13);
+    ctx.fillRect(-32, -20, 5, 4);
+    ctx.fillRect(-19, -20, 5, 4);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-27, -14, 3, 3);
   } else if (entity.type === "deer") {
-    ctx.fillStyle = "#8a6a4a";
-    ctx.fillRect(-16, -20, 32, 26);
+    // Legs, neck, antlers and a white tail: a deer, not a brown box.
     ctx.strokeStyle = outline;
     ctx.lineWidth = OUTLINE_W;
-    ctx.strokeRect(-16, -20, 32, 26);
-    ctx.fillStyle = "#5a4030";
-    ctx.fillRect(-6, -34, 8, 16);
-    ctx.fillRect(-14, -38, 4, 12);
-    ctx.fillRect(2, -38, 4, 12);
+    ctx.fillStyle = "#6b4a2e";
+    for (const lx of [-14, -8, 8, 14]) ctx.fillRect(lx, -2, 4, 16);
+    ctx.fillStyle = "#a0723f";
+    ctx.fillRect(-18, -20, 38, 20);
+    ctx.strokeRect(-18, -20, 38, 20);
+    ctx.fillRect(-24, -36, 10, 20);
+    ctx.strokeRect(-24, -36, 10, 20);
+    ctx.fillRect(-32, -40, 14, 10);
+    ctx.strokeRect(-32, -40, 14, 10);
+    ctx.fillStyle = "#f2efe6";
+    ctx.fillRect(18, -20, 6, 6);
+    ctx.fillStyle = INK;
+    ctx.fillRect(-32, -37, 3, 3);
+    ctx.strokeStyle = "#e9d8b4";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-24, -40);
+    ctx.lineTo(-28, -52);
+    ctx.lineTo(-34, -56);
+    ctx.moveTo(-28, -52);
+    ctx.lineTo(-22, -58);
+    ctx.moveTo(-20, -40);
+    ctx.lineTo(-16, -52);
+    ctx.lineTo(-10, -56);
+    ctx.stroke();
   } else if (entity.type === "rival") {
+    // The rider sits on a dark bike with a lit headlight, facing you.
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = OUTLINE_W;
+    for (const wx of [-22, 22]) {
+      ctx.fillStyle = "#18181b";
+      ctx.beginPath();
+      ctx.arc(wx, 6, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(wx - 2, 4, 4, 4);
+    }
+    ctx.fillStyle = "#3b0764";
+    ctx.fillRect(-24, -6, 48, 9);
+    ctx.strokeRect(-24, -6, 48, 9);
+    ctx.fillStyle = "#fff7ae";
+    ctx.beginPath();
+    ctx.arc(-28, -4, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = YELLOW;
     ctx.fillRect(-20, 4, 40, 5);
     ctx.strokeStyle = outline;
@@ -532,6 +612,7 @@ function drawEntity(
   } else if (entity.type === "pick") {
     const bob = Math.sin(state.game.time * 7) * 4;
     ctx.translate(0, bob - 18);
+    drawPickupBadge(ctx, YELLOW);
     ctx.fillStyle = YELLOW;
     ctx.beginPath();
     ctx.moveTo(0, 14);
@@ -545,6 +626,7 @@ function drawEntity(
   } else if (entity.type === "gas") {
     const bob = Math.sin(state.game.time * 7) * 4;
     ctx.translate(0, bob - 18);
+    drawPickupBadge(ctx, "#e62325", 23);
     ctx.fillStyle = "#e62325";
     ctx.fillRect(-12, -16, 24, 30);
     ctx.strokeStyle = outline;
@@ -559,6 +641,10 @@ function drawEntity(
   } else if (entity.type === "slugger") {
     const bob = Math.sin(state.game.time * 6) * 4;
     ctx.translate(0, bob - 22);
+    ctx.save();
+    ctx.translate(0, -16);
+    drawPickupBadge(ctx, YELLOW, 32);
+    ctx.restore();
     ctx.fillStyle = "#c47a2c";
     ctx.fillRect(-6, -40, 12, 52);
     ctx.fillStyle = "#8a5520";
@@ -570,6 +656,7 @@ function drawEntity(
   } else if (entity.type === "soda") {
     const bob = Math.sin(state.game.time * 8) * 4;
     ctx.translate(0, bob - 18);
+    drawPickupBadge(ctx, "#00c4b4");
     ctx.fillStyle = "#00c4b4";
     ctx.fillRect(-9, -14, 18, 28);
     ctx.strokeStyle = outline;
@@ -580,6 +667,8 @@ function drawEntity(
   } else if (entity.type === "wrench") {
     const bob = Math.sin(state.game.time * 6) * 4;
     ctx.translate(0, bob - 18);
+    ctx.rotate(-0.6);
+    drawPickupBadge(ctx, "#e2e8f0", 24);
     ctx.fillStyle = "#e2e8f0";
     ctx.fillRect(-14, -4, 28, 8);
     ctx.beginPath();
@@ -748,16 +837,28 @@ function drawPassingMoto(
   ctx.fillRect(-1, -47, 6, 4);
 }
 
+const JUMP_DRAW_TOP = 72;
+
+// A dark badge behind collectibles, so they read on light roads (stages 3, 4
+// and 7 swallowed yellow picks and white wrenches).
+function drawPickupBadge(ctx: CanvasRenderingContext2D, ring: string, radius = 21): void {
+  ctx.fillStyle = "#16161f";
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = ring;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
 function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): void {
   const { game, player } = state;
-  if (
-    player.invulnTimer > 0 &&
-    !reducedMotion() &&
-    blinkOn(game.time) &&
-    player.wipeoutTimer <= 0
-  ) {
-    return;
-  }
+  // While invulnerable the bike flickers dim rather than vanishing, so you can
+  // still see where you are.
+  const dimmed =
+    player.invulnTimer > 0 && !reducedMotion() && blinkOn(game.time) && player.wipeoutTimer <= 0;
+  ctx.save();
+  if (dimmed) ctx.globalAlpha = 0.35;
 
   const outline = roadOutlineColor(stageAt(game.stageIndex).id);
   const shadowScale = Math.max(0.35, 1 - player.z / 260);
@@ -775,7 +876,9 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
   ctx.fill();
 
   ctx.save();
-  ctx.translate(player.x, player.y - player.z);
+  // Boosted ramp jumps can go higher than the screen; the sprite stops just
+  // under the top edge (physics keeps the real height).
+  ctx.translate(player.x, player.y - Math.max(0, Math.min(player.z, player.y - JUMP_DRAW_TOP)));
   if (player.wipeoutTimer > 0) ctx.rotate(game.time * 14);
   else ctx.rotate(player.wheelieAngle);
 
@@ -994,5 +1097,6 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
     ctx.fillRect(-21, 28, 42 * Math.max(0, Math.min(1, ready)), 4);
   }
 
+  ctx.restore();
   ctx.restore();
 }

@@ -96,6 +96,8 @@ function readHud(): HudNodes {
     hiScore: requireElement("hudHiScore"),
     speed: requireElement("hudSpeed"),
     combo: requireElement("hudCombo"),
+    comboMeter: requireElement("hudComboMeter"),
+    boostMeter: requireElement("hudBoostMeter"),
     zone: requireElement("hudZone"),
     health: requireElement("hudHealth"),
     fuelSegments: requireElement("fuelSegments"),
@@ -109,11 +111,9 @@ function readHud(): HudNodes {
     pauseGoals: requireElement("pauseGoals"),
     titleOverlay: requireElement("titleOverlay"),
     pauseOverlay: requireElement("pauseOverlay"),
-    gameOverOverlay: requireElement("gameOverOverlay"),
     stageClearOverlay: requireElement("stageClearOverlay"),
     stageFailedOverlay: requireElement("stageFailedOverlay"),
     outOfGasOverlay: requireElement("outOfGasOverlay"),
-    finaleOverlay: requireElement("finaleOverlay"),
     restOverlay: requireElement("restOverlay"),
     restBanner: requireElement("restBanner"),
     restCity: requireElement("restCity"),
@@ -135,7 +135,6 @@ function readHud(): HudNodes {
     goScore: requireElement("goScore"),
     goDist: requireElement("goDist"),
     goCombo: requireElement("goCombo"),
-    newHiBadge: requireElement("newHiBadge"),
     continueSubtitle: requireElement("continueSubtitle"),
     titleNote: requireElement("titleNote"),
     newTripBtn: requireButton("newTripBtn"),
@@ -311,7 +310,6 @@ export function startChopper(): ReturnType<typeof createSession> {
   const hud = readHud();
   const playButton = requireButton("playBtn");
   const resumeButton = requireButton("resumeBtn");
-  const restartButton = requireButton("restartBtn");
   const muteButton = requireButton("muteBtn");
   const pauseButton = requireButton("pauseBtn");
   const nextStageButton = hud.nextStageBtn;
@@ -320,7 +318,6 @@ export function startChopper(): ReturnType<typeof createSession> {
   const clearTitleButton = requireButton("clearTitleBtn");
   const failedTitleButton = requireButton("failedTitleBtn");
   const oogTitleButton = requireButton("oogTitleBtn");
-  const finaleButton = requireButton("finaleBtn");
   const victoryAgainBtn = requireButton("victoryAgainBtn");
   const victoryMapBtn = requireButton("victoryMapBtn");
   const victoryTitleBtn = requireButton("victoryTitleBtn");
@@ -544,12 +541,6 @@ export function startChopper(): ReturnType<typeof createSession> {
     hud.restartStageBtn.textContent = "RESTART STAGE";
     goTitle();
   });
-  restartButton.addEventListener("click", () => {
-    startGame(session);
-  });
-  finaleButton.addEventListener("click", () => {
-    startGame(session);
-  });
   victoryAgainBtn.addEventListener("click", () => {
     startGame(session);
   });
@@ -590,6 +581,7 @@ export function startChopper(): ReturnType<typeof createSession> {
 
   window.addEventListener("keydown", (event) => {
     const code = event.code;
+    session.touchInput = false;
     if (code === "Enter") {
       const target = event.target;
       // The hold button has no click action; its Enter hold is handled below.
@@ -730,6 +722,7 @@ export function startChopper(): ReturnType<typeof createSession> {
         node.releasePointerCapture(event.pointerId);
       }
       node.classList.add("pressed");
+      session.touchInput = true;
       if (key === "space" && !session.keys.space) session.spacePressed = true;
       if (key === "whip" && !session.keys.whip) session.whipPressed = true;
       session.keys[key] = true;

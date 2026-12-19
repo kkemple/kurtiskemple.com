@@ -187,6 +187,8 @@ export interface HudNodes {
   hiScore: HTMLElement;
   speed: HTMLElement;
   combo: HTMLElement;
+  comboMeter: HTMLElement;
+  boostMeter: HTMLElement;
   zone: HTMLElement;
   health: HTMLElement;
   fuelSegments: HTMLElement;
@@ -200,11 +202,9 @@ export interface HudNodes {
   pauseGoals: HTMLElement;
   titleOverlay: HTMLElement;
   pauseOverlay: HTMLElement;
-  gameOverOverlay: HTMLElement;
   stageClearOverlay: HTMLElement;
   stageFailedOverlay: HTMLElement;
   outOfGasOverlay: HTMLElement;
-  finaleOverlay: HTMLElement;
   restOverlay: HTMLElement;
   restBanner: HTMLElement;
   restCity: HTMLElement;
@@ -226,7 +226,6 @@ export interface HudNodes {
   goScore: HTMLElement;
   goDist: HTMLElement;
   goCombo: HTMLElement;
-  newHiBadge: HTMLElement;
   continueSubtitle: HTMLElement;
   titleNote: HTMLElement;
   newTripBtn: HTMLButtonElement;

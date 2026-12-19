@@ -105,6 +105,34 @@ body {
   color: var(--pink);
 }
 
+/* Time left on the combo and the soda boost; empty and faded when idle. */
+.hud-meter {
+  display: block;
+  height: 5px;
+  margin: 0 auto;
+  width: min(72px, 90%);
+  border: 1.5px solid var(--ink);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.hud-meter > span {
+  display: block;
+  height: 100%;
+  width: 0;
+}
+
+.hud-meter.combo > span {
+  background: var(--pink);
+}
+
+.hud-meter.boost > span {
+  background: #ff7a00;
+}
+
+.hud-meter.idle {
+  opacity: 0.35;
+}
+
 .hud-val.teal {
   color: var(--teal);
 }
@@ -301,6 +329,11 @@ body {
 
 .clear-stats {
   grid-template-columns: repeat(3, 1fr);
+}
+
+/* Wraps the game screen; a plain pass-through except in phone landscape. */
+.screen-cell {
+  display: contents;
 }
 
 .screen-frame {
@@ -967,4 +1000,159 @@ canvas {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/*
+ * Phone landscape: the page fits the screen with no scrolling. A compact HUD
+ * runs along the top, and the game screen sits between the D-pad and the
+ * action buttons, sized to the room left. (Before, the road was below the
+ * fold and the touch pad off-screen.)
+ */
+@media (orientation: landscape) and (max-height: 520px) {
+  body {
+    padding: 4px;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    justify-content: flex-start;
+  }
+  .arcade-wrap {
+    max-width: none;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr) 124px;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "hud hud hud"
+      "tools screen ."
+      "dpad screen actions";
+    gap: 4px 8px;
+    align-items: stretch;
+  }
+  .hud-box {
+    grid-area: hud;
+    border-width: 3px;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .hud-box > .checker {
+    display: none;
+  }
+  .hud-grid {
+    grid-template-columns: repeat(6, 1fr);
+    padding: 2px 6px;
+    gap: 4px;
+  }
+  .hud-cell {
+    gap: 1px;
+  }
+  .hud-label {
+    font-size: 8px;
+  }
+  .hud-val {
+    font-size: 12px;
+  }
+  .hud-meter {
+    height: 4px;
+  }
+  .hud-row-two {
+    padding: 0 6px 3px;
+    gap: 6px;
+  }
+  .fuel-gauge {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 6px;
+  }
+  .fuel-segments {
+    width: 70px;
+  }
+  .fuel-seg {
+    height: 8px;
+  }
+  .goal-list {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 2px 6px;
+    overflow: hidden;
+    align-items: center;
+  }
+  .goal-row {
+    font-size: 10px;
+    flex: 0 1 auto;
+  }
+  .progress-strip {
+    padding: 0 6px 3px;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+  .progress-track {
+    flex: 1;
+    height: 6px;
+  }
+  .progress-label {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  .screen-cell {
+    grid-area: screen;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    container-type: size;
+  }
+  .screen-cell > .screen-frame {
+    width: min(100cqw, 100cqh * 16 / 9);
+    height: auto;
+    border-width: 3px;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .toolbar {
+    grid-area: tools;
+    padding: 4px;
+    box-shadow: 3px 3px 0 var(--ink);
+    justify-content: center;
+  }
+  .toolbar .tip {
+    display: none;
+  }
+  .tool-btns {
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
+  .tool-btns .btn-mini {
+    font-size: 10px;
+    padding: 5px 4px;
+  }
+  .touch-row {
+    display: contents;
+  }
+  .dpad {
+    grid-area: dpad;
+    align-self: end;
+    justify-self: center;
+    grid-template-columns: repeat(3, 36px);
+    grid-template-rows: repeat(2, 40px);
+    gap: 5px;
+    padding-bottom: 6px;
+  }
+  .actions {
+    grid-area: actions;
+    flex-direction: column;
+    align-self: end;
+    justify-self: center;
+    gap: 10px;
+    padding-bottom: 6px;
+  }
+  .pad-btn.wheelie,
+  .pad-btn.whip {
+    width: 100px;
+    height: 56px;
+  }
 }
