@@ -65,7 +65,6 @@ export function goldenGate(): PixelCanvas {
   outline(solid, S1.ggShadow);
 
   const [res, r] = mk(GG_W + 2, GG_H + 2);
-  r.drawImage(solid, 0, 0);
   const cable = (x: number, cy: number) => {
     rect(r, x + 1, cy + 1, 1, 2, S1.gg);
     pxl(r, x + 1, cy, S1.gg);
@@ -73,6 +72,24 @@ export function goldenGate(): PixelCanvas {
   const hanger = (x: number, cy: number) =>
     line(r, x + 1, cy + 3, x + 1, deckY, S1.gg);
   const topY = 4;
+  // The side spans first, so the towers stand in front of them: each cable
+  // comes down from its tower top to the anchorage at the deck's outer end.
+  for (const [outer, tower] of [
+    [0, towerX[0]!],
+    [GG_W - 1, towerX[1]!],
+  ] as const) {
+    const lo = Math.min(outer, tower);
+    const hi = Math.max(outer, tower);
+    for (let x = lo; x <= hi; x += 1) {
+      const t = Math.abs(x - outer) / (hi - lo);
+      const cy = Math.round(
+        topY + (deckY - 3 - topY) * (1 - t) + 4 * t * (1 - t),
+      );
+      cable(x, cy);
+      if ((x - lo) % 5 === 0) hanger(x, cy);
+    }
+  }
+  r.drawImage(solid, 0, 0);
   const sag = deckY - 5;
   for (let x = towerX[0]!; x <= towerX[1]!; x += 1) {
     const u = (x - 90) / 59;
@@ -80,23 +97,180 @@ export function goldenGate(): PixelCanvas {
     cable(x, cy);
     if ((x - towerX[0]!) % 5 === 0) hanger(x, cy);
   }
-  for (const trip of [
-    [0, towerX[0]!, 1],
-    [towerX[1]!, GG_W - 1, -1],
-  ] as const) {
-    const a = trip[0];
-    const b = trip[1];
-    const dir = trip[2];
-    for (let x = a; x <= b; x += 1) {
-      const t = dir === 1 ? (b - x) / (b - a) : (x - a) / (b - a);
-      const cy = Math.round(
-        topY + (deckY - 3 - topY) * (1 - t) + 4 * t * (1 - t),
-      );
-      cable(x, cy);
-      if ((x - a) % 5 === 0) hanger(x, cy);
+  return res;
+}
+
+/**
+ * The Golden Gate with its shores, so the bridge is part of the land rather
+ * than a span floating on the horizon: the San Francisco shore (left) climbs
+ * from the bay to the toll plaza rise, the Marin headland (right) is the
+ * taller bluff, and an approach roadway runs off each end of the deck, over
+ * a short viaduct, then on along the hillside down to bay level. The bay
+ * fills the gap under the span down to the road.
+ *
+ * Laid out symmetrically around the bridge, so the bridge's centre is the
+ * image's centre. Its bottom row is the road top; the bridge's own bottom
+ * row is the horizon, GGX_GROUND rows higher.
+ */
+export const GGX_SIDE = 84;
+export const GGX_GROUND = 8;
+/** How far above the horizon the bay comes: just under the deck's truss. */
+const GGX_WATER_H = 11;
+export const GGX_W = GG_W + 2 + GGX_SIDE * 2;
+export const GGX_H = GG_H + 2 + GGX_GROUND;
+
+const GGX_HILL_LIGHT = "#8aa391";
+const GGX_HILL_SHADE = "#58715f";
+const GGX_HILL_EDGE = "#3f5a49";
+const GGX_TREES = "#3d6a4f";
+const GGX_CONCRETE = "#a7adb2";
+const GGX_CONCRETE_SHADE = "#7c8288";
+
+type HillPoint = readonly [x: number, h: number];
+
+/** Height above the horizon at x, eased between control points. */
+function hillHeight(points: readonly HillPoint[], x: number): number {
+  for (let i = 1; i < points.length; i += 1) {
+    const [x1, h1] = points[i]!;
+    const [x0, h0] = points[i - 1]!;
+    if (x <= x1) {
+      const t = x1 === x0 ? 1 : Math.max(0, (x - x0) / (x1 - x0));
+      return h0 + (h1 - h0) * (0.5 - 0.5 * Math.cos(Math.PI * t));
     }
   }
-  return res;
+  return points[points.length - 1]![1];
+}
+
+export function goldenGateCrossing(): PixelCanvas {
+  const W = GGX_W;
+  const H = GGX_H;
+  const horizon = GG_H + 2;
+  const bridgeX = GGX_SIDE;
+  const bridgeEnd = bridgeX + GG_W + 2;
+  // The bridge's deck top (row 51 inside its 1px outline margin), as height.
+  const deckH = horizon - (51 + 1);
+  const anchorH = horizon - (51 + 1 + 18);
+  const left: readonly HillPoint[] = [
+    [0, 0],
+    [16, 4],
+    [44, deckH + 3],
+    [56, deckH + 2],
+    [72, anchorH + 6],
+    [bridgeX + 8, anchorH],
+    [bridgeX + 14, -2],
+  ];
+  const right: readonly HillPoint[] = [
+    [bridgeEnd - 14, -2],
+    [bridgeEnd - 8, anchorH],
+    [bridgeEnd + 6, deckH - 6],
+    [bridgeEnd + 26, deckH + 15],
+    [bridgeEnd + 40, deckH + 18],
+    [bridgeEnd + 58, deckH + 4],
+    [bridgeEnd + 74, 6],
+    [W, 0],
+  ];
+  const hill = (x: number): number =>
+    x < bridgeX + 14 ? hillHeight(left, x) : x > bridgeEnd - 14 ? hillHeight(right, x) : -2;
+
+  const [c, g] = mk(W, H);
+
+  // The bay under the span, from just below the deck down to the road, so
+  // the towers rise out of open water.
+  const water = horizon - GGX_WATER_H;
+  const paintWater = (x: number, from: number): void => {
+    for (let y = from; y < H; y += 1) {
+      const deep = bayer(x, y) < (y - water) / (H - water);
+      pxl(g, x, y, y === water ? S1.bayFar : deep ? S1.bayDeep : S1.bay);
+    }
+  };
+  // Only between the shores: past their crests the land is lower than the
+  // water line, and the bay would show over it.
+  for (let x = 60; x < W - 60; x += 1) {
+    paintWater(x, water);
+    if (hash(x * 3.1) > 0.8) pxl(g, x, water + 2 + Math.floor(hash(x) * 6), S1.bayFar);
+  }
+
+  // The shores, ground and all, under the bridge's ends.
+  const [land, lg] = mk(W, H);
+  for (let x = 0; x < W; x += 1) {
+    const h = Math.round(hill(x));
+    if (h <= 0) continue;
+    const top = horizon - h;
+    for (let y = top; y < H; y += 1) {
+      const depth = (y - top) / Math.max(1, H - top);
+      let col: string = S1.hills;
+      if (y === top) col = GGX_HILL_LIGHT;
+      else if (bayer(x, y) < depth * 0.7 - 0.15) col = GGX_HILL_SHADE;
+      pxl(lg, x, y, col);
+    }
+  }
+  // Presidio trees on the city shore; a few on the Marin slope.
+  for (let x = 4; x < W - 4; x += 1) {
+    const h = Math.round(hill(x));
+    if (h < 5) continue;
+    const city = x < bridgeX;
+    if (hash(x * 1.7 + (city ? 3 : 11)) > (city ? 0.55 : 0.85)) {
+      const top = horizon - h;
+      rect(lg, x, top - 1, 2, 3, GGX_TREES);
+      pxl(lg, x, top - 2, GGX_TREES);
+    }
+  }
+  outline(land, GGX_HILL_EDGE);
+  g.drawImage(land, 0, 0);
+
+  // The approach roads: at deck height on a viaduct until the land is high
+  // enough, then on the hillside (below the crest) down toward the bay.
+  const roadAt = (x: number): { h: number; viaduct: boolean } => {
+    const ground = hill(x);
+    if (ground >= deckH) return { h: deckH, viaduct: false };
+    const nearBridge = x < bridgeX ? x > 44 : x < bridgeEnd + 26;
+    if (nearBridge) return { h: deckH, viaduct: true };
+    return { h: Math.max(1, ground - 1), viaduct: false };
+  };
+  const road = (x: number): void => {
+    const { h, viaduct } = roadAt(x);
+    const y = horizon - Math.round(h);
+    if (viaduct) {
+      // The bridge's own deck carried on: red deck edge, shadow, the same
+      // zigzag truss, and every few columns a concrete pier to the ground.
+      rect(g, x, y, 1, 3, S1.gg);
+      pxl(g, x, y + 3, S1.ggShadow);
+      const m = ((x - bridgeX) % 6 + 6) % 6;
+      const zig = m <= 3 ? Math.round((m * 4) / 3) : 4 - Math.round(((m - 3) * 4) / 3);
+      pxl(g, x, y + 4 + zig, S1.gg);
+      pxl(g, x, y + 9, S1.ggShadow);
+      if (x % 9 === 0) {
+        const groundY = horizon - Math.max(0, Math.round(hill(x)));
+        const top = y + 10;
+        if (groundY > top) {
+          rect(g, x - 1, top, 3, groundY - top, GGX_CONCRETE);
+          rect(g, x + 1, top, 1, groundY - top, GGX_CONCRETE_SHADE);
+        }
+      }
+      return;
+    }
+    // On land: a grey road with a red rail, cut into the hillside.
+    pxl(g, x, y - 1, S1.ggShadow);
+    rect(g, x, y, 1, 2, S1.road);
+    pxl(g, x, y + 2, GGX_HILL_EDGE);
+  };
+  for (let x = 2; x < bridgeX + 2; x += 1) road(x);
+  for (let x = bridgeEnd - 2; x < W - 2; x += 1) road(x);
+
+  g.drawImage(goldenGate(), bridgeX, 0);
+  // Under the waterline the towers are under water: the bay goes back over
+  // their legs, and a footing sits at the surface with foam round it.
+  for (let x = bridgeX + 8; x < bridgeEnd - 8; x += 1) paintWater(x, water + 3);
+  for (const tx of [31, 149]) {
+    const fx = bridgeX + 1 + tx - 12;
+    rect(g, fx, water - 1, 24, 4, S1.ggShadow);
+    rect(g, fx, water - 1, 24, 1, S1.gg);
+    rect(g, fx + 1, water + 3, 22, 1, S1.bayDeep);
+    for (const dx of [-2, -1, 24, 25]) pxl(g, fx + dx, water + 1, S1.fog);
+    pxl(g, fx - 1, water + 2, S1.fog);
+    pxl(g, fx + 24, water + 2, S1.fog);
+  }
+  return c;
 }
 
 export function bayBridge(): PixelCanvas {

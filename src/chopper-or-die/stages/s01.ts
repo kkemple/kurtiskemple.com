@@ -8,7 +8,14 @@ import {
   S1,
 } from "../palette";
 import { cachedLayer, tiledLayer } from "../layer-cache";
-import { bayBridge, GG_H, GG_W, goldenGate } from "../landmarks";
+import {
+  bayBridge,
+  GG_W,
+  GGX_GROUND,
+  GGX_H,
+  GGX_W,
+  goldenGateCrossing,
+} from "../landmarks";
 import {
   billboard,
   cablePole,
@@ -279,11 +286,24 @@ function buildFg1(): PixelCanvas {
   return c;
 }
 
+/**
+ * The crossing (bridge and shores) is twice as wide as the bridge alone, so
+ * it crosses the screen over the whole stage, at the speed the bridge alone
+ * crossed between 10% and 90%. Centred at 50%, as before.
+ */
+const GGX_P0 = 0;
+const GGX_P1 = 1;
+
+function goldenGateCx(progress: number): number {
+  return heroCenterX(GGX_W * 2, progress, GGX_P0, GGX_P1) / 2;
+}
+
+/** The bridge itself: props may stand in front of the shores, not of it. */
 function goldenGateIdentifyingBox(progress: number): Bounds {
-  const cx = Math.round(heroCenterX(360, progress) / 2);
+  const cx = Math.round(goldenGateCx(progress));
   const x = Math.round(cx - GG_W / 2 - 1);
-  const y = HORIZON - GG_H - 1;
-  return { x0: x, y0: y, x1: x + GG_W + 2, y1: y + GG_H + 2 };
+  const y = HORIZON - GGX_H + GGX_GROUND;
+  return { x0: x, y0: y, x1: x + GG_W + 2, y1: HORIZON };
 }
 
 function bayBridgeCx(p: number): number {
@@ -301,9 +321,13 @@ function hero1(p: number): PixelCanvas {
       HORIZON - bb.height,
     );
   }
-  const cx = heroCenterX(360, p) / 2;
-  const img = cachedLayer("s1:goldenGate", goldenGate);
-  blit(g, img, Math.round(cx - GG_W / 2 - 1), HORIZON - GG_H - 1);
+  const img = cachedLayer("s1:goldenGateCrossing", goldenGateCrossing);
+  blit(
+    g,
+    img,
+    Math.round(goldenGateCx(p) - GGX_W / 2),
+    HORIZON + GGX_GROUND - GGX_H,
+  );
   return c;
 }
 
