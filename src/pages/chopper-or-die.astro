@@ -23,12 +23,12 @@ import {
 } from "../chopper-or-die/constants";
 import { TANK_GALLONS } from "../chopper-or-die/route";
 import { role, summary } from "../data/bio";
+import { chopperOrDie } from "../data/games";
 import { requireSite } from "../site";
 import "../styles/chopper-or-die.css";
 
-const pageTitle = "Chopper or Die";
-const description =
-  "An 80s skate-punk arcade ride from San Francisco to Virginia Beach. Pull wheelies, whip chains, hit every stage goal, and don't run out of gas.";
+const pageTitle = chopperOrDie.title;
+const description = chopperOrDie.description;
 const siteUrl = requireSite(Astro.site);
 const canonicalUrl = new URL(Astro.url.pathname, siteUrl).href;
 const jsonLd = {

@@ -67,6 +67,12 @@ export function desktopRoutes(source: Source): DesktopRoute[] {
       description: "Standing waves and Maurer roses you can change and export.",
     },
     {
+      code: "games",
+      path: "/games/",
+      title: "Games" + site,
+      description: "Games by Kurtis Kemple, starting with Chopper or Die, an 80s skate-punk arcade ride.",
+    },
+    {
       code: "about",
       path: "/about/",
       title: "My story" + site,

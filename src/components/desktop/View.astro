@@ -19,6 +19,7 @@ import About from "./views/About.astro";
 import Research from "./views/Research.astro";
 import Book from "./views/Book.astro";
 import Help from "./views/Help.astro";
+import Games from "./views/Games.astro";
 
 interface Props {
   code: string;
@@ -44,3 +45,4 @@ const n = Number(key);
 {kind === "research" && <Research />}
 {kind === "book" && <Book />}
 {kind === "help" && <Help />}
+{kind === "games" && <Games />}
