@@ -188,10 +188,20 @@ function edit(fn: () => void, key = "") {
   render();
 }
 
+function loadSample() {
+  if (!sample)
+    void factorySample(44100).then((b) => {
+      if (sample) return;
+      sample = b;
+      if (live) live.graph.sample = b;
+    });
+}
+
 function ensureLive() {
   if (!live) {
     live = new Live(() => song);
     live.graph.sample = sample;
+    loadSample();
   }
   live.unlock();
   ui.lastSound = performance.now();
@@ -281,7 +291,6 @@ function togglePlay() {
     engine.stop();
     engine.releaseAllFx();
   } else {
-    window.dispatchEvent(new Event("soundlab:start"));
     engine.start();
   }
   render();
@@ -476,7 +485,7 @@ function hasNotes(p: number) {
 function render() {
   const isLive = !!live?.playing;
   document.querySelector("main")?.toggleAttribute("data-groove-live", isLive);
-  window.dispatchEvent(new Event("soundlab:state"));
+  paintMini();
   if (!els || !root?.isConnected) return;
   const e = els,
     d = ui.device,
@@ -592,10 +601,12 @@ function loop() {
   if (raf) return;
   const frame = (now: number) => {
     raf = 0;
-    if (!els || !root?.isConnected || !live) return;
+    if (!live) return;
+    const big = !!els && !!root?.isConnected;
     if (live.playing) {
       const e = live.due();
-      if (e) {
+      if (e) paintMiniStep(e.step, e.pattern);
+      if (e && els && big) {
         els.steps.forEach((b, i) => b.classList.toggle("now", i === e.step && e.pattern === ui.pattern));
         els.slots.forEach((b, i) => b.classList.toggle("now", i === e.pattern));
         for (const d of e.played) flashDevice(d);
@@ -604,15 +615,15 @@ function loop() {
           if (ui.device === "drum") for (let p = 0; p < PADS; p++) v & (1 << p) && flashPad(p);
           else flashPad(v - 1);
         }
-        ui.lastSound = now;
       }
+      if (e) ui.lastSound = now;
     }
-    if (!reduced.matches || now - lastScope > 250) {
+    if (big && (!reduced.matches || now - lastScope > 250)) {
       drawScope();
       lastScope = now;
     }
     if (live.playing || now - ui.lastSound < 2500) raf = requestAnimationFrame(frame);
-    else drawScope(true);
+    else if (big) drawScope(true);
   };
   raf = requestAnimationFrame(frame);
 }
@@ -935,9 +946,6 @@ function listen() {
   addEventListener("keyup", onKeyUp);
   addEventListener("keydown", onEscape, true);
   addEventListener("blur", () => live?.releaseAllFx());
-  addEventListener("player:start", () => {
-    if (live?.playing) togglePlay();
-  });
 }
 
 /** Mount the instrument into the Sound Lab view. Safe to call every time the view opens. */
@@ -953,12 +961,7 @@ export function mountGroove(view: Element | null) {
   render();
   drawScope(true);
   if (live?.playing) loop();
-  if (!sample)
-    void factorySample(44100).then((b) => {
-      if (sample) return;
-      sample = b;
-      if (live) live.graph.sample = b;
-    });
+  loadSample();
   if (location.hash.startsWith("#s="))
     void decodeSong(location.hash.slice(3)).then((s) => {
       if (!s) return say("That song link is damaged. Opening your last song instead.");
@@ -981,13 +984,68 @@ export function stopGroove() {
   render();
 }
 
-/* The desktop's small Sound Lab player becomes the groovebox's transport once the groovebox has made a sound. */
-export const grooveUsed = () => !!live;
-export function grooveInfo() {
-  const pattern = live?.playing ? live.playingPattern : ui.pattern;
-  return { playing: !!live?.playing, bpm: song.bpm, pattern: SLOT_NAMES[pattern], mood: MOODS[song.mood].name };
+/* The desktop's small Sound Lab window: the same song, all four machines at a glance, with its own transport. */
+let mini: {
+  deck: HTMLElement;
+  info: HTMLElement;
+  name: HTMLElement;
+  grid: HTMLElement;
+  rows: HTMLElement[];
+  cells: HTMLElement[][];
+  play: HTMLButtonElement;
+  vol: HTMLInputElement;
+} | null = null;
+let miniPattern = -1;
+
+function paintMini() {
+  if (!mini?.deck.isConnected) return;
+  const m = mini;
+  const playing = !!live?.playing;
+  const p = playing ? live!.playingPattern : ui.pattern;
+  miniPattern = p;
+  m.info.textContent = `Groovebox · ${song.bpm} BPM · ${MOODS[song.mood].name}`;
+  m.name.textContent = `Pattern ${SLOT_NAMES[p]}`;
+  m.grid.setAttribute("aria-label", `Pattern ${SLOT_NAMES[p]} on four machines`);
+  DEVICES.forEach((d, r) => {
+    const t = song.patterns[p][d];
+    m.cells[r].forEach((c, i) => c.classList.toggle("on", !!t.s[i]));
+    m.rows[r].classList.toggle("muted", song.mute[d]);
+  });
+  m.play.textContent = playing ? "Ⅱ" : "▶";
+  m.play.setAttribute("aria-label", playing ? "Stop the groovebox" : "Play the groovebox");
+  m.deck.classList.toggle("playing", playing);
+  if (document.activeElement !== m.vol) m.vol.value = String(song.vol);
+  if (!playing) paintMiniStep(-1, p);
 }
-export const toggleGroove = () => togglePlay();
-export function stepGroovePattern(d: number) {
+
+function paintMiniStep(step: number, pattern: number) {
+  if (!mini?.deck.isConnected) return;
+  if (pattern !== miniPattern && step >= 0) paintMini();
+  for (const row of mini.cells) row.forEach((c, i) => c.classList.toggle("now", i === step));
+}
+
+function stepPattern(d: number) {
   chooseSlot((ui.pattern + d + PATTERNS) % PATTERNS, false);
+}
+
+/** Wire the desktop's small Sound Lab window to the groovebox. */
+export function mountMini(deck: HTMLElement | null) {
+  if (!deck || mini?.deck === deck) return;
+  const grid = deck.querySelector<HTMLElement>(".gbxMini");
+  const play = deck.querySelector<HTMLButtonElement>("#play");
+  const vol = deck.querySelector<HTMLInputElement>("#vol");
+  const info = deck.querySelector<HTMLElement>("#channel");
+  const name = deck.querySelector<HTMLElement>("#track");
+  if (!grid || !play || !vol || !info || !name) return;
+  const rows = DEVICES.map((d) => grid.querySelector<HTMLElement>(`[data-device="${d}"]`)!);
+  mini = { deck, info, name, grid, rows, cells: rows.map((r) => [...r.querySelectorAll<HTMLElement>("i")]), play, vol };
+  play.onclick = () => togglePlay();
+  deck.querySelector<HTMLButtonElement>(".gbxPrev")!.onclick = () => stepPattern(-1);
+  deck.querySelector<HTMLButtonElement>(".gbxNext")!.onclick = () => stepPattern(1);
+  vol.oninput = () => {
+    edit(() => (song.vol = Math.max(0, Math.min(100, Math.round(Number(vol.value))))), "vol");
+    live?.setVolume(song.vol);
+  };
+  listen();
+  paintMini();
 }

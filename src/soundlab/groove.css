@@ -868,3 +868,41 @@ main[data-groove-live] .dock :is([data-action="switch:app-soundlab"],[data-actio
   background: #f7afca;
   box-shadow: 0 0 6px #f7afca;
 }
+
+/* The desktop's small Sound Lab window: every machine's row in the pattern now playing. */
+#music .tune #wave.gbxMini,
+.space #music:not(.enlarged) .tune #wave.gbxMini {
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  height: clamp(16px, 3.4vh, 34px);
+  max-height: none;
+  padding: 2px;
+  box-sizing: border-box;
+  background: #151628;
+  border-radius: 3px;
+}
+#music .gbxMini > div {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 1px;
+}
+#music .gbxMini i {
+  background: rgb(255 255 255 / .09);
+  border-radius: 1px;
+}
+#music .gbxMini i:nth-child(4n + 1) {
+  background: rgb(255 255 255 / .17);
+}
+#music .gbxMini i.on {
+  background: var(--paint);
+}
+#music .gbxMini .muted i.on {
+  opacity: .35;
+}
+#music .gbxMini i.now {
+  background: rgb(255 255 255 / .42);
+}
+#music .gbxMini i.now.on {
+  background: #fffbed;
+}

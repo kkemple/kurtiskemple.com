@@ -1,18 +1,38 @@
 ---
-/** The player on the desktop, on its first study. The wave is an SVG the desktop redraws while it plays. */
-import Key from "../Key.astro";
-import Shapes from "../Shapes.astro";
-import { waveFrame, waveSize } from "../../../desktop/shared/scope";
-import { buildSource } from "../../../desktop/source";
+/**
+ * The desktop's small Sound Lab window: a pocket groovebox. It shows the
+ * pattern playing on all four machines and has its own transport. The page
+ * paints the demo song; src/soundlab/ui.ts takes over with the visitor's song.
+ */
+import { DEVICES, DEVICE_INFO, MOODS, SLOT_NAMES, STEPS, demoSong } from "../../../soundlab/song";
 
-const { tunes } = await buildSource();
-const [name, p, q] = tunes[0] as [string, number, number];
+const song = demoSong();
+const p = song.chain[0] ?? 0;
 ---
 
-<div class="deck">
+<div class="deck gbxPocket">
   <div class="tune">
     <div class="spk" aria-hidden="true"></div>
-    <div><small id="channel">{`Study 01 · ${p} / ${q}`}</small><b id="track">{name}</b><svg id="wave" width={waveSize.width} height={waveSize.height} viewBox={`0 0 ${waveSize.width} ${waveSize.height}`} preserveAspectRatio="none" role="img" aria-label="Two synthesized harmonic voices"><Shapes shapes={waveFrame(p, q, 0)} /></svg></div>
+    <div>
+      <small id="channel">{`Groovebox · ${song.bpm} BPM · ${MOODS[song.mood].name}`}</small>
+      <b id="track">{`Pattern ${SLOT_NAMES[p]}`}</b>
+      <div id="wave" class="gbxMini" role="img" aria-label={`Pattern ${SLOT_NAMES[p]} on four machines`}>
+        {
+          DEVICES.map((d) => (
+            <div data-device={d} style={`--paint:${DEVICE_INFO[d].paint}`}>
+              {Array.from({ length: STEPS }, (_, i) => (
+                <i class={song.patterns[p][d].s[i] ? "on" : undefined} />
+              ))}
+            </div>
+          ))
+        }
+      </div>
+    </div>
   </div>
-  <div class="transport"><Key action="tone:-1" label="Previous track">◀◀</Key><button id="play" aria-label="Play sound" data-action="play">▶</button><Key action="tone:1" label="Next track">▶▶</Key><input type="range" id="vol" value="32" min="0" max="100" aria-label="Music volume" /></div>
+  <div class="transport">
+    <button type="button" class="gbxPrev" aria-label="Previous pattern">◀◀</button>
+    <button type="button" id="play" aria-label="Play the groovebox">▶</button>
+    <button type="button" class="gbxNext" aria-label="Next pattern">▶▶</button>
+    <input type="range" id="vol" value={song.vol} min="0" max="100" aria-label="Groovebox volume" />
+  </div>
 </div>
