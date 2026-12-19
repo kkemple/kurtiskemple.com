@@ -46,7 +46,7 @@ export function desktopRoutes(source: Source): DesktopRoute[] {
       code: "vinyl",
       path: "/vinyl/",
       title: "Vinyl" + site,
-      description: "Kurtis Kemple’s vinyl collection — records searchable by artist and title.",
+      description: "Kurtis Kemple’s vinyl collection: dig through the crate and spin a record.",
     },
     {
       code: "soundlab",

@@ -1,4 +1,5 @@
 ---
+/** The small Vinyl window: a stack of sleeves, or the now-playing stand while a record spins (src/vinyl/room.ts). */
 import ViewLink from "../ViewLink.astro";
 import Sleeve from "../Sleeve.astro";
 import { buildSource } from "../../../desktop/source";
@@ -6,4 +7,4 @@ import { buildSource } from "../../../desktop/source";
 const { records } = await buildSource();
 ---
 
-<div class="waxPreview"><ViewLink code="vinyl" class="waxAnchor"><span class="sampleTag">{`${records.length} records`}</span><span class="sleeveStack"><Sleeve n={2} /><Sleeve n={1} /><Sleeve n={0} /><i class="waxDisc"></i></span><span class="waxLink">Browse vinyl →</span></ViewLink></div>
+<div class="waxPreview"><ViewLink code="vinyl" class="waxAnchor"><span class="sampleTag">{`${records.length} records`}</span><span class="sleeveStack"><Sleeve n={2} /><Sleeve n={1} /><Sleeve n={0} /><i class="waxDisc"></i></span><span class="waxLink">Open the deck →</span></ViewLink></div>
