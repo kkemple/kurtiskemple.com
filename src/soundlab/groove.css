@@ -252,7 +252,11 @@
 
 .gbxSlot {
   position: relative;
-  padding: 5px 0;
+  padding: 5px 2px;
+  font-size: 11px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: var(--well);
   border: 1px solid var(--rim);
   border-radius: 3px;

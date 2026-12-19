@@ -4,7 +4,7 @@
  * pattern playing on all four machines and has its own transport. The page
  * paints the demo song; src/soundlab/ui.ts takes over with the visitor's song.
  */
-import { DEVICES, DEVICE_INFO, MOODS, SLOT_NAMES, STEPS, demoSong } from "../../../soundlab/song";
+import { DEVICES, DEVICE_INFO, MOODS, PATTERN_NAMES, STEPS, demoSong } from "../../../soundlab/song";
 
 const song = demoSong();
 const p = song.chain[0] ?? 0;
@@ -15,8 +15,8 @@ const p = song.chain[0] ?? 0;
     <div class="spk" aria-hidden="true"></div>
     <div>
       <small id="channel">{`Groovebox · ${song.bpm} BPM · ${MOODS[song.mood].name}`}</small>
-      <b id="track">{`Pattern ${SLOT_NAMES[p]}`}</b>
-      <div id="wave" class="gbxMini" role="img" aria-label={`Pattern ${SLOT_NAMES[p]} on four machines`}>
+      <b id="track">{PATTERN_NAMES[p]}</b>
+      <div id="wave" class="gbxMini" role="img" aria-label={`${PATTERN_NAMES[p]} on four machines`}>
         {
           DEVICES.map((d) => (
             <div data-device={d} style={`--paint:${DEVICE_INFO[d].paint}`}>

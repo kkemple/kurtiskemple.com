@@ -13,7 +13,7 @@ import {
   MOODS,
   PADS,
   PATTERNS,
-  SLOT_NAMES,
+  PATTERN_NAMES,
   STEPS,
   clone,
   decodeSong,
@@ -101,7 +101,7 @@ function build(host: HTMLElement) {
   const bpm = h("div", { class: "gbxBpm", role: "slider", tabindex: 0, "aria-label": "Tempo", "aria-valuemin": 60, "aria-valuemax": 200 });
   const mood = h("button", { type: "button", class: "gbxMood" });
   const lamp = h("span", { class: "gbxLamp" }, "Stopped");
-  const slots = SLOT_NAMES.map((n, i) => h("button", { type: "button", class: "gbxSlot", "data-slot": i, "aria-label": `Pattern ${n}` }, n));
+  const slots = PATTERN_NAMES.map((n, i) => h("button", { type: "button", class: "gbxSlot", "data-slot": i }, n));
   const chain = h("small", { class: "gbxChain" });
   const vol = h("div", { class: "gbxKnob gbxVol", role: "slider", tabindex: 0, "aria-label": "Volume", "aria-valuemin": 0, "aria-valuemax": 100, style: "--k:#f2ebd8" }, h("i"), h("span", {}, "Vol"));
 
@@ -307,14 +307,14 @@ function chooseSlot(i: number, append: boolean) {
 
 function commit() {
   const next = ui.pattern + 1;
-  if (next >= PATTERNS) return say("D is the last slot. Pick an earlier pattern to copy forward.");
+  if (next >= PATTERNS) return say(`${PATTERN_NAMES[PATTERNS - 1]} is the last pattern. Pick an earlier one to copy forward.`);
   edit(() => {
     song.patterns[next] = clone(song.patterns[ui.pattern]);
     const at = song.chain.lastIndexOf(ui.pattern);
     song.chain = at < 0 ? [...song.chain, next] : [...song.chain.slice(0, at + 1), next, ...song.chain.slice(at + 1)];
     song.chain = song.chain.slice(0, 16);
   });
-  say(`Copied ${SLOT_NAMES[ui.pattern]} to ${SLOT_NAMES[next]}. Change it; it plays after ${SLOT_NAMES[ui.pattern]}.`);
+  say(`Copied ${PATTERN_NAMES[ui.pattern]} to ${PATTERN_NAMES[next]}. Change it; it plays after ${PATTERN_NAMES[ui.pattern]}.`);
   ui.pattern = next;
   render();
 }
@@ -494,7 +494,7 @@ function render() {
     pad = ui.pad[d];
   e.gbx.dataset.device = d;
   e.gbx.style.setProperty("--paint", info.paint);
-  e.who.textContent = `${info.name} · ${padName(d, song.mood, pad)} · ${SLOT_NAMES[ui.pattern]}`;
+  e.who.textContent = `${info.name} · ${padName(d, song.mood, pad)} · ${PATTERN_NAMES[ui.pattern]}`;
   const k = currentKnobs();
   const locks = ui.lock != null ? pat.l[String(ui.lock)] : null;
   info.knobs.forEach((kn, i) => {
@@ -513,7 +513,7 @@ function render() {
     ui.lock != null
       ? `Step ${String(ui.lock + 1).padStart(2, "0")}: turn a knob to change it for this step only. Double-click a knob to unlock it.`
       : ui.rec && live?.playing
-        ? `Recording into ${SLOT_NAMES[live.playingPattern]}. Play the pads in time.`
+        ? `Recording into ${PATTERN_NAMES[live.playingPattern]}. Play the pads in time.`
         : !live?.playing && !undo.length
           ? "Press Play to hear the demo, or tap a pad. Then light up steps."
           : d === "sampler"
@@ -536,7 +536,8 @@ function render() {
     b.setAttribute("aria-pressed", String(i === ui.pattern));
     b.title = "Click to play this pattern. Shift-click to add it to the chain.";
   });
-  e.chain.textContent = "Chain " + song.chain.map((c) => SLOT_NAMES[c]).join("·");
+  e.chain.textContent = song.chain.map((c) => PATTERN_NAMES[c]).join(" → ");
+  e.chain.title = "Plays in this order: " + e.chain.textContent;
 
   for (const r of e.rack) {
     r.card.classList.toggle("sel", r.d === d);
@@ -1004,8 +1005,8 @@ function paintMini() {
   const p = playing ? live!.playingPattern : ui.pattern;
   miniPattern = p;
   m.info.textContent = `Groovebox · ${song.bpm} BPM · ${MOODS[song.mood].name}`;
-  m.name.textContent = `Pattern ${SLOT_NAMES[p]}`;
-  m.grid.setAttribute("aria-label", `Pattern ${SLOT_NAMES[p]} on four machines`);
+  m.name.textContent = PATTERN_NAMES[p];
+  m.grid.setAttribute("aria-label", `${PATTERN_NAMES[p]} on four machines`);
   DEVICES.forEach((d, r) => {
     const t = song.patterns[p][d];
     m.cells[r].forEach((c, i) => c.classList.toggle("on", !!t.s[i]));

@@ -13,7 +13,8 @@ export type DeviceId = (typeof DEVICES)[number];
 export const STEPS = 16;
 export const PADS = 16;
 export const PATTERNS = 4;
-export const SLOT_NAMES = ["A", "B", "C", "D"];
+/** What each pattern slot is called: song sections, so a chain reads like a song. */
+export const PATTERN_NAMES = ["Verse", "Hook", "Bridge", "Drop"];
 
 export interface KnobInfo {
   name: string;
@@ -173,43 +174,37 @@ export const defaultKnobs = (): Record<DeviceId, number[]> =>
   Object.fromEntries(DEVICES.map((d) => [d, DEVICE_INFO[d].knobs.map((k) => k.def)])) as Record<DeviceId, number[]>;
 
 const bits = (...pads: number[]) => pads.reduce((m, p) => m | (1 << p), 0);
-function drumTrack(lanes: Record<number, number[]>): Track {
-  const t = emptyTrack();
-  for (const [pad, steps] of Object.entries(lanes)) for (const s of steps) t.s[s] |= bits(+pad);
-  return t;
-}
-function noteTrack(notes: Record<number, number>): Track {
-  const t = emptyTrack();
-  for (const [step, pad] of Object.entries(notes)) t.s[+step] = pad + 1;
-  return t;
-}
 
 /**
- * The loop a first visit opens on. Its synth line is the old Sound Lab's
- * "Phase portrait" study (a perfect fifth arpeggio) moved onto the Bright scale.
+ * The song a first visit opens on: an arpeggio Verse, then a Hook with a new
+ * melody over the same beat. Bright scale, 112 BPM.
  */
 export function demoSong(): Song {
-  const a: Pattern = {
-    drum: drumTrack({ 0: [0, 8, 10], 2: [4, 12], 3: [0, 2, 4, 6, 8, 10, 12], 4: [14], 6: [3, 7, 11, 15] }),
-    bass: noteTrack({ 0: 0, 3: 0, 6: 5, 8: 3, 11: 3, 14: 4 }),
-    synth: noteTrack({ 0: 5, 2: 8, 4: 10, 6: 12, 8: 13, 10: 12, 12: 10, 14: 8 }),
-    sampler: noteTrack({ 4: 5, 12: 7 }),
-  };
-  a.synth.l["13"] = [null, 80, null, null];
-  const b: Pattern = {
-    drum: drumTrack({ 0: [0, 6, 8, 11], 1: [4, 12], 3: [0, 2, 4, 6, 8, 10, 12, 14], 5: [7, 15], 9: [13], 10: [14], 13: [0] }),
-    bass: noteTrack({ 0: 3, 3: 3, 6: 8, 8: 4, 10: 4, 12: 2, 14: 1 }),
-    synth: noteTrack({ 0: 8, 2: 10, 4: 13, 6: 15, 8: 14, 10: 12, 12: 10, 14: 9 }),
-    sampler: noteTrack({ 0: 3, 8: 4 }),
-  };
   return {
     v: 1,
     bpm: 112,
     mood: 0,
     vol: 70,
-    chain: [0],
-    patterns: [a, b, emptyPattern(), emptyPattern()],
-    knobs: defaultKnobs(),
+    chain: [0, 1],
+    patterns: [
+      // Verse: the arpeggio.
+      {
+        drum: { s: [9, 0, 8, 32840, 10, 0, 17, 0, 17, 0, 1032, 32, 4, 0, 8, 10], l: {} },
+        bass: { s: [1, 0, 0, 1, 0, 0, 6, 0, 4, 0, 0, 4, 0, 0, 5, 0], l: {} },
+        synth: { s: [6, 0, 9, 0, 11, 0, 13, 0, 14, 0, 13, 0, 11, 0, 9, 0], l: { "13": [null, 80, null, null] } },
+        sampler: { s: [0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0], l: {} },
+      },
+      // Hook: a new melody over the same beat.
+      {
+        drum: { s: [9, 0, 8, 32840, 10, 0, 17, 0, 17, 0, 1032, 32, 4, 0, 8, 10], l: {} },
+        bass: { s: [1, 0, 0, 1, 0, 0, 6, 0, 4, 0, 0, 4, 0, 0, 5, 0], l: {} },
+        synth: { s: [9, 0, 0, 0, 8, 6, 6, 8, 7, 8, 10, 9, 8, 10, 9, 8], l: {} },
+        sampler: { s: [0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0], l: {} },
+      },
+      emptyPattern(),
+      emptyPattern(),
+    ],
+    knobs: { drum: [42, 48, 84, 0], bass: [34, 45, 38, 25], synth: [11, 21, 29, 28], sampler: [50, 0, 55, 90] },
     mute: { drum: false, bass: false, synth: false, sampler: false },
   };
 }
