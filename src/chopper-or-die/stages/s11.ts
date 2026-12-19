@@ -34,6 +34,7 @@ import {
   type PixelCanvas,
 } from "../pixel";
 import { cachedLayer, tiledLayer } from "../layer-cache";
+import { buildSetting, widenedWindow } from "../landmark-setting";
 import {
   type Bounds,
   boxesOverlap,
@@ -270,7 +271,7 @@ function propsForStage(p: number, scroll: number): readonly PropSlot[] {
 }
 
 function gorgeIdentifyingBox(progress: number): Bounds {
-  const cx = Math.round(heroCenterX(NR_W * 2, progress) / 2);
+  const cx = Math.round(gorgeCx(progress));
   const x = Math.round(cx - NR_W / 2 - 1);
   const y = HORIZON - NR_H - 1;
   return { x0: x, y0: y, x1: x + NR_W + 2, y1: y + NR_H + 2 };
@@ -299,7 +300,7 @@ function filterPropSlots(
 
 function placedPropSlots(p: number, scroll: number): readonly PropSlot[] {
   const exclude =
-    p >= 0.2 && p <= 0.8 ? gorgeIdentifyingBox(p) : undefined;
+    p >= 0.32 && p <= 0.92 ? gorgeIdentifyingBox(p) : undefined;
   return filterPropSlots(propsForStage(p, scroll), exclude);
 }
 
@@ -499,9 +500,91 @@ function buildRidges(off: number, dusk: boolean): PixelCanvas {
 let gorgeCache: PixelCanvas | null = null;
 let capitolCache: PixelCanvas | null = null;
 
+/**
+ * The bridge across its gorge: wooded rims at deck height on both sides,
+ * the road running off the deck onto them, the walls dropping steeply to
+ * the arch's footings, and the New River at the bottom.
+ */
+const NR_SIDE = 80;
+const NR_SET_W = NR_W + 2 + NR_SIDE * 2;
+const NR_GROUND = 8;
+// Centred at 62% (it was 50%), so the capitol, which comes first on the
+// road east, has room to pass before it.
+const [NR_P0, NR_P1] = widenedWindow(0.22, 1.02, NR_W * 2, NR_SET_W * 2);
+
+function gorgeSetting(): PixelCanvas {
+  const img = newRiverGorge();
+  const deckH = img.height - 29;
+  return buildSetting({
+    img,
+    side: NR_SIDE,
+    ground: NR_GROUND,
+    left: [
+      [0, 0],
+      [20, 14],
+      [44, deckH + 3],
+      [NR_SIDE + 2, deckH + 1],
+      [NR_SIDE + 9, deckH - 18],
+      [NR_SIDE + 16, 12],
+      [NR_SIDE + 22, 7],
+      [NR_SIDE + 34, -2],
+    ],
+    right: [
+      [-34, -2],
+      [-22, 7],
+      [-16, 12],
+      [-9, deckH - 18],
+      [-2, deckH + 1],
+      [NR_SIDE - 44, deckH + 3],
+      [NR_SIDE - 20, 14],
+      [NR_SIDE, 0],
+    ],
+    land: {
+      light: S11.greenFar,
+      main: S11.green,
+      shade: S11.greenDark,
+      edge: "#2c5a2c",
+      trees: S11.greenDark,
+      treeChance: [0.65, 0.65],
+    },
+    backdrop: {
+      h: deckH - 6,
+      top: S11.green,
+      main: S11.greenDark,
+      shade: "#2c5a2c",
+    },
+    water: {
+      h: 4,
+      reach: 0,
+      top: S11.mist,
+      main: S11.ridgeMid,
+      deep: S11.ridgeNear,
+      fleck: S11.mist,
+    },
+    approach: {
+      deckH,
+      deck: {
+        edge: S11.steel,
+        shadow: S11.steelShadow,
+        pier: S11.stone,
+        pierShade: S11.steelShadow,
+        pierGap: 9,
+      },
+      road: S11.road,
+      rail: S11.steelShadow,
+      left: { kind: "hill", viaductUntil: 0 },
+      right: { kind: "hill", viaductUntil: 0 },
+    },
+  }).canvas;
+}
+
 function gorgeCached(): PixelCanvas {
-  if (!gorgeCache) gorgeCache = newRiverGorge();
+  if (!gorgeCache) gorgeCache = gorgeSetting();
   return gorgeCache;
+}
+
+function gorgeCx(p: number): number {
+  return heroCenterX(NR_SET_W * 2, p, NR_P0, NR_P1) / 2;
 }
 
 function capitolCached(): PixelCanvas {
@@ -509,20 +592,22 @@ function capitolCached(): PixelCanvas {
   return capitolCache;
 }
 
+/** Gap between the capitol and the gorge's west rim. */
+const CAP_GAP = 30;
+
+/** The capitol leads the gorge across the screen, so neither covers the other. */
 function capitolCx(p: number): number {
-  return 960 + CAP_W - ((p - 0.42) / 0.28) * (960 + CAP_W * 2);
+  return gorgeCx(p) - NR_SET_W / 2 - CAP_GAP - CAP_W / 2;
 }
 
 function hero(p: number): PixelCanvas {
   const [c, g] = mk();
-  if (p >= 0.42 && p <= 0.72) {
-    const img = capitolCached();
-    const cx = capitolCx(p) / 2;
-    blit(g, img, Math.round(cx - CAP_W / 2 - 1), HORIZON - CAP_H - 1);
+  const capX = Math.round(capitolCx(p) - CAP_W / 2 - 1);
+  if (capX > -CAP_W - 2 && capX < ART_W) {
+    blit(g, capitolCached(), capX, HORIZON - CAP_H - 1);
   }
   const img = gorgeCached();
-  const cx = heroCenterX(NR_W * 2, p) / 2;
-  blit(g, img, Math.round(cx - NR_W / 2 - 1), HORIZON - NR_H - 1);
+  blit(g, img, Math.round(gorgeCx(p) - NR_SET_W / 2), HORIZON + NR_GROUND - img.height);
   return c;
 }
 

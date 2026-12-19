@@ -123,8 +123,17 @@ const GGX_HILL_LIGHT = "#8aa391";
 const GGX_HILL_SHADE = "#58715f";
 const GGX_HILL_EDGE = "#3f5a49";
 const GGX_TREES = "#3d6a4f";
-const GGX_CONCRETE = "#a7adb2";
-const GGX_CONCRETE_SHADE = "#7c8288";
+
+/** The Bay Area's shores, shared by both of stage 1's bridges. */
+export const BAY_LAND = {
+  light: GGX_HILL_LIGHT,
+  main: S1.hills,
+  shade: GGX_HILL_SHADE,
+  edge: GGX_HILL_EDGE,
+  trees: GGX_TREES,
+} as const;
+export const GGX_CONCRETE = "#a7adb2";
+export const GGX_CONCRETE_SHADE = "#7c8288";
 
 type HillPoint = readonly [x: number, h: number];
 

@@ -31,12 +31,14 @@ export const LOGO_TAP_WINDOW_MS = 2500;
  * default window), so they are centred at 50%. The others:
  * 3, Wendover Will: its own window, WW_P_IN to WW_P_OUT.
  * 6, Eisenhower Tunnel: 28% to 90% of the stage, mapped onto the default.
- * 12, King Neptune: 6% to 55%.
+ * 11, New River Gorge Bridge: centred at 62%, after the capitol.
+ * 12, King Neptune: crosses between 72% and 98%.
  */
 const LANDMARK_P: Readonly<Record<number, number>> = {
   3: (WW_P_IN + WW_P_OUT) / 2,
   6: 0.28 + 0.5 * (0.9 - 0.28),
-  12: (0.06 + 0.55) / 2,
+  11: 0.62,
+  12: 0.72 + 0.5 * (0.98 - 0.72),
 };
 
 export function landmarkProgress(stageNumber: number): number {

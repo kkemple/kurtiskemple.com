@@ -1,7 +1,6 @@
 import {
   ART_HORIZON,
   ART_W,
-  heroCenterX,
   INK,
   PAPER,
   PARALLAX,
@@ -28,6 +27,7 @@ import {
 } from "../pixel";
 import { billboard, gasSign, pineTree, sign } from "../scenery-props";
 import { cachedLayer, tiledLayer } from "../layer-cache";
+import { buildSetting } from "../landmark-setting";
 import {
   parallaxOffset,
   type StageArt,
@@ -281,9 +281,79 @@ function denverSkyline(width = 220, seedShift = 2): PixelCanvas {
 let etCache: PixelCanvas | null = null;
 let gcCache: PixelCanvas | null = null;
 
+/**
+ * The tunnel cut into its mountain: the Divide rises from the valley on
+ * both sides to snow above the portal, and the road runs along the
+ * mountain's foot into it.
+ */
+const ET_SIDE = 96;
+const ET_HEADROOM = 30;
+const ET_GROUND = 8;
+const ET_SET_W = ET_W + 2 + ET_SIDE * 2;
+
+function eisenhowerSetting(): PixelCanvas {
+  const img = eisenhowerTunnel();
+  const mid = (ET_W + 2) / 2;
+  return buildSetting({
+    img,
+    headroom: ET_HEADROOM,
+    side: ET_SIDE,
+    ground: ET_GROUND,
+    left: [
+      [0, 0],
+      [24, 12],
+      [52, 38],
+      [78, 66],
+      [ET_SIDE + 22, 90],
+      [ET_SIDE + mid, 100],
+    ],
+    right: [
+      [-mid, 100],
+      [-22, 90],
+      [18, 64],
+      [46, 36],
+      [74, 12],
+      [ET_SIDE, 0],
+    ],
+    land: {
+      light: S6.graniteLit,
+      main: S6.granite,
+      shade: S6.graniteShadow,
+      edge: S6.cliffShadow,
+      trees: S6.pine,
+      treeChance: [0.55, 0.55],
+      snowAbove: 74,
+      snow: S6.snow,
+      snowShade: S6.snowShadow,
+    },
+    approach: {
+      deckH: 3,
+      deck: {
+        edge: S6.granite,
+        shadow: S6.graniteShadow,
+        pier: S6.granite,
+        pierShade: S6.graniteShadow,
+        pierGap: 10,
+      },
+      road: S6.road,
+      rail: S6.amber,
+      left: { kind: "hill", viaductUntil: 0 },
+      right: { kind: "hill", viaductUntil: 0 },
+    },
+  }).canvas;
+}
+
 function eisenhowerCached(): PixelCanvas {
-  if (!etCache) etCache = eisenhowerTunnel();
+  if (!etCache) etCache = eisenhowerSetting();
   return etCache;
+}
+
+/**
+ * Centred at 59% of the stage and crossing at the speed the portal alone
+ * did (it was mapped from 28%-90% onto the default window).
+ */
+function eisenhowerCx(p: number): number {
+  return (480 - (p - 0.59) * 2000) / 2;
 }
 
 function glenwoodCached(): PixelCanvas {
@@ -596,13 +666,10 @@ function hero(p: number): PixelCanvas {
       HORIZON - GC_H - 1,
     );
   }
-  if (p >= 0.28 && p <= 0.92) {
-    const span = 0.9 - 0.28;
-    const local = (p - 0.28) / span;
-    const mapped = 0.1 + local * 0.8;
-    const cx = heroCenterX(ET_W * 2, mapped) / 2;
-    const img = eisenhowerCached();
-    blit(g, img, Math.round(cx - ET_W / 2 - 1), HORIZON - ET_H - 1);
+  const et = eisenhowerCached();
+  const etX = Math.round(eisenhowerCx(p) - ET_SET_W / 2);
+  if (etX < ART_W && etX + ET_SET_W > 0) {
+    blit(g, et, etX, HORIZON + ET_GROUND - et.height);
   }
   if (p >= 0.78) {
     const sky = denverCached(200, 7);

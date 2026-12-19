@@ -8,9 +8,13 @@ import {
   S1,
 } from "../palette";
 import { cachedLayer, tiledLayer } from "../layer-cache";
+import { buildSetting } from "../landmark-setting";
 import {
+  BAY_LAND,
   bayBridge,
   GG_W,
+  GGX_CONCRETE,
+  GGX_CONCRETE_SHADE,
   GGX_GROUND,
   GGX_H,
   GGX_W,
@@ -306,21 +310,85 @@ function goldenGateIdentifyingBox(progress: number): Bounds {
   return { x0: x, y0: y, x1: x + GG_W + 2, y1: HORIZON };
 }
 
-function bayBridgeCx(p: number): number {
-  return 960 + 120 - ((p - 0.55) / 0.4) * 1200;
+/**
+ * The Bay Bridge on its water: the city shore (left) with the deck coming
+ * down to it on a ramp, and Yerba Buena Island (right), where the road goes
+ * into the hill.
+ */
+const BB_SIDE = 40;
+
+function bayBridgeSetting(): PixelCanvas {
+  const img = bayBridge();
+  return buildSetting({
+    img,
+    side: BB_SIDE,
+    ground: 8,
+    left: [
+      [0, 0],
+      [10, 3],
+      [26, 5],
+      [BB_SIDE - 4, 3],
+      [BB_SIDE + 2, -2],
+    ],
+    right: [
+      [-3, -2],
+      [2, 8],
+      [12, 20],
+      [22, 22],
+      [32, 10],
+      [BB_SIDE, 0],
+    ],
+    land: { ...BAY_LAND, treeChance: [0.15, 0.6] },
+    water: {
+      h: 5,
+      reach: BB_SIDE - 4,
+      top: S1.bayFar,
+      main: S1.bay,
+      deep: S1.bayDeep,
+      fleck: S1.bayFar,
+      footings: [15, 55, 75, 99, 117],
+      footingW: 7,
+      footing: S1.bayDeep,
+      footingLight: S1.bayFar,
+      foam: S1.fog,
+    },
+    approach: {
+      deckH: img.height - 35,
+      deck: {
+        edge: S1.bay,
+        shadow: S1.bayDeep,
+        truss: S1.bayDeep,
+        trussPeriod: 4,
+        trussDepth: 3,
+        pier: GGX_CONCRETE,
+        pierShade: GGX_CONCRETE_SHADE,
+        pierGap: 8,
+      },
+      road: S1.road,
+      rail: S1.bayDeep,
+      left: { kind: "ramp", length: 30 },
+      right: { kind: "hill", viaductUntil: 4 },
+    },
+  }).canvas;
+}
+
+/** Gap between the Golden Gate's Marin shore and the Bay Bridge's city shore. */
+const BB_GAP = 20;
+
+/**
+ * Follows the Golden Gate crossing across the screen, just past its Marin
+ * shore, so neither covers the other: it comes in at about 45% and is still
+ * in view at the end of the stage.
+ */
+function bayBridgeCx(p: number, widthArt: number): number {
+  return goldenGateCx(p) + GGX_W / 2 + BB_GAP + widthArt / 2;
 }
 
 function hero1(p: number): PixelCanvas {
   const [c, g] = mk();
-  if (p >= 0.55) {
-    const bb = cachedLayer("s1:bayBridge", bayBridge);
-    blit(
-      g,
-      bb,
-      Math.round(bayBridgeCx(p) / 2 - bb.width / 2),
-      HORIZON - bb.height,
-    );
-  }
+  const bb = cachedLayer("s1:bayBridgeSetting", bayBridgeSetting);
+  const bbX = Math.round(bayBridgeCx(p, bb.width) - bb.width / 2);
+  if (bbX < ART_W) blit(g, bb, bbX, HORIZON + 8 - bb.height);
   const img = cachedLayer("s1:goldenGateCrossing", goldenGateCrossing);
   blit(
     g,
