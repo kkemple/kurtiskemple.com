@@ -428,6 +428,8 @@ button:disabled {
 
 :root {
   --bg: #fffbed;
+  /* Every app window has this background. */
+  --appBG: #fffbed;
   --ink: #22223d;
   --accent: #6f379c;
   --title: 700 clamp(42px,4vw,76px) var(--sans);
@@ -4172,7 +4174,7 @@ main {
 .mathBlock {
   border-block: 1px solid var(--rule);
   padding: 14px 0;
-  color: #103990;
+  color: var(--accent);
   font: italic 19px/1.35 var(--serif);
   margin-bottom: 21px;
 }
@@ -4570,6 +4572,8 @@ main {
 }
 
 .appWindow .content {
+  background: var(--appBG);
+  color: var(--ink);
   flex: 1 1 0;
   width: 100%;
   min-height: 0;
@@ -5027,7 +5031,6 @@ main {
 /* Writing — file browser and paper view */
 
 #app-archive .content {
-  background: #fffdf6;
   --activeFill: #35295e;
   --line: #32245a42;
 }
@@ -5099,7 +5102,7 @@ main {
   top: 0;
   z-index: 2;
   padding: 16px 0;
-  background: #fffdf6;
+  background: var(--appBG);
   border-bottom: 1.5px solid var(--ink);
 }
 
@@ -5170,7 +5173,7 @@ main {
 }
 
 #app-archive .texttools {
-  background: #fffdf6;
+  background: var(--appBG);
   min-height: 54px;
 }
 
@@ -5231,8 +5234,6 @@ main {
 /* The library catalogue */
 
 #app-library .content {
-  background: #fff9ea;
-  color: #35291e;
   --line: #614b355a;
   --activeFill: #573c26;
 }
@@ -5273,7 +5274,7 @@ main {
 }
 
 #app-library .lrTools {
-  background: #fff9ea;
+  background: var(--appBG);
   border-color: #7c6035;
 }
 
@@ -5399,13 +5400,6 @@ main {
 /* Photography — contact sheet and darkroom */
 
 #app-gallery .content {
-  background: #181b22;
-  color: #faf9ee;
-  --inputBG: #272c35;
-  --line: #727c86;
-  --activeFill: #9fe2c8;
-  --activeInk: #17272b;
-  --railColor: #828e94;
 }
 
 .darkroomHead {
@@ -5418,7 +5412,7 @@ main {
 
 #photoCount,.filmNum {
   font: 12px var(--mono);
-  color: #9fe2c8;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
   white-space: nowrap;
 }
 
@@ -5427,7 +5421,7 @@ main {
   top: -1px;
   z-index: 2;
   padding: 17px 0;
-  background: #181b22;
+  background: var(--appBG);
 }
 
 #app-gallery .contact:not(.photoRows) {
@@ -5470,7 +5464,6 @@ main {
 
 #app-gallery .filmTitle small {
   opacity: 1;
-  color: #9fe2c8;
   font: 11px var(--mono);
 }
 
@@ -5494,8 +5487,7 @@ main {
   grid-template-rows: auto minmax(145px,1fr) auto auto;
   padding: 7px 19px 15px;
   gap: 8px;
-  color: #fffdf6;
-  background: #101217;
+  background: var(--appBG);
 }
 
 #app-gallery .fullpic .caption {
@@ -5506,7 +5498,6 @@ main {
 }
 
 #app-gallery .caption button {
-  color: #b7e8d4;
   border-radius: 4px;
 }
 
@@ -5547,7 +5538,6 @@ main {
 }
 
 #app-gallery .noMatch button {
-  color: #9fe2c8;
 }
 
 #app-gallery :focus-visible {
@@ -5557,8 +5547,6 @@ main {
 /* Record cabinet */
 
 #app-vinyl .content {
-  background: #f5e7d0;
-  color: #402326;
   --inputBG: #fff6e7;
   --line: #69423a70;
 }
@@ -5934,9 +5922,6 @@ main {
 /* Desktop instruments */
 
 #app-soundlab .content {
-  background: #292636;
-  color: #fdf3e2;
-  --railColor: #806f87;
 }
 
 .synthTitle {
@@ -6076,9 +6061,9 @@ main {
 }
 
 #app-soundlab #studioRate {
-  background: #2c2837;
-  color: white;
-  border: 1px solid #81758a;
+  background: var(--inputBG,var(--appBG));
+  color: var(--ink);
+  border: 1px solid var(--line,#81758a);
   max-width: 105px;
   height: 38px;
   padding: 0 7px;
@@ -6097,7 +6082,7 @@ main {
 }
 
 #app-soundlab .studyRow[aria-pressed=true] {
-  background: #44394d;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
   box-shadow: inset 3px 0 var(--pink);
 }
 
@@ -6106,21 +6091,18 @@ main {
 }
 
 #app-soundlab .studyRow:hover {
-  background: #574962;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
 #app-soundlab .studyRow span:first-child {
-  color: #f9afc7;
 }
 
 #app-soundlab .studyRow b {
   text-align: right;
-  color: #abffdc;
 }
 
 #app-soundlab .soundNote {
   max-width: 66ch;
-  color: #d9d1da;
   border-top: 1px solid #6e6374;
   margin-top: 6px;
   padding-top: 19px;
@@ -6134,11 +6116,7 @@ main {
 /* Science — gridded plates */
 
 #app-science .content {
-  background-color: #0e2866;
-  background-image: linear-gradient(#bcd7ff0b 1px,transparent 1px),linear-gradient(90deg,#bcd7ff0b 1px,transparent 1px);
   background-size: 24px 24px;
-  color: #eff7ff;
-  --railColor: #829fcd;
 }
 
 #app-science .projectIndex h2 {
@@ -6157,12 +6135,10 @@ main {
 }
 
 #app-science .projectLink small,#app-science .monoLine {
-  color: #d4f995;
 }
 
 
 #app-science .projectLink p {
-  color: #c5ddff;
 }
 
 #app-science .projectLink:hover .projectPic {
@@ -6171,18 +6147,15 @@ main {
 }
 
 #app-science .params .mathBlock {
-  color: #d3ff86;
   border-color: #aecbfa66;
   font-size: clamp(17px,2cqw,22px);
 }
 
 #app-science .params :is(input,output) {
   accent-color: #d3ff86;
-  color: #d3ff86;
 }
 
 #app-science .fineNote {
-  color: #bfd9ff;
 }
 
 #app-science .toolBtns button {
@@ -6198,7 +6171,6 @@ main {
 }
 
 #app-science .instrument>.between .row button:hover {
-  color: #d3ff86;
 }
 
 #app-science #figurePlot {
@@ -6213,20 +6185,15 @@ main {
 
 #app-science #figMetric {
   flex-wrap: wrap;
-  color: #dcff9a;
 }
 
 #app-science .sectionBack {
-  color: #e7f3ff;
 }
 
 /* Labs — two experiments on graph paper */
 
 #app-labs .content {
-  background-color: #eef5df;
-  background-image: radial-gradient(#214b342c .85px,transparent .95px);
   background-size: 13px 13px;
-  color: #163e34;
 }
 
 #app-labs .projectPic,#app-labs .plotArea {
@@ -6315,7 +6282,6 @@ main {
 /* Personal file, publications and Help */
 
 #app-about .content {
-  background: #ffefd9;
 }
 
 .personalFile {
@@ -6398,8 +6364,6 @@ main {
 }
 
 #app-research .content {
-  background: #fcfaf0;
-  color: #223545;
 }
 
 .researchMark {
@@ -6452,8 +6416,6 @@ main {
 }
 
 #app-book .content {
-  background: #362341;
-  color: #fff8e7;
 }
 
 #app-book .bookInfo {
@@ -6469,25 +6431,21 @@ main {
 }
 
 #app-book .eyebrow {
-  color: #ffbf8d;
   display: block;
   margin-bottom: 14px;
 }
 
 
 #app-book .refs a {
-  color: #ffcfab;
   text-decoration-color: currentColor;
 }
 
 #app-help .content {
-  background: #fdf8df;
 }
 
 /* Games: each game with its screenshot, opening on its own page. */
 
 #app-games .content {
-  background: #effafb;
 }
 
 .gameList {
@@ -7258,9 +7216,6 @@ main {
   -webkit-appearance: none;
 }
 
-#app-gallery .content,#app-soundlab .content {
-  color-scheme: dark;
-}
 
 #app-archive .fileWords {
   display: block;
