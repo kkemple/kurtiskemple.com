@@ -7,7 +7,6 @@ import {
   PAPER,
   PARALLAX,
   reducedMotion,
-  scrollForParallaxBand,
   STATE_CROSSING_S4,
   WHITE,
 } from "../palette";
@@ -27,6 +26,7 @@ import {
   type PixelCanvas,
 } from "../pixel";
 import { billboard, sign } from "../scenery-props";
+import { adForKind, jokeLine, scrollProps } from "../ads";
 import { cachedLayer, tiledLayer } from "../layer-cache";
 import {
   milePostCached,
@@ -580,12 +580,14 @@ const FRAME_PROPS_S4 = {
     ["mound", 380],
     ["rail", 450],
   ] as const,
+  // The emptiest stretch of salt: a joke told one sign at a time.
   p55: [
-    ["rail", 20],
-    ["bb", 90],
-    ["mound", 200],
-    ["rail", 310],
-    ["mound", 400],
+    ["joke0", 20],
+    ["rail", 105],
+    ["joke1", 140],
+    ["joke2", 260],
+    ["rail", 345],
+    ["joke3", 380],
   ] as const,
   p80: [
     ["rail", 50],
@@ -619,19 +621,17 @@ function propImage4(kind: string): PixelCanvas | undefined {
 }
 
 function buildPropImage4(kind: string): PixelCanvas | undefined {
-  if (kind === "bb") return billboard();
+  if (kind.startsWith("bb")) return billboard(adForKind(4, kind));
   if (kind === "rail") return railPost();
   if (kind === "mound") return saltMound();
   if (kind === "ut") return sign(["WELCOME TO", "UTAH"], PAPER);
+  const joke = jokeLine(kind);
+  if (joke) return sign([joke], PAPER);
   return undefined;
 }
 
 function propsSlots4(p: number, scroll: number): readonly PropSlot[] {
-  const scrollS = scrollForParallaxBand(scroll, "gameplay");
-  const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
-  return propsForStage4(p).map(
-    ([kind, x]) => [kind, wrap(x - off, ART_W)] as const,
-  );
+  return scrollProps(4, propsForStage4(p), scroll);
 }
 
 function props4(slots: readonly PropSlot[]): PixelCanvas {

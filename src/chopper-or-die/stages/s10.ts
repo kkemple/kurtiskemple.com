@@ -5,7 +5,6 @@ import {
   INK,
   PAPER,
   PARALLAX,
-  scrollForParallaxBand,
   WHITE,
   YELLOW,
 } from "../palette";
@@ -14,6 +13,7 @@ import {
   gasSign,
   sign,
 } from "../scenery-props";
+import { adForKind, gasBrand, scrollProps } from "../ads";
 import {
   bayer,
   blit,
@@ -558,8 +558,8 @@ function propImage(kind: string): PixelCanvas | undefined {
 }
 
 function buildPropImage(kind: string): PixelCanvas | undefined {
-  if (kind === "bb") return billboard();
-  if (kind === "gas") return gasSign();
+  if (kind.startsWith("bb")) return billboard(adForKind(10, kind));
+  if (kind === "gas") return gasSign(gasBrand(10));
   if (kind === "corn") return cornStalk();
   if (kind === "silo") return silo();
   if (kind === "bin") return grainBin();
@@ -576,11 +576,7 @@ function propsSlots10(
   p: number,
   scroll: number,
 ): readonly PropSlot[] {
-  const scrollS = scrollForParallaxBand(scroll, "gameplay");
-  const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
-  return propsForProgress(p).map(
-    ([kind, x]) => [kind, wrap(x - off, ART_W)] as const,
-  );
+  return scrollProps(10, propsForProgress(p), scroll);
 }
 
 function bigFourExclude(progress: number): {

@@ -4,7 +4,6 @@ import {
   INK,
   PAPER,
   PARALLAX,
-  scrollForParallaxBand,
   WHITE,
   YELLOW,
 } from "../palette";
@@ -26,6 +25,7 @@ import {
   type PixelCanvas,
 } from "../pixel";
 import { billboard, gasSign, pineTree, sign } from "../scenery-props";
+import { adForKind, gasBrand, scrollProps } from "../ads";
 import { cachedLayer, tiledLayer } from "../layer-cache";
 import { buildSetting } from "../landmark-setting";
 import {
@@ -747,9 +747,9 @@ function propImage(kind: string): PixelCanvas | undefined {
 }
 
 function buildPropImage(kind: string): PixelCanvas | undefined {
-  if (kind === "bb") return billboard();
+  if (kind.startsWith("bb")) return billboard(adForKind(6, kind));
   if (kind === "pine") return pineTree(true);
-  if (kind === "gas") return gasSign();
+  if (kind === "gas") return gasSign(gasBrand(6));
   if (kind === "co") return sign(["WELCOME TO", "COLORADO"], PAPER);
   if (kind === "fence") return rockSlideFence();
   if (kind === "rail") return guardRail();
@@ -758,11 +758,7 @@ function buildPropImage(kind: string): PixelCanvas | undefined {
 }
 
 function propsForStage(p: number, scroll: number): readonly PropSlot[] {
-  const scrollS = scrollForParallaxBand(scroll, "gameplay");
-  const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
-  return propsForProgress(p).map(
-    (slot) => [slot[0], wrap(slot[1] - off, ART_W)] as const,
-  );
+  return scrollProps(6, propsForProgress(p), scroll);
 }
 
 function props(slots: readonly PropSlot[]): PixelCanvas {

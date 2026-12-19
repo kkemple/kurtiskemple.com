@@ -6,7 +6,6 @@ import {
   PAPER,
   PARALLAX,
   S12,
-  scrollForParallaxBand,
   STATE_CROSSING_S12_FRAC,
   WHITE,
 } from "../palette";
@@ -15,6 +14,7 @@ import {
   gasSign,
   sign,
 } from "../scenery-props";
+import { adForKind, gasBrand, scrollProps } from "../ads";
 import {
   bayer,
   blit,
@@ -865,9 +865,9 @@ function propImage(kind: string): PixelCanvas | undefined {
 }
 
 function buildPropImage(kind: string): PixelCanvas | undefined {
-  if (kind === "bb") return billboard();
+  if (kind.startsWith("bb")) return billboard(adForKind(12, kind));
   if (kind === "pine") return pineProp();
-  if (kind === "gas") return gasSign();
+  if (kind === "gas") return gasSign(gasBrand(12));
   if (kind === "va") return sign(["WELCOME TO", "VIRGINIA"], S12.foam);
   if (kind === "toll") return tollSign();
   if (kind === "grass") return beachGrass();
@@ -876,11 +876,7 @@ function buildPropImage(kind: string): PixelCanvas | undefined {
 }
 
 function propsSlots12(p: number, scroll: number): readonly PropSlot[] {
-  const scrollS = scrollForParallaxBand(scroll, "gameplay");
-  const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
-  return propsForProgress(p).map(
-    ([kind, x]) => [kind, wrap(x - off, ART_W)] as const,
-  );
+  return scrollProps(12, propsForProgress(p), scroll);
 }
 
 function props12(slots: readonly PropSlot[]): PixelCanvas {

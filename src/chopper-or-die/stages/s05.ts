@@ -13,6 +13,7 @@ import {
   gasSign,
   sign,
 } from "../scenery-props";
+import { adForKind, gasBrand, scrollProps } from "../ads";
 import {
   bayer,
   blit,
@@ -508,8 +509,8 @@ function propImage(kind: string): PixelCanvas | undefined {
 }
 
 function buildPropImage(kind: string): PixelCanvas | undefined {
-  if (kind === "bb") return billboard();
-  if (kind === "gas") return gasSign();
+  if (kind.startsWith("bb")) return billboard(adForKind(5, kind));
+  if (kind === "gas") return gasSign(gasBrand(5));
   if (kind === "juniper") return juniper();
   if (kind === "cairn") return cairn();
   if (kind === "rv") return rvSign();
@@ -567,11 +568,7 @@ function propsSlots(
   p: number,
   scroll: number,
 ): readonly Stage05PropSlot[] {
-  const scrollS = scrollForParallaxBand(scroll, "gameplay");
-  const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
-  return propsForProgress(p).map(
-    ([kind, x]) => [kind, wrap(x - off, ART_W)] as const,
-  );
+  return scrollProps(5, propsForProgress(p), scroll);
 }
 
 function props5(slots: readonly Stage05PropSlot[]): PixelCanvas {

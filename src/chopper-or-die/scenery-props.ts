@@ -11,21 +11,56 @@ import {
   textWidth,
   type PixelCanvas,
 } from "./pixel";
+import type { Ad, GasBrand } from "./ads";
 
-export function billboard(): PixelCanvas {
-  const w = 72;
-  const h = 31;
+const DEFAULT_AD: Ad = {
+  lines: ["CHOPPER", "OR DIE!!"],
+  face: YELLOW,
+  headline: PINK,
+  ink: INK,
+};
+
+/** Relative luminance of a "#rrggbb" colour, 0 (black) to 1 (white). */
+function luminance(hex: string): number {
+  const lin = (i: number): number => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
+}
+
+/** Widest a billboard face gets, so a long line can't make a wall of sign. */
+export const BILLBOARD_MAX_W = 96;
+
+/**
+ * A roadside billboard on two posts. A light headline is outlined in ink
+ * (a dark one would fill in, so it stays plain), the other lines are plain,
+ * and the face widens for long lines.
+ */
+export function billboard(ad: Ad = DEFAULT_AD): PixelCanvas {
+  const lines = ad.lines;
+  const widest = Math.max(...lines.map(textWidth));
+  const w = Math.min(BILLBOARD_MAX_W, Math.max(72, widest + 12));
+  const pitch = lines.length > 2 ? 9 : 12;
+  const h = lines.length > 2 ? 33 : 31;
   const post = 14;
+  const block = 7 + (lines.length - 1) * pitch;
+  const top = Math.round((h - block) / 2);
+  const outline = luminance(ad.headline) > 0.2 ? INK : undefined;
   return propCanvas(
     w,
     h + post,
     (g) => {
-      rect(g, 14, h, 3, post, INK);
-      rect(g, w - 17, h, 3, post, INK);
+      rect(g, Math.round(w * 0.2), h, 3, post, INK);
+      rect(g, Math.round(w * 0.76), h, 3, post, INK);
       rect(g, 0, 0, w, h, INK);
-      rect(g, 2, 2, w - 4, h - 4, YELLOW);
-      text(g, "CHOPPER", 8, 5, PINK, INK);
-      text(g, "OR DIE!!", 4, 17, INK);
+      rect(g, 2, 2, w - 4, h - 4, ad.face);
+      lines.forEach((line, i) => {
+        const x = Math.round((w - textWidth(line)) / 2);
+        const y = top + i * pitch;
+        if (i === 0) text(g, line, x, y, ad.headline, outline);
+        else text(g, line, x, y, ad.ink);
+      });
     },
     null,
   );
@@ -211,15 +246,21 @@ export function snowPole(snowy: boolean): PixelCanvas {
   );
 }
 
-export function gasSign(): PixelCanvas {
+/** A gas station's sign on its pole: the brand, and today's price. */
+export function gasSign(brand: GasBrand): PixelCanvas {
+  const w = Math.max(textWidth(brand.name), textWidth(brand.price)) + 8;
+  const h = 26;
+  const pole = 22;
   return propCanvas(
-    40,
-    44,
+    w,
+    h + pole,
     (g) => {
-      rect(g, 18, 18, 4, 26, INK);
-      rect(g, 0, 0, 40, 18, INK);
-      rect(g, 1, 1, 38, 16, WHITE);
-      text(g, "GAS", 8, 5, INK);
+      rect(g, Math.round(w / 2) - 2, h, 4, pole, INK);
+      rect(g, 0, 0, w, h, INK);
+      rect(g, 1, 1, w - 2, 12, brand.face);
+      rect(g, 1, 14, w - 2, 11, WHITE);
+      text(g, brand.name, Math.round((w - textWidth(brand.name)) / 2), 3, brand.ink);
+      text(g, brand.price, Math.round((w - textWidth(brand.price)) / 2), 16, INK);
     },
     null,
   );

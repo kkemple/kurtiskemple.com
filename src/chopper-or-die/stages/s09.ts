@@ -6,7 +6,6 @@ import {
   INK,
   PAPER,
   PARALLAX,
-  scrollForParallaxBand,
 } from "../palette";
 import {
   bayer,
@@ -25,6 +24,7 @@ import {
 } from "../pixel";
 import { cachedLayer, tiledLayer } from "../layer-cache";
 import { billboard, gasSign, sign } from "../scenery-props";
+import { adForKind, gasBrand, scrollProps } from "../ads";
 import {
   type Bounds,
   boxesOverlap,
@@ -391,8 +391,8 @@ function propImage(kind: string): PixelCanvas | undefined {
 }
 
 function buildPropImage(kind: string): PixelCanvas | undefined {
-  if (kind === "bb") return billboard();
-  if (kind === "gas") return gasSign();
+  if (kind.startsWith("bb")) return billboard(adForKind(9, kind));
+  if (kind === "gas") return gasSign(gasBrand(9));
   if (kind === "barn") return barn();
   if (kind === "tree") return missouriTree();
   if (kind === "fence") return fencePost();
@@ -482,12 +482,7 @@ function placedPropSlots09(
   p: number,
   scroll: number,
 ): readonly PropSlot[] {
-  const scrollS = scrollForParallaxBand(scroll, "gameplay");
-  const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
-  const base = propsForProgress(p);
-  const scrolled = base.map(
-    (slot) => [slot[0], wrap(slot[1] - off, ART_W)] as const,
-  );
+  const scrolled = scrollProps(9, propsForProgress(p), scroll);
   const exclude =
     p >= 0.15 && p <= 0.9 ? gatewayArchIdentifyingBox(p) : undefined;
   return filterPropSlots(scrolled, exclude);

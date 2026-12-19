@@ -27,6 +27,7 @@ import {
   sign,
   victorians,
 } from "../scenery-props";
+import { adForKind, scrollProps } from "../ads";
 import {
   bayer,
   blit,
@@ -224,7 +225,7 @@ function propImage(kind: string): PixelCanvas | undefined {
 }
 
 function buildPropImage(kind: string): PixelCanvas | undefined {
-  if (kind === "bb") return billboard();
+  if (kind.startsWith("bb")) return billboard(adForKind(1, kind));
   if (kind === "lamp") return lampPost();
   if (kind === "pole") return cablePole();
   if (kind === "vic") return victorians();
@@ -249,9 +250,8 @@ function propBounds(slot: PropSlot): Bounds | null {
 
 /** Prop slots this frame, minus any that would cover the Golden Gate. */
 function placedPropSlots(p: number, scroll: number): readonly PropSlot[] {
-  const off = parallaxOffset(scroll, PARALLAX.props, "gameplay", ART_W);
   const exclude = goldenGateIdentifyingBox(p);
-  return FRAME_PROPS.map(([kind, x]) => [kind, wrap(x - off, ART_W)] as const)
+  return scrollProps(1, FRAME_PROPS, scroll)
     .filter((slot) => {
       const b = propBounds(slot);
       return b === null || !boxesOverlap(b, exclude);

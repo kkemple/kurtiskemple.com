@@ -29,6 +29,7 @@ import {
   snowPole,
   victorians,
 } from "../scenery-props";
+import { adForKind, gasBrand, scrollProps } from "../ads";
 import {
   bayer,
   blit,
@@ -470,7 +471,7 @@ function propImage(kind: string, snowy = false): PixelCanvas | undefined {
 }
 
 function buildPropImage(kind: string, snowy: boolean): PixelCanvas | undefined {
-  if (kind === "bb") return billboard();
+  if (kind.startsWith("bb")) return billboard(adForKind(2, kind));
   if (kind === "lamp") return lampPost();
   if (kind === "pole") return cablePole();
   if (kind === "vic") return victorians();
@@ -478,7 +479,7 @@ function buildPropImage(kind: string, snowy: boolean): PixelCanvas | undefined {
   if (kind === "pine") return pineTree(snowy);
   if (kind === "oak") return oakTree();
   if (kind === "spole") return snowPole(snowy);
-  if (kind === "gas") return gasSign();
+  if (kind === "gas") return gasSign(gasBrand(2));
   if (kind === "chain") return sign(["CHAIN", "CONTROL"]);
   if (kind === "donner") return sign(["DONNER SUMMIT", "7200 FT"]);
   if (kind === "nv") return sign(["WELCOME TO", "NEVADA"], PAPER);
@@ -513,10 +514,7 @@ function propBounds(slot: PropSlot, snowy: boolean): Bounds | null {
 
 /** Prop slots this frame, minus any that would cover the RENO letters. */
 function placedPropSlots(p: number, scroll: number): readonly PropSlot[] {
-  const off = parallaxOffset(scroll, PARALLAX.props, "gameplay", ART_W);
-  const slots = propsForStage2(p).map(
-    ([kind, x]) => [kind, wrap(x - off, ART_W)] as const,
-  );
+  const slots = scrollProps(2, propsForStage2(p), scroll);
   if (p < 0.85 || p > 0.93) return slots;
   const exclude = renoArchLetterBounds(p);
   const snowy = p >= 0.6;
