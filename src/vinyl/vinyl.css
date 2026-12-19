@@ -667,14 +667,11 @@
 }
 
 /* The crate: records stand in a box; those in front tip toward you. */
-/* The rolodex: the crate, its index tabs down the right, and the front card's name under it. */
+/* The rolodex: the crate, and the front card's name under it. */
 .vnlRolo {
-  --card: min(calc((100cqw - 32px) * 0.8), 360px);
+  --card: min(calc(100cqw * 0.78), 360px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 26px;
-  grid-template-areas: "crate rail" "cap cap";
-  column-gap: 6px;
-  row-gap: 8px;
+  gap: 10px;
 }
 
 .vnlRolo[hidden] {
@@ -682,16 +679,17 @@
 }
 
 .vnlCrate {
-  grid-area: crate;
   position: relative;
-  height: calc(var(--card) * 1.42);
-  perspective: 1300px;
-  perspective-origin: 50% 46%;
+  height: calc(var(--card) * 1.4);
+  perspective: calc(var(--card) * 3.9);
+  perspective-origin: 50% 0%;
   overflow: hidden;
   touch-action: none;
   cursor: grab;
-  border-radius: 4px;
-  background: linear-gradient(180deg, transparent 0 18%, color-mix(in srgb, var(--ink) 9%, transparent));
+  border-radius: 6px;
+  background:
+    radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--ink) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, transparent 0 30%, color-mix(in srgb, var(--ink) 6%, transparent));
 }
 
 .vnlCrate:focus-visible {
@@ -709,19 +707,23 @@
   transform-style: preserve-3d;
 }
 
+/* Every card hangs from one axle, --axis below its bottom edge. */
 .vnlCard {
   --shade: 0;
+  --gloss: 50%;
+  --axis: calc(var(--card) * 0.1);
   position: absolute;
   left: 50%;
-  bottom: calc(var(--card) * 0.27);
+  bottom: calc(var(--axis) + var(--card) * 0.2);
   width: var(--card);
   aspect-ratio: 1;
-  transform-origin: 50% 100%;
+  transform-origin: 50% calc(100% + var(--axis));
+  transform-style: preserve-3d;
   /* Placed and shown by the crate (src/vinyl/room.ts) once it is near the front. */
   visibility: hidden;
-  will-change: transform;
+  will-change: transform, opacity;
   background: #f5edd9;
-  box-shadow: 0 1px 0 #22223d, 0 8px 18px #22223d40;
+  box-shadow: 0 1px 0 #22223d, 0 10px 22px #22223d38;
 }
 
 .vnlCard > img,
@@ -730,15 +732,51 @@
   height: 100%;
   object-fit: cover;
   pointer-events: none;
+  backface-visibility: hidden;
 }
 
+/* The sleeve's back, seen on the cards that have fallen toward you. */
+.vnlRear {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(180deg) translateZ(0.5px);
+  backface-visibility: hidden;
+  background:
+    linear-gradient(0deg, #0003, #0000 40%),
+    repeating-linear-gradient(90deg, #0000 0 22px, #00000008 22px 23px),
+    color-mix(in srgb, var(--edge) 55%, #e9dcc3);
+  box-shadow: inset 0 0 0 1px #22223d55;
+}
+
+/* The light: a face turned from it darkens, most near the axle where the cards crowd. */
 .vnlCard::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: #1a1830;
+  background: linear-gradient(0deg, #14122a 0%, #14122a 35%, #1a183080 100%);
   opacity: var(--shade);
   pointer-events: none;
+}
+
+/* A sheen that slides across the cover as the card turns. */
+.vnlGloss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(172deg, #fff0 38%, #ffffff30 47%, #ffffff0d 53%, #fff0 62%) 0 var(--gloss) / 100% 320% no-repeat;
+  mix-blend-mode: screen;
+}
+
+/* The sleeve's top edge, which shows as the cards fan. */
+.vnlEdge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--edge) 70%, #000), var(--edge), color-mix(in srgb, var(--edge) 70%, #000));
+  transform-origin: 50% 0;
+  transform: rotateX(90deg);
 }
 
 .vnlCard[aria-selected="true"] {
@@ -1004,46 +1042,7 @@ main[data-vinyl-live] .dock :is([data-action="switch:app-vinyl"], [data-action="
   z-index: 1;
 }
 
-.vnlRail {
-  grid-area: rail;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 4px 0;
-  touch-action: none;
-  user-select: none;
-}
-
-.vnlRail button {
-  flex: 1;
-  max-height: 24px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border-radius: 0 5px 5px 0;
-  font: 700 10px/1 var(--mono);
-  cursor: pointer;
-  transition: background 0.12s, translate 0.12s;
-}
-
-.vnlRail button:not(:disabled):hover {
-  background: color-mix(in srgb, #faad90 45%, transparent);
-  translate: 2px 0;
-}
-
-.vnlRail button.on {
-  background: var(--ink);
-  color: var(--appBG);
-  translate: 3px 0;
-}
-
-.vnlRail button:disabled {
-  opacity: 0.28;
-  cursor: default;
-}
-
 .vnlCaption {
-  grid-area: cap;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "title pos" "artist pos";
