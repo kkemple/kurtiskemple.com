@@ -179,6 +179,12 @@ const el = {} as {
   count: HTMLElement;
   crate: HTMLElement;
   stack: HTMLElement;
+  rolo: HTMLElement;
+  railBox: HTMLElement;
+  rail: HTMLButtonElement[];
+  capTitle: HTMLElement;
+  capArtist: HTMLElement;
+  capPos: HTMLElement;
   wall: HTMLElement;
   list: HTMLElement;
   none: HTMLElement;
@@ -246,8 +252,12 @@ function build() {
       <button type="button" data-view="crate">Crate</button><button type="button" data-view="wall">Colour wall</button><button type="button" data-view="list">List</button>
     </div>
     <p class="vnlCount" role="status"></p>
-    <div class="vnlCrate" role="listbox" tabindex="0" aria-label="Crate of records. Arrow keys flip through it, Enter pulls one.">
-      <div class="vnlStack"></div>
+    <div class="vnlRolo">
+      <div class="vnlCrate" role="listbox" tabindex="0" aria-label="Crate of records. Arrow keys flip through it, typing jumps to an artist, Enter pulls one.">
+        <div class="vnlStack"></div>
+      </div>
+      <div class="vnlRail" aria-hidden="true">${["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((k) => `<button type="button" tabindex="-1" data-k="${k}">${k}</button>`).join("")}</div>
+      <div class="vnlCaption" aria-hidden="true"><b></b><span></span><small></small></div>
     </div>
     <div class="vnlWall" hidden></div>
     <ol class="vnlList" hidden></ol>
@@ -284,6 +294,12 @@ function build() {
     count: q(".vnlCount"),
     crate: q(".vnlCrate"),
     stack: q(".vnlStack"),
+    rolo: q(".vnlRolo"),
+    railBox: q(".vnlRail"),
+    rail: [...room.querySelectorAll<HTMLButtonElement>(".vnlRail button")],
+    capTitle: q(".vnlCaption b"),
+    capArtist: q(".vnlCaption span"),
+    capPos: q(".vnlCaption small"),
     wall: q(".vnlWall"),
     list: q(".vnlList"),
     none: q(".vnlNone"),
@@ -352,7 +368,9 @@ function filter() {
   const n = st.ids.length;
   el.count.textContent = n === R.length ? `${n} records` : `${n} of ${R.length} records`;
   el.none.hidden = n > 0;
+  paintRail();
   paintBrowse();
+  jumpCrate();
 }
 
 function setView(v: View) {
@@ -362,71 +380,195 @@ function setView(v: View) {
 
 function paintBrowse() {
   const empty = !st.ids.length;
-  el.crate.hidden = st.view !== "crate" || empty;
+  const wasHidden = el.rolo.hidden;
+  el.rolo.hidden = el.crate.hidden = st.view !== "crate" || empty;
   el.wall.hidden = st.view !== "wall" || empty;
   el.list.hidden = st.view !== "list" || empty;
   for (const t of el.tabs) t.setAttribute("aria-pressed", String(t.dataset.view === st.view));
   for (const t of el.tiles) t.classList.toggle("on", Number(t.dataset.i) === st.current);
   el.rows.forEach((r, i) => r.classList.toggle("on", i === st.current));
-  paintCrate();
+  if (wasHidden && !el.rolo.hidden) jumpCrate();
+  else paintCrate();
 }
 
+/*
+ * The crate is a rolodex: one continuous position, so a card turns on its
+ * hinge as far as the wheel or the finger has moved it, then springs to rest.
+ * pos is where the crate is drawn; aim is where it is going (st.front).
+ */
+let pos = 0;
+let aim = 0;
+let vel = 0;
+let held = false;
+let motion = 0;
+let lastT = 0;
+let lastTick = 0;
+let shownCards = new Set<number>();
+
+const clampPos = (p: number) => Math.max(0, Math.min(st.ids.length - 1, p));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const ease = (t: number) => t * t * (3 - 2 * t);
+
+/** A card's place for its distance d from the front: behind it (d > 0) or tipped toward you (d < 0). */
+function cardPose(d: number) {
+  if (d >= 0) {
+    const t = ease(Math.min(1, d));
+    const far = Math.max(0, d - 1);
+    return { y: lerp(-3, -6, t) - far * 5.2, z: lerp(34, -22, t) - far * 22, rx: lerp(2, 6, t), shade: Math.min(0.7, d * 0.08) };
+  }
+  const t = ease(Math.min(1, -d));
+  const far = Math.max(0, -d - 1);
+  // It falls forward and down on its hinge, into the band below the front card, never over it.
+  return { y: lerp(-3, 22, t) + far * 1.4, z: lerp(34, 56, t) + far * 3, rx: Math.max(-84, lerp(2, -72, t) - far * 1.4), shade: lerp(0, 0.3, t) + far * 0.05 };
+}
+
+function drawCrate() {
+  const next = new Set<number>();
+  const lo = Math.max(0, Math.floor(pos - DEPTH - 1)),
+    hi = Math.min(st.ids.length - 1, Math.ceil(pos + DEPTH + 1));
+  for (let p = lo; p <= hi; p++) {
+    const i = st.ids[p];
+    const d = p - pos;
+    if (Math.abs(d) > DEPTH + 0.5) continue;
+    next.add(i);
+    const o = el.options[i];
+    const k = cardPose(d);
+    o.style.visibility = "visible";
+    o.style.setProperty("--shade", k.shade.toFixed(3));
+    o.style.transform = `translate3d(-50%, ${k.y.toFixed(2)}%, ${k.z.toFixed(1)}px) rotateX(${k.rx.toFixed(2)}deg)`;
+  }
+  for (const i of shownCards) if (!next.has(i)) el.options[i].style.visibility = "hidden";
+  shownCards = next;
+  const r = R[st.ids[Math.round(clampPos(pos))]];
+  if (r) {
+    const at = Math.round(clampPos(pos));
+    el.capTitle.textContent = r.title;
+    el.capArtist.textContent = [r.artist, yearText(r)].filter(Boolean).join(" · ");
+    el.capPos.textContent = `${at + 1} / ${st.ids.length}`;
+    const letter = initial(r.artist);
+    for (const b of el.rail) b.classList.toggle("on", b.dataset.k === letter);
+  }
+}
+
+/** Run the spring until the crate settles on its aim. */
+function move() {
+  if (motion) return;
+  lastT = performance.now();
+  const frame = (t: number) => {
+    const dt = Math.min(0.05, (t - lastT) / 1000);
+    lastT = t;
+    const before = Math.round(pos);
+    if (!held) {
+      // A stiff, critically damped spring: quick, with no wobble past the card.
+      const k = 260,
+        c = 2 * Math.sqrt(k);
+      vel += ((aim - pos) * k - vel * c) * dt;
+      pos += vel * dt;
+      if (Math.abs(aim - pos) < 0.002 && Math.abs(vel) < 0.01) {
+        pos = aim;
+        vel = 0;
+      }
+    }
+    if (Math.round(pos) !== before) tick();
+    drawCrate();
+    if (held || pos !== aim) motion = requestAnimationFrame(frame);
+    else motion = 0;
+  };
+  motion = requestAnimationFrame(frame);
+}
+
+/** The soft flick of a card going past, kept out from under Spotify. */
+function tick(allowStart = false) {
+  const now = performance.now();
+  if (now - lastTick < 28 || ((st.stream === "spotify" || st.stream === "wait") && st.phase !== "idle" && st.phase !== "paused")) return;
+  lastTick = now;
+  deck.flick(allowStart);
+}
+
+/** Aim the crate at st.front: the desktop's and the room's way to move it. */
 function paintCrate() {
   const at = st.ids.indexOf(st.front);
-  st.ids.forEach((i, p) => {
-    const o = el.options[i];
-    const d = p - at;
-    o.setAttribute("aria-selected", String(d === 0));
-    o.classList.toggle("on", i === st.current);
-    if (Math.abs(d) > DEPTH) {
-      o.style.visibility = "hidden";
-      o.style.transform = `translate3d(-50%, 0, -400px)`;
-      return;
-    }
-    o.style.visibility = "";
-    o.style.zIndex = String(100 - Math.abs(d) - (d < 0 ? 0 : 1));
-    o.style.setProperty("--shade", String(d > 0 ? Math.min(0.7, d * 0.075) : d < 0 ? 0.25 + -d * 0.06 : 0));
-    o.style.transform =
-      d === 0
-        ? `translate3d(-50%, -9%, 30px) rotateX(4deg)`
-        : d > 0
-          ? `translate3d(-50%, ${(-d * 4.6).toFixed(1)}%, ${-d * 24}px) rotateX(7deg)`
-          : `translate3d(-50%, ${(-d * 1.2).toFixed(1)}%, ${46 - d * 4}px) rotateX(${(-52 + d * 2).toFixed(1)}deg)`;
-  });
-  if (at >= 0) el.crate.setAttribute("aria-activedescendant", `vnl-o-${st.front}`);
-  else el.crate.removeAttribute("aria-activedescendant");
+  st.ids.forEach((i) => el.options[i].classList.toggle("on", i === st.current));
+  for (const o of el.options) o.setAttribute("aria-selected", String(Number(o.dataset.i) === st.front));
+  if (at < 0) {
+    el.crate.removeAttribute("aria-activedescendant");
+    return;
+  }
+  el.crate.setAttribute("aria-activedescendant", `vnl-o-${st.front}`);
+  aim = at;
+  // A long jump flips the last few cards rather than all of them.
+  if (Math.abs(aim - pos) > 10) pos = aim - Math.sign(aim - pos) * 6;
+  if (reduced() || el.crate.hidden) {
+    pos = aim;
+    vel = 0;
+    drawCrate();
+  } else move();
+}
+
+/** The crate's list changed: stand at the front record without flipping through. */
+function jumpCrate() {
+  pos = aim = Math.max(0, st.ids.indexOf(st.front));
+  vel = 0;
+  for (const i of shownCards) el.options[i].style.visibility = "hidden";
+  shownCards = new Set();
+  paintCrate();
 }
 
 function step(n: number) {
   const at = st.ids.indexOf(st.front);
   if (at < 0) return;
-  const next = st.ids[Math.max(0, Math.min(st.ids.length - 1, at + n))];
+  const next = st.ids[clampPos(at + n)];
   if (next === st.front) return;
   st.front = next;
   paintCrate();
 }
 
+const initial = (artist: string) => {
+  const c = sortName(artist).charAt(0).toUpperCase();
+  return /[A-Z]/.test(c) ? c : "#";
+};
+
+/** The rolodex's index tabs: one per letter the crate holds. */
+function paintRail() {
+  const have = new Set(st.ids.map((i) => initial(R[i].artist)));
+  for (const b of el.rail) b.disabled = !have.has(b.dataset.k!);
+}
+function jumpTo(letter: string) {
+  const i = st.ids.find((j) => initial(R[j].artist) === letter);
+  if (i == null || i === st.front) return;
+  st.front = i;
+  paintCrate();
+}
+
 function crateInput() {
   const c = el.crate;
-  let wheel = 0;
+  // The wheel turns cards as far as it moves; the crate settles on the nearest once it stops.
+  let settle = 0;
   c.addEventListener(
     "wheel",
     (e) => {
       e.preventDefault();
-      wheel += (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 16 : 1);
-      while (Math.abs(wheel) >= 40) {
-        step(Math.sign(wheel));
-        wheel -= Math.sign(wheel) * 40;
-      }
+      const delta = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 16 : 1);
+      aim = clampPos(aim + Math.max(-3, Math.min(3, delta / 55)));
+      clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        aim = Math.round(aim);
+        st.front = st.ids[aim];
+        paintCrate();
+      }, 120);
+      if (reduced()) {
+        pos = aim;
+        drawCrate();
+      } else move();
     },
     { passive: false },
   );
-  let drag: { y: number; last: number; moved: number; trail: [number, number][] } | null = null;
-  let fling = 0;
+
+  let drag: { y: number; from: number; moved: number; trail: [number, number][] } | null = null;
+  const PX = 34;
   c.addEventListener("pointerdown", (e) => {
-    if (e.button) return;
-    clearTimeout(fling);
-    drag = { y: e.clientY, last: e.clientY, moved: 0, trail: [[e.timeStamp, e.clientY]] };
+    if (e.button || (e.target as Element).closest(".vnlRail")) return;
+    drag = { y: e.clientY, from: pos, moved: 0, trail: [[e.timeStamp, e.clientY]] };
     c.setPointerCapture(e.pointerId);
   });
   c.addEventListener("pointermove", (e) => {
@@ -434,44 +576,69 @@ function crateInput() {
     drag.moved = Math.max(drag.moved, Math.abs(e.clientY - drag.y));
     drag.trail.push([e.timeStamp, e.clientY]);
     if (drag.trail.length > 6) drag.trail.shift();
-    // Pulling down tips the front records toward you.
-    const steps = Math.trunc((e.clientY - drag.last) / 26);
-    if (steps) {
-      step(steps);
-      drag.last += steps * 26;
-    }
+    if (drag.moved < 6) return;
+    // Pulling down tips the front cards toward you, one card per PX pixels, under the finger.
+    held = true;
+    const before = Math.round(pos);
+    pos = clampPos(drag.from + (e.clientY - drag.y) / PX);
+    aim = pos;
+    if (Math.round(pos) !== before) tick(true);
+    move();
   });
   const end = (e: PointerEvent) => {
     if (!drag) return;
     const d = drag;
     drag = null;
+    held = false;
     if (d.moved < 6) {
       const card = (document.elementFromPoint(e.clientX, e.clientY) as Element | null)?.closest<HTMLElement>(".vnlCard");
-      if (card) {
-        const i = Number(card.dataset.i);
-        if (i === st.front) pull(i, true);
-        else {
-          st.front = i;
-          paintCrate();
-        }
+      if (!card) return;
+      const i = Number(card.dataset.i);
+      if (i === st.front) pull(i, true);
+      else {
+        st.front = i;
+        paintCrate();
       }
       return;
     }
+    // A flick carries on: the crate coasts and lands on a card.
     const [t0, y0] = d.trail[0];
-    const v = (e.clientY - y0) / Math.max(16, e.timeStamp - t0);
-    let left = Math.round(Math.max(-14, Math.min(14, v * 9)));
-    let wait = 40;
-    const go = () => {
-      if (!left) return;
-      step(Math.sign(left));
-      left -= Math.sign(left);
-      wait *= 1.22;
-      fling = window.setTimeout(go, wait);
-    };
-    if (!reduced()) go();
+    const v = (e.clientY - y0) / Math.max(16, e.timeStamp - t0) / PX;
+    const coast = reduced() ? 0 : Math.max(-16, Math.min(16, v * 260));
+    vel = reduced() ? 0 : v * 1000;
+    st.front = st.ids[Math.round(clampPos(pos + coast))];
+    paintCrate();
   };
   c.addEventListener("pointerup", end);
-  c.addEventListener("pointercancel", () => (drag = null));
+  c.addEventListener("pointercancel", () => {
+    drag = null;
+    held = false;
+    paintCrate();
+  });
+
+  // The index tabs: press one, or run a finger down them.
+  let scrub = false;
+  const tabAt = (e: PointerEvent) => (document.elementFromPoint(e.clientX, e.clientY) as Element | null)?.closest<HTMLButtonElement>(".vnlRail button:not(:disabled)");
+  el.railBox.addEventListener("pointerdown", (e) => {
+    scrub = true;
+    el.railBox.setPointerCapture(e.pointerId);
+    const b = tabAt(e);
+    if (b) {
+      tick(true);
+      jumpTo(b.dataset.k!);
+    }
+    e.preventDefault();
+  });
+  el.railBox.addEventListener("pointermove", (e) => {
+    if (!scrub) return;
+    const b = tabAt(e);
+    if (b && !b.classList.contains("on")) {
+      tick(true);
+      jumpTo(b.dataset.k!);
+    }
+  });
+  el.railBox.addEventListener("pointerup", () => (scrub = false));
+  el.railBox.addEventListener("pointercancel", () => (scrub = false));
 
   let typed = "",
     typedAt = 0;
@@ -480,6 +647,7 @@ function crateInput() {
     const moves: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, PageDown: DEPTH, PageUp: -DEPTH, Home: -1e4, End: 1e4 };
     if (e.key in moves) {
       e.preventDefault();
+      tick(true);
       step(moves[e.key]);
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();

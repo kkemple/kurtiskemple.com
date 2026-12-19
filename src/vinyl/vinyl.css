@@ -610,6 +610,7 @@
   display: grid;
   gap: 10px;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .vnlTools {
@@ -666,16 +667,31 @@
 }
 
 /* The crate: records stand in a box; those in front tip toward you. */
+/* The rolodex: the crate, its index tabs down the right, and the front card's name under it. */
+.vnlRolo {
+  --card: min(calc((100cqw - 32px) * 0.8), 360px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px;
+  grid-template-areas: "crate rail" "cap cap";
+  column-gap: 6px;
+  row-gap: 8px;
+}
+
+.vnlRolo[hidden] {
+  display: none;
+}
+
 .vnlCrate {
+  grid-area: crate;
   position: relative;
-  height: clamp(300px, 64cqw, 430px);
-  perspective: 1100px;
-  perspective-origin: 50% 20%;
+  height: calc(var(--card) * 1.42);
+  perspective: 1300px;
+  perspective-origin: 50% 46%;
   overflow: hidden;
   touch-action: none;
   cursor: grab;
   border-radius: 4px;
-  background: linear-gradient(180deg, transparent 0 20%, color-mix(in srgb, var(--ink) 9%, transparent));
+  background: linear-gradient(180deg, transparent 0 18%, color-mix(in srgb, var(--ink) 9%, transparent));
 }
 
 .vnlCrate:focus-visible {
@@ -697,11 +713,13 @@
   --shade: 0;
   position: absolute;
   left: 50%;
-  bottom: 25%;
-  width: min(56%, 250px);
+  bottom: calc(var(--card) * 0.27);
+  width: var(--card);
   aspect-ratio: 1;
   transform-origin: 50% 100%;
-  transition: transform 0.26s cubic-bezier(0.25, 0.8, 0.3, 1);
+  /* Placed and shown by the crate (src/vinyl/room.ts) once it is near the front. */
+  visibility: hidden;
+  will-change: transform;
   background: #f5edd9;
   box-shadow: 0 1px 0 #22223d, 0 8px 18px #22223d40;
 }
@@ -984,4 +1002,76 @@ main[data-vinyl-live] .dock :is([data-action="switch:app-vinyl"], [data-action="
   background: var(--c);
   box-shadow: 0 -1px 0 #22223d55;
   z-index: 1;
+}
+
+.vnlRail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px 0;
+  touch-action: none;
+  user-select: none;
+}
+
+.vnlRail button {
+  flex: 1;
+  max-height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 0 5px 5px 0;
+  font: 700 10px/1 var(--mono);
+  cursor: pointer;
+  transition: background 0.12s, translate 0.12s;
+}
+
+.vnlRail button:not(:disabled):hover {
+  background: color-mix(in srgb, #faad90 45%, transparent);
+  translate: 2px 0;
+}
+
+.vnlRail button.on {
+  background: var(--ink);
+  color: var(--appBG);
+  translate: 3px 0;
+}
+
+.vnlRail button:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.vnlCaption {
+  grid-area: cap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title pos" "artist pos";
+  column-gap: 12px;
+  align-items: center;
+  padding: 0 2px;
+}
+
+.vnlCaption b {
+  grid-area: title;
+  font: 700 18px/1.2 var(--sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vnlCaption span {
+  grid-area: artist;
+  font: 14px/1.3 var(--sans);
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vnlCaption small {
+  grid-area: pos;
+  font: 600 12px var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
 }

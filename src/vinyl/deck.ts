@@ -98,6 +98,14 @@ export function needleDrop() {
   surfaceOn(0.55, 0.3);
 }
 
+/** A sleeve flicking past in the crate: a dry, quiet tick. */
+export function flick(allowStart: boolean) {
+  // The wheel isn't a gesture that may start sound; a click or a key is.
+  if (!ctx && !allowStart) return;
+  if (ctx && ctx.state !== "running" && !allowStart) return;
+  burst(0.011, 0.07, 2900 + Math.random() * 600);
+}
+
 /** Lifting off: a short scratch. */
 export function needleLift() {
   if (!ctx) return;
