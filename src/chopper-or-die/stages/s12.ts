@@ -35,6 +35,7 @@ import {
 } from "../pixel";
 import { VIEW_H as VH, VIEW_W as VW } from "../constants";
 import { cachedLayer, tiledLayer } from "../layer-cache";
+import { buildSetting } from "../landmark-setting";
 import {
   milePostCached,
   parallaxOffset,
@@ -683,8 +684,81 @@ function blueRidgeCached(): PixelCanvas {
   if (!brCache) brCache = blueRidge();
   return brCache;
 }
+/**
+ * The Hampton Roads Bridge-Tunnel on open water: the trestle comes down to
+ * the beach on the near side, the portal stands on its island where the
+ * road dives under the harbour, and the far shore is low dunes.
+ */
+const HR_SIDE = 70;
+const HR_GROUND = 8;
+const HR_SET_W = HR_W + 2 + HR_SIDE * 2;
+const HR_LAND = {
+  light: S12.sand,
+  main: S12.dune,
+  shade: S12.duneShadow,
+  edge: "#6a5a3e",
+  trees: S12.grass,
+  treeChance: [0.25, 0.25] as const,
+};
+
+function hamptonSetting(): PixelCanvas {
+  const img = hamptonRoads();
+  return buildSetting({
+    img,
+    side: HR_SIDE,
+    ground: HR_GROUND,
+    left: [
+      [0, 0],
+      [18, 3],
+      [34, 4],
+      [44, 2],
+      [50, -2],
+    ],
+    right: [
+      [-48, -2],
+      [-42, 10],
+      [-2, 10],
+      [6, -2],
+      [HR_SIDE - 26, -2],
+      [HR_SIDE - 14, 3],
+      [HR_SIDE, 0],
+    ],
+    land: HR_LAND,
+    water: {
+      h: 10,
+      reach: HR_SIDE - 16,
+      top: S12.oceanFar,
+      main: S12.ocean,
+      deep: S12.oceanDeep,
+      fleck: S12.foam,
+      footings: [29, 89, 137],
+      footingW: 8,
+      footing: S12.tunnel,
+      footingLight: S12.tunnelLit,
+      foam: S12.foam,
+    },
+    approach: {
+      deckH: img.height - 35,
+      deck: {
+        edge: S12.tunnelLit,
+        shadow: S12.tunnel,
+        truss: S12.tunnel,
+        trussPeriod: 8,
+        trussDepth: 6,
+        pier: S12.tunnelLit,
+        pierShade: S12.tunnel,
+        pierGap: 9,
+      },
+      road: S12.tunnel,
+      rail: S12.tunnelLit,
+      left: { kind: "ramp", length: HR_SIDE - 22 },
+      right: { kind: "none" },
+    },
+  }).canvas;
+}
+
 function hamptonCached(): PixelCanvas {
-  if (!hrCache) hrCache = hamptonRoads();
+  if (!hrCache) hrCache = hamptonSetting();
   return hrCache;
 }
 function neptuneCached(): PixelCanvas {
@@ -696,8 +770,9 @@ function pierCached(): PixelCanvas {
   return pierCache;
 }
 
+/** Centred at 57.5% of the stage, crossing as fast as it always has. */
 function hamptonCx(p: number): number {
-  return 960 + HR_W - ((p - 0.4) / 0.35) * (960 + HR_W * 2);
+  return 480 - (p - 0.575) * ((960 + HR_W * 2) / 0.35);
 }
 
 function neptuneCx(p: number): number {
@@ -711,10 +786,10 @@ function hero12(p: number): PixelCanvas {
     const cx = heroCenterX(BR_W * 2, p, 0.06, 0.55) / 2;
     blit(g, img, Math.round(cx - BR_W / 2), HORIZON - BR_H + 4);
   }
-  if (p >= 0.4 && p <= 0.78) {
-    const img = hamptonCached();
-    const cx = hamptonCx(p) / 2;
-    blit(g, img, Math.round(cx - (HR_W + 2) / 2), HORIZON - HR_H - 1);
+  const hr = hamptonCached();
+  const hrX = Math.round(hamptonCx(p) / 2 - HR_SET_W / 2);
+  if (hrX < ART_W && hrX + HR_SET_W > 0) {
+    blit(g, hr, hrX, HORIZON + HR_GROUND - hr.height);
   }
   if (p >= 0.72) {
     const pier = pierCached();

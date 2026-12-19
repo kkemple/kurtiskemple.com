@@ -31,6 +31,7 @@ import {
   type PixelCanvas,
 } from "../pixel";
 import { cachedLayer, tiledLayer } from "../layer-cache";
+import { buildSetting, widenedWindow } from "../landmark-setting";
 import { VIEW_H as VH, VIEW_W as VW } from "../constants";
 import {
   boxesOverlap,
@@ -589,7 +590,7 @@ function bigFourExclude(progress: number): {
   y1: number;
 } | null {
   if (progress < 0.1 || progress > 0.9) return null;
-  const cx = Math.round(heroCenterX(BF_CANVAS_W, progress) / 2);
+  const cx = Math.round(bigFourCx(progress));
   const x = Math.round(cx - BF_W / 2 - 1);
   const y = HORIZON - BF_H - 1;
   return { x0: x + 20, y0: y + 6, x1: x + BF_W - 20, y1: y + BF_H - 8 };
@@ -628,13 +629,86 @@ let bfCacheLit: PixelCanvas | null = null;
 let bfCacheDim: PixelCanvas | null = null;
 let skylineCache: PixelCanvas | null = null;
 
+/**
+ * The Big Four on the Ohio: the river under the spans, the piers rising out
+ * of it, and the walkway coming down a long ramp to each bank.
+ */
+const BF_SIDE = 64;
+const BF_SET_W = BF_W + 2 + BF_SIDE * 2;
+const BF_GROUND = 8;
+const [BF_P0, BF_P1] = widenedWindow(0.1, 0.9, BF_CANVAS_W, BF_SET_W * 2);
+const BF_BANK = "#a4b45e";
+const BF_BANK_EDGE = "#55632a";
+
+function bigFourSetting(lit: boolean): PixelCanvas {
+  const img = bigFourBridge(lit);
+  return buildSetting({
+    img,
+    side: BF_SIDE,
+    ground: BF_GROUND,
+    left: [
+      [0, 0],
+      [14, 3],
+      [BF_SIDE - 14, 5],
+      [BF_SIDE - 2, 3],
+      [BF_SIDE + 8, -2],
+    ],
+    right: [
+      [-8, -2],
+      [2, 3],
+      [14, 5],
+      [BF_SIDE - 14, 3],
+      [BF_SIDE, 0],
+    ],
+    land: {
+      light: BF_BANK,
+      main: S10.field,
+      shade: S10.fieldDark,
+      edge: BF_BANK_EDGE,
+      trees: S10.fieldDark,
+      treeChance: [0.35, 0.35],
+    },
+    water: {
+      h: 12,
+      reach: 20,
+      top: S10.riverLite,
+      main: S10.river,
+      deep: S10.riverDeep,
+      fleck: S10.riverLite,
+      footings: [19, 71, 123, 163],
+      footingW: 12,
+      footing: S10.steelDark,
+      footingLight: S10.steel,
+      foam: S10.fog,
+    },
+    approach: {
+      deckH: img.height - 49,
+      deck: {
+        edge: S10.steel,
+        shadow: S10.steelDark,
+        pier: S10.steel,
+        pierShade: S10.steelDark,
+        pierGap: 10,
+      },
+      road: S10.steel,
+      rail: S10.steelLite,
+      left: { kind: "ramp", length: BF_SIDE - 6 },
+      right: { kind: "ramp", length: BF_SIDE - 6 },
+    },
+  }).canvas;
+}
+
 function bridgeCached(lit: boolean): PixelCanvas {
   if (lit) {
-    if (!bfCacheLit) bfCacheLit = bigFourBridge(true);
+    if (!bfCacheLit) bfCacheLit = bigFourSetting(true);
     return bfCacheLit;
   }
-  if (!bfCacheDim) bfCacheDim = bigFourBridge(false);
+  if (!bfCacheDim) bfCacheDim = bigFourSetting(false);
   return bfCacheDim;
+}
+
+function bigFourCx(p: number): number {
+  return heroCenterX(BF_SET_W * 2, p, BF_P0, BF_P1) / 2;
 }
 
 function skylineCached(): PixelCanvas {
@@ -646,8 +720,7 @@ function hero10(p: number): PixelCanvas {
   const [c, g] = mk();
   const lit = p >= 0.7;
   const img = bridgeCached(lit);
-  const cx = heroCenterX(BF_CANVAS_W, p) / 2;
-  blit(g, img, Math.round(cx - BF_W / 2 - 1), HORIZON - BF_H - 1);
+  blit(g, img, Math.round(bigFourCx(p) - BF_SET_W / 2), HORIZON + BF_GROUND - img.height);
   if (p >= 0.88) {
     const sky = skylineCached();
     const sx = Math.round(
