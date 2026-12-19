@@ -18,6 +18,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1d1c31;
+    /* Every app window has this background. */
+    --appBG: #1d1c31;
     --ink: #f2ebd8;
     --accent: #c9adff;
     /* Outlines and drop shadows. */
@@ -252,9 +254,8 @@
   /* Writing */
 
   #app-archive .content {
-    background: #1b1a2f;
     --activeFill: #c5b4f6;
-    --activeInk: #1b1a2f;
+    --activeInk: var(--appBG);
     --line: #c5b4f63a;
   }
 
@@ -278,7 +279,7 @@
   }
 
   .fileTools {
-    background: #1b1a2f;
+    background: var(--appBG);
   }
 
   #app-archive .entry small {
@@ -298,7 +299,7 @@
   }
 
   #app-archive .texttools {
-    background: #1b1a2f;
+    background: var(--appBG);
   }
 
   .readingProgress {
@@ -320,11 +321,9 @@
   /* Library */
 
   #app-library .content {
-    background: #201b16;
-    color: #efe2cc;
     --line: #e8cfa63d;
     --activeFill: #f1d8a8;
-    --activeInk: #201b16;
+    --activeInk: var(--appBG);
   }
 
   .shelfRail {
@@ -343,7 +342,7 @@
   }
 
   #app-library .lrTools {
-    background: #201b16;
+    background: var(--appBG);
     border-color: #8c7151;
   }
 
@@ -392,12 +391,10 @@
   /* Record cabinet */
 
   #app-vinyl .content {
-    background: #241b1d;
-    color: #f4e3d3;
     --inputBG: #1a1315;
     --line: #f0c6b04a;
     --activeFill: #f4e3d3;
-    --activeInk: #241b1d;
+    --activeInk: var(--appBG);
   }
 
   #app-vinyl .pageTag {
@@ -433,9 +430,6 @@
   /* Labs */
 
   #app-labs .content {
-    background-color: #17201a;
-    background-image: radial-gradient(#b6e8c724 .85px, transparent .95px);
-    color: #dcefdf;
   }
 
   #app-labs .projectPic,
@@ -478,7 +472,6 @@
   /* My story */
 
   #app-about .content {
-    background: #281d1d;
   }
 
   #app-about .story8 {
@@ -533,8 +526,6 @@
   /* Publications */
 
   #app-research .content {
-    background: #182027;
-    color: #dbe7ef;
   }
 
   .researchIndex a {
@@ -548,8 +539,6 @@
   /* Games */
 
   #app-games .content {
-    background: #162326;
-    color: #dcecef;
   }
 
   .gameShot,
@@ -561,7 +550,6 @@
   /* Help */
 
   #app-help .content {
-    background: #211f19;
   }
 
   .manual details {
