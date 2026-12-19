@@ -8,7 +8,6 @@ import {
   PARALLAX,
   S7,
   STATE_CROSSING_S7,
-  scrollForParallaxBand,
   WHITE,
 } from "../palette";
 import {
@@ -16,6 +15,7 @@ import {
   gasSign,
   sign,
 } from "../scenery-props";
+import { adForKind, gasBrand, scrollProps } from "../ads";
 import {
   blit,
   disc,
@@ -403,8 +403,8 @@ function propImage7(kind: string): PixelCanvas | undefined {
 }
 
 function buildPropImage7(kind: string): PixelCanvas | undefined {
-  if (kind === "bb") return billboard();
-  if (kind === "gas") return gasSign();
+  if (kind.startsWith("bb")) return billboard(adForKind(7, kind));
+  if (kind === "gas") return gasSign(gasBrand(7));
   if (kind === "elev") return grainElevator();
   if (kind === "hay") return hayBale();
   if (kind === "fence") return fencePost();
@@ -478,11 +478,7 @@ function propsSlots7(
   p: number,
   scroll: number,
 ): readonly Stage07PropSlot[] {
-  const scrollS = scrollForParallaxBand(scroll, "gameplay");
-  const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
-  return propsForStage7(p).map(
-    (slot) => [slot[0], wrap(slot[1] - off, ART_W)] as const,
-  );
+  return scrollProps(7, propsForStage7(p), scroll);
 }
 
 function propSlotDrawBounds7(slot: Stage07PropSlot): Bounds | null {

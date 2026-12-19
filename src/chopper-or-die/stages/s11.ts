@@ -8,7 +8,6 @@ import {
   PARALLAX,
   STATE_CROSSING_S11,
   WHITE,
-  scrollForParallaxBand,
 } from "../palette";
 
 import {
@@ -17,6 +16,7 @@ import {
   pineTree,
   sign,
 } from "../scenery-props";
+import { adForKind, gasBrand, scrollProps } from "../ads";
 import {
   bayer,
   blit,
@@ -199,8 +199,8 @@ function propImage(kind: string): PixelCanvas | undefined {
 }
 
 function buildPropImage(kind: string): PixelCanvas | undefined {
-  if (kind === "bb") return billboard();
-  if (kind === "gas") return gasSign();
+  if (kind.startsWith("bb")) return billboard(adForKind(11, kind));
+  if (kind === "gas") return gasSign(gasBrand(11));
   if (kind === "fence") return horseFence();
   if (kind === "pine") return roadsidePine();
   if (kind === "coal") return coalTruck();
@@ -263,11 +263,7 @@ function propsForProgress(p: number): readonly PropSlot[] {
 }
 
 function propsForStage(p: number, scroll: number): readonly PropSlot[] {
-  const scrollS = scrollForParallaxBand(scroll, "gameplay");
-  const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
-  return propsForProgress(p).map(
-    ([kind, x]) => [kind, wrap(x - off, ART_W)] as const,
-  );
+  return scrollProps(11, propsForProgress(p), scroll);
 }
 
 function gorgeIdentifyingBox(progress: number): Bounds {

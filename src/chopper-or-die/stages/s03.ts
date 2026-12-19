@@ -31,6 +31,7 @@ import {
   type PixelCanvas,
 } from "../pixel";
 import { billboard, gasSign, sign } from "../scenery-props";
+import { adForKind, gasBrand, scrollProps } from "../ads";
 import { cachedLayer, tiledLayer } from "../layer-cache";
 import {
   boxesOverlap,
@@ -209,11 +210,11 @@ function propImage3(kind: string): PixelCanvas | undefined {
 }
 
 function buildPropImage3(kind: string): PixelCanvas | undefined {
-  if (kind === "bb") return billboard();
+  if (kind.startsWith("bb")) return billboard(adForKind(3, kind));
   if (kind === "sage") return sagebrush();
   if (kind === "fence") return fencePost();
   if (kind === "next") return nextServices();
-  if (kind === "gas") return gasSign();
+  if (kind === "gas") return gasSign(gasBrand(3));
   return undefined;
 }
 
@@ -277,11 +278,7 @@ function propsForProgress(p: number): readonly PropSlot[] {
 }
 
 function propsForStage3(p: number, scroll: number): readonly PropSlot[] {
-  const scrollS = scrollForParallaxBand(scroll, "gameplay");
-  const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
-  return propsForProgress(p).map(
-    (slot) => [slot[0], wrap(slot[1] - off, ART_W)] as const,
-  );
+  return scrollProps(3, propsForProgress(p), scroll);
 }
 
 function willIdentifyingBox(progress: number): {

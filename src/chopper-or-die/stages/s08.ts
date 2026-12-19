@@ -6,11 +6,11 @@ import {
   INK,
   PAPER,
   PARALLAX,
-  scrollForParallaxBand,
   WHITE,
   YELLOW,
 } from "../palette";
 import { billboard, gasSign, sign } from "../scenery-props";
+import { adForKind, gasBrand, scrollProps } from "../ads";
 import {
   blit,
   disc,
@@ -479,8 +479,8 @@ function propImage8(kind: string): PixelCanvas | undefined {
 }
 
 function buildPropImage8(kind: string): PixelCanvas | undefined {
-  if (kind === "bb") return billboard();
-  if (kind === "gas") return gasSign();
+  if (kind.startsWith("bb")) return billboard(adForKind(8, kind));
+  if (kind === "gas") return gasSign(gasBrand(8));
   if (kind === "barn") return barn();
   if (kind === "barrel") return barrel();
   if (kind === "cone") return coneGate();
@@ -543,11 +543,7 @@ function propsForStage8(p: number): readonly PropSlot[] {
 }
 
 function propsSlots8(p: number, scroll: number): readonly PropSlot[] {
-  const scrollS = scrollForParallaxBand(scroll, "gameplay");
-  const off = wrap(Math.round((scrollS * PARALLAX.props) / 2), ART_W);
-  return propsForStage8(p).map(
-    (slot) => [slot[0], wrap(slot[1] - off, ART_W)] as const,
-  );
+  return scrollProps(8, propsForStage8(p), scroll);
 }
 
 function propSlotDrawBounds8(
