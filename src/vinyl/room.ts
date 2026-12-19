@@ -218,12 +218,12 @@ function build() {
         </g>
       </svg>
     </div>
+    <button type="button" class="vnlFlip" aria-pressed="false">Flip the sleeve</button>
     <div class="vnlInfo">
       <p class="vnlArtist"></p>
       <h3 class="vnlTitle"></h3>
       <p class="vnlMeta"></p>
       <ul class="vnlTags"></ul>
-      <button type="button" class="vnlFlip" aria-pressed="false">Flip the sleeve</button>
     </div>
     <div class="vnlTransport">
       <button type="button" class="vnlKey vnlPrev" aria-label="Previous record" title="Previous record">${ICON.prev}</button>
@@ -581,7 +581,7 @@ function paintDeck() {
   el.artist.textContent = r.artist;
   el.title.textContent = r.title;
   el.meta.textContent = metaLine(r);
-  el.tags.innerHTML = [r.press.discs > 1 ? `${r.press.discs} discs` : "", r.press.rpm === 45 ? "45 RPM" : "", ...r.tags.filter((t) => t !== "45 RPM")]
+  el.tags.innerHTML = [r.press.rpm === 45 ? "45 RPM" : "", ...r.tags.filter((t) => t !== "45 RPM")]
     .filter(Boolean)
     .map((t) => `<li>${esc(t)}</li>`)
     .join("");
@@ -963,7 +963,7 @@ export function mountVinyl(node: HTMLElement, pick?: number) {
     el.q.value = st.q;
     el.fmt.value = st.fmt;
     filter();
-    say(pick == null ? `Record of the day: ${R[st.current].title}. Drop the needle, or dig through the crate.` : "");
+    say(pick == null ? `Record of the day: ${R[st.current].title}. Press Play, or dig through the crate.` : "");
   } else paintBrowse();
   paintDeck();
   if (st.phase === "idle") cue();

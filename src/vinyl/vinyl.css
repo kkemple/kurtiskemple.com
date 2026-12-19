@@ -513,9 +513,10 @@
   cursor: default;
 }
 
+/* Just under the turntable's right corner, clear of its rounded edge and shadow. */
 .vnlFlip {
-  justify-self: start;
-  margin-top: 2px;
+  justify-self: end;
+  margin: -2px 18px 0 0;
   padding: 0;
   font: 600 12px/1.4 var(--mono);
   text-decoration: underline;
@@ -981,4 +982,8 @@ main[data-vinyl-live] .dock :is([data-action="switch:app-vinyl"], [data-action="
   background: var(--c);
   box-shadow: 0 -1px 0 #22223d55;
   z-index: 1;
+}
+
+.vnlTags:empty {
+  display: none;
 }
