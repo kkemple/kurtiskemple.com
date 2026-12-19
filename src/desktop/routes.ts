@@ -52,7 +52,7 @@ export function desktopRoutes(source: Source): DesktopRoute[] {
       code: "soundlab",
       path: "/sound-lab/",
       title: "Sound Lab" + site,
-      description: "Three synthesized studies of musical intervals, drawn as they play.",
+      description: "A groovebox in the browser: four machines, sixteen steps, hold-to-play effects. Save a link or download a WAV.",
     },
     {
       code: "science",

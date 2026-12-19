@@ -10,6 +10,7 @@ import { drawShapes } from './shared/shapes';
 import { diagram, figureDefaults, figureDownload, figureNumbers, paramLabel } from './shared/figures';
 import { labDownload, plotLab } from './shared/labs';
 import { scopeFrame, waveFrame } from './shared/scope';
+import { grooveInfo, grooveUsed, mountGroove, stopGroove, stepGroovePattern, toggleGroove } from '../soundlab/ui';
 import { appFor, initialOrder, parentView as sectionsParent, sections as sections6, startOpen, viewTitles as menus } from './shared/desk';
 
 const $ = (s) => document.querySelector(s),
@@ -406,7 +407,7 @@ function afterPage(view, node) {
   if (view === 'gallery') initGallery();
   if (view === 'vinyl') initCrate();
   if (view === 'record') albumPlace(node, id);
-  if (view === 'soundlab') syncStudio();
+  if (view === 'soundlab') mountGroove(node);
   if (view === 'figure') figures6.mount(id);
   if (view === 'experiment') labMount(id);
   if (view === 'archive' || view === 'bookmarks') writingInit();
@@ -1455,6 +1456,7 @@ function hideWin(w, min) {
   w.classList.remove('active');
   if ((w.id === 'music' || w.id === 'app-soundlab') && !min) stopSound();
   if (w.id === 'app-soundlab' && !min && $('#music').hidden && playing) stopSound();
+  if ((w.id === 'app-soundlab' || w.id === 'music') && !min) stopGroove();
   if (isApp(w) && !min) releaseApp(w);
   paintLayers();
   syncPathToTop();
@@ -1469,6 +1471,7 @@ function resetDesktop() {
   stopDrag();
   Science.setExpanded(false);
   if (playing) stopSound();
+  stopGroove();
   windows.forEach((w) => {
     if (isApp(w)) {
       releaseApp(w);
@@ -1734,7 +1737,11 @@ function act(k, v) {
     toggleDesktop();
     return;
   }
-  if (k === 'play') playing ? stopSound() : startSound();
+  if (k === 'play') {
+    if (grooveUsed() && !playing) return toggleGroove();
+    playing ? stopSound() : startSound();
+  }
+  if (k === 'tone' && grooveUsed() && !playing) return stepGroovePattern(Number(v));
   if (k === 'tone') {
     let was = playing;
     stopSound();
@@ -1858,6 +1865,15 @@ let playing = false,
   running = 0;
 const tunes = SOURCE.tunes;
 function updatePlayer() {
+  if (grooveUsed() && !playing) {
+    const g = grooveInfo();
+    $('#channel').textContent = 'Groovebox · ' + g.bpm + ' BPM · ' + g.mood;
+    $('#track').textContent = 'Pattern ' + g.pattern;
+    $('#play').textContent = g.playing ? 'Ⅱ' : '▶';
+    $('#play').setAttribute('aria-label', g.playing ? 'Stop the groovebox' : 'Play the groovebox');
+    $('.deck').classList.toggle('playing', g.playing);
+    return;
+  }
   let [label, p, q] = tunes[track];
   $('#channel').textContent = 'Study ' + pad(track + 1) + ' · ' + p + ' / ' + q;
   $('#track').textContent = label;
@@ -1888,6 +1904,7 @@ function stopSound() {
 }
 async function startSound() {
   const id = ++running;
+  dispatchEvent(new Event('player:start'));
   try {
     ac ??= new (window.AudioContext || window.webkitAudioContext)();
     await ac.resume();
@@ -1937,6 +1954,13 @@ $('#vol').oninput = (e) => {
 };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && playing) stopSound();
+});
+// Sound Lab's groovebox and the desktop player take turns.
+addEventListener('soundlab:start', () => {
+  if (playing) stopSound();
+});
+addEventListener('soundlab:state', () => {
+  if (!playing) updatePlayer();
 });
 let stacked = small();
 addEventListener('resize', () => {
