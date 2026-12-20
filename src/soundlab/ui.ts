@@ -292,9 +292,15 @@ function togglePlay() {
     engine.releaseAllFx();
   } else {
     engine.start();
+    // One thing plays at a time: the Vinyl deck lifts its needle.
+    window.dispatchEvent(new CustomEvent("kk:audio", { detail: { who: "soundlab" } }));
   }
   render();
 }
+
+window.addEventListener("kk:audio", (e) => {
+  if ((e as CustomEvent).detail?.who !== "soundlab" && live?.playing) stopGroove();
+});
 
 function chooseSlot(i: number, append: boolean) {
   ui.pattern = i;

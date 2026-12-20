@@ -1,0 +1,1076 @@
+/*
+ * The Vinyl app's listening room (src/vinyl/room.ts): the turntable, the
+ * crate, the colour wall, the list, and the small window's now-playing stand.
+ */
+
+[data-vinyl] {
+  container-type: inline-size;
+  margin-top: 22px;
+}
+
+.vnlServerList {
+  margin-top: 22px;
+  columns: 2 280px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.vnlLead {
+  display: flex;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.vnlHide {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.vnlRoom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: clamp(18px, 3.4cqw, 40px);
+  align-items: start;
+}
+
+@container (max-width: 700px) {
+  .vnlRoom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vnlRoom > .vnlDeck {
+    position: static;
+  }
+}
+
+.vnlBtn {
+  border: 2px solid var(--ink);
+  background: var(--appBG);
+  padding: 7px 12px;
+  font: 600 13px/1.1 var(--mono);
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+  text-align: center;
+}
+
+.vnlBtn:hover {
+  background: color-mix(in srgb, #faad90 30%, var(--appBG));
+}
+
+.vnlBtn:active {
+  translate: 1px 1px;
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.vnlBtn:focus-visible,
+.vnlTabs button:focus-visible,
+.vnlTile:focus-visible,
+.vnlList button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The deck */
+
+.vnlDeck {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.vnlStage {
+  --r: 25;
+  --lab: 0.34;
+  position: relative;
+  aspect-ratio: 100 / 62.5;
+  container-type: inline-size;
+  isolation: isolate;
+  user-select: none;
+}
+
+.vnlPlinth {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ink);
+  border-radius: 1.6cqw;
+  background:
+    linear-gradient(180deg, #fff3 0 1.2%, transparent 1.2%),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent, #faad90) 22%, #e9dcc3), #dccbaa);
+  box-shadow: 3px 4px 0 var(--ink);
+}
+
+.vnlMat {
+  position: absolute;
+  left: 39cqw;
+  top: 4.25cqw;
+  width: 54cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #0000 0 95%, #c9c1b2 95.5% 96.5%, #0000 97%),
+    repeating-conic-gradient(#c9c1b2 0 1.2deg, #0000 1.2deg 4deg) center / 100% 100%,
+    radial-gradient(circle, #6d6a72 0 40%, #5c5962 41% 100%);
+  border: 0.5cqw solid #b4ab9b;
+  box-shadow: 0 0.6cqw 1.2cqw #22223d55;
+}
+
+.vnlDisc {
+  position: absolute;
+  left: calc((66 - var(--r)) * 1cqw);
+  top: calc((31.25 - var(--r)) * 1cqw);
+  width: calc(var(--r) * 2cqw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 0.15cqw #0006;
+}
+
+.vnlFace {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.vnlGrooves {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, #0000 0 1.4px, #ffffff12 1.8px 2.2px, #0000 2.6px 3px),
+    radial-gradient(circle, #0000 calc(var(--lab) * 50% + 3%), #0005 calc(var(--lab) * 50% + 3.4%), #0000 calc(var(--lab) * 50% + 4.4%) 95%, #ffffff1c 96%, #0000 97.5%);
+  mask: radial-gradient(circle, #0000 calc(var(--lab) * 50%), #000 calc(var(--lab) * 50% + 0.5%));
+}
+
+.vnlDisc.clear .vnlGrooves {
+  opacity: 0.6;
+}
+
+.vnlDisc.picture .vnlGrooves {
+  opacity: 0.35;
+}
+
+.vnlDisc.picture .vnlLabel {
+  visibility: hidden;
+}
+
+.vnlLabel {
+  position: absolute;
+  inset: calc((1 - var(--lab)) * 50%);
+  border-radius: 50%;
+  background: var(--label);
+  color: var(--labelInk);
+}
+
+.vnlLabel svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.vnlRingText {
+  font: 700 8.4px var(--sans);
+  letter-spacing: 0.06em;
+  fill: currentColor;
+}
+
+.vnlSpeed {
+  font: 600 7px var(--mono);
+  fill: currentColor;
+  opacity: 0.8;
+}
+
+.vnlLabel > i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #d8d3c8 0 40%, #8b8479 45%);
+}
+
+/* The light on the vinyl stays put while the record turns under it. */
+.vnlSheen {
+  position: absolute;
+  left: calc((66 - var(--r, 25)) * 1cqw);
+  top: calc((31.25 - var(--r, 25)) * 1cqw);
+  width: calc(var(--r, 25) * 2cqw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(from 20deg, #0000 0deg, #ffffff2e 18deg, #0000 40deg 180deg, #ffffff20 200deg, #0000 222deg);
+  mask: radial-gradient(circle, #0000 34%, #000 35% 97%, #0000 98%);
+}
+
+.vnlStage:has(.vnlDisc.picture) .vnlSheen {
+  opacity: 0.5;
+}
+
+.vnlSleeve {
+  position: absolute;
+  left: 2.5cqw;
+  top: 14.25cqw;
+  width: 34cqw;
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.3, 0.7, 0.3, 1);
+  cursor: pointer;
+  z-index: 2;
+}
+
+.vnlSleeve.flipped {
+  transform: rotateY(180deg);
+}
+
+.vnlSide {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  background: #f5edd9;
+  box-shadow: 0.4cqw 0.6cqw 0 #22223d66, 0.8cqw 1.4cqw 2cqw #22223d33;
+  overflow: hidden;
+}
+
+.vnlSide > img,
+.vnlSide > .vnlPlain {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vnlBack {
+  transform: rotateY(180deg);
+  color: #22223d;
+}
+
+.vnlBackIn {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6cqw;
+  padding: 2.2cqw;
+  border-top: 1.2cqw solid var(--c);
+  font: 400 1.75cqw/1.3 var(--mono);
+  overflow: auto;
+}
+
+.vnlBackIn b {
+  font: 700 2.6cqw/1.05 var(--sans);
+}
+
+.vnlBackIn dl {
+  margin: 0.6cqw 0 0;
+  display: grid;
+  gap: 0.2cqw;
+}
+
+.vnlBackIn dt {
+  font-size: 1.4cqw;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
+
+.vnlBackIn dd {
+  margin: 0 0 0.6cqw;
+}
+
+.vnlRefs {
+  margin-top: auto;
+  display: flex;
+  gap: 1.6cqw;
+}
+
+.vnlRefs a {
+  text-decoration: underline;
+  font-weight: 700;
+}
+
+.vnlPlain {
+  position: relative;
+  display: block;
+  background: var(--paper);
+  color: #22223d;
+  overflow: hidden;
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+
+.vnlPlain b {
+  position: absolute;
+  left: 7%;
+  right: 6%;
+  top: 7%;
+  font: 700 11cqw/0.95 var(--sans);
+  letter-spacing: -0.05em;
+}
+
+.vnlPlain small {
+  position: absolute;
+  left: 7%;
+  bottom: 6%;
+  font: 500 6cqw/1 var(--sans);
+}
+
+.vnlPlain i {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 46%;
+  height: 26%;
+  background: repeating-linear-gradient(0deg, #22223d 0 2px, #0000 2px 7px);
+  opacity: 0.8;
+}
+
+.vnlPlain i[data-n="1"],
+.vnlPlain i[data-n="3"] {
+  background: repeating-linear-gradient(90deg, #22223d 0 2px, #0000 2px 7px);
+}
+
+.vnlArm {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.vnlArmBase {
+  fill: #c9c1b2;
+  stroke: #22223d;
+  stroke-width: 0.5;
+}
+
+.vnlArmRest {
+  fill: #8b8479;
+}
+
+.vnlArmG {
+  transform-box: view-box;
+  transform-origin: 94px 7px;
+  transition: transform 0.7s cubic-bezier(0.4, 0.1, 0.3, 1);
+  filter: drop-shadow(0.6px 1px 0.4px #22223d66);
+}
+
+/* While the stylus rides the groove, the arm follows the music closely. */
+.vnlArmG.tracking {
+  transition-duration: 0.3s;
+  transition-timing-function: linear;
+}
+
+.vnlTube {
+  stroke: #d9d4ca;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.vnlWeight {
+  fill: #3b3a46;
+}
+
+.vnlHead {
+  fill: #22223d;
+}
+
+.vnlPivotCap {
+  fill: #22223d;
+}
+
+.vnlInfo {
+  display: grid;
+  gap: 3px;
+}
+
+.vnlInfo p {
+  margin: 0;
+}
+
+.vnlArtist {
+  font: 600 15px/1.2 var(--sans);
+}
+
+.vnlTitle {
+  margin: 0;
+  font: 700 clamp(22px, 3.2cqw, 32px)/1.05 var(--sans);
+  letter-spacing: -0.02em;
+}
+
+.vnlMeta {
+  font: 13px/1.3 var(--mono);
+  color: var(--soft);
+}
+
+.vnlTags {
+  /* Holds its row even with no tags, so the controls don't move between records. */
+  min-height: 21px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vnlTags li {
+  border: 1.5px solid var(--ink);
+  border-radius: 99px;
+  padding: 2px 8px;
+  font: 600 11px/1.3 var(--mono);
+}
+
+.vnlTransport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The one play control: its icon follows what a press will do. */
+.vnlPlay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 12ch;
+  background: #faad90;
+  color: #22223d;
+}
+
+.vnlPlayIcon {
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.vnlPlay[data-state="playing"] .vnlPlayIcon {
+  clip-path: polygon(0 0, 35% 0, 35% 100%, 0 100%, 0 0, 65% 0, 100% 0, 100% 100%, 65% 100%, 65% 0);
+}
+
+.vnlPlay[data-state="dropping"] .vnlPlayIcon {
+  clip-path: none;
+  border-radius: 50%;
+  background: conic-gradient(currentColor 0 70%, #0000 0);
+  mask: radial-gradient(circle, #0000 38%, #000 40%);
+  animation: vnlTurn 0.8s linear infinite;
+}
+
+.vnlPlay[data-state="runout"] .vnlPlayIcon {
+  clip-path: none;
+  border-radius: 50%;
+  background: conic-gradient(currentColor 0 80%, #0000 0);
+  mask: radial-gradient(circle, #0000 38%, #000 40%);
+}
+
+/* Previous and next: square keys beside play. */
+.vnlKey {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  background: var(--appBG);
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+}
+
+.vnlKey svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.vnlKey:not(:disabled):hover {
+  background: color-mix(in srgb, #faad90 30%, var(--appBG));
+}
+
+.vnlKey:active {
+  translate: 1px 1px;
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.vnlKey:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.vnlTime {
+  min-width: 9ch;
+  font: 600 13px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+
+.vnlKey:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* Just under the turntable's right corner, clear of its rounded edge and shadow. */
+.vnlFlip {
+  justify-self: end;
+  margin: -2px 18px 0 0;
+  padding: 0;
+  font: 600 12px/1.4 var(--mono);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.vnlFlip[aria-pressed="true"]::after {
+  content: " ↺";
+}
+
+.vnlFlip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.vnlBar {
+  height: 4px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.vnlBar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #e0683f;
+}
+
+.vnlStatus {
+  margin: 0;
+  min-height: 1.4em;
+  font: 13px/1.4 var(--mono);
+  color: var(--soft);
+}
+
+/* The Spotify player's place: always there, so the page doesn't jump when it loads. */
+.vnlSlot {
+  height: 152px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  padding: 14px 18px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  text-align: center;
+}
+
+.vnlSlot p {
+  margin: 0;
+  max-width: 38ch;
+  font: 13px/1.45 var(--mono);
+  color: var(--soft);
+}
+
+.vnlSlot.empty {
+  border: 2px dashed var(--line, #69423a70);
+  background: none;
+}
+
+.vnlMiniSlot[hidden] {
+  display: none;
+}
+
+/* Spotify's player, floating over a slot (src/vinyl/deck.ts). */
+.vnlPlayer {
+  position: absolute;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.vnlPlayer[hidden] {
+  display: block;
+  visibility: hidden;
+  left: -9999px;
+  top: 0;
+  width: 300px;
+  height: 152px;
+}
+
+.vnlPlayer iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Browsing */
+
+.vnlBrowse {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.vnlTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vnlFind {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.vnlFind input,
+.vnlTools select {
+  width: 100%;
+  height: 38px;
+  border: 2px solid var(--ink);
+  background: var(--inputBG, var(--field));
+  padding: 0 10px;
+  font: 14px var(--sans);
+}
+
+.vnlTools select {
+  width: auto;
+}
+
+.vnlTabs {
+  display: flex;
+  border: 2px solid var(--ink);
+  width: max-content;
+  max-width: 100%;
+}
+
+.vnlTabs button {
+  padding: 6px 12px;
+  font: 600 12px/1.1 var(--mono);
+  cursor: pointer;
+}
+
+.vnlTabs button + button {
+  border-left: 2px solid var(--ink);
+}
+
+.vnlTabs button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--appBG);
+}
+
+.vnlCount {
+  margin: 0;
+  font: 12px var(--mono);
+  color: var(--soft);
+}
+
+/* The crate: records stand in a box; those in front tip toward you. */
+/* The rolodex: the crate, and the front card's name under it. */
+.vnlRolo {
+  --card: min(calc(100cqw * 0.78), 360px);
+  display: grid;
+  gap: 10px;
+}
+
+.vnlRolo[hidden] {
+  display: none;
+}
+
+.vnlCrate {
+  position: relative;
+  height: calc(var(--card) * 1.4);
+  perspective: calc(var(--card) * 3.9);
+  perspective-origin: 50% 0%;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 6px;
+  background:
+    radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--ink) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, transparent 0 30%, color-mix(in srgb, var(--ink) 6%, transparent));
+}
+
+.vnlCrate:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.vnlCrate:active {
+  cursor: grabbing;
+}
+
+.vnlStack {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+/* Every card hangs from one axle, --axis below its bottom edge. */
+.vnlCard {
+  --shade: 0;
+  --gloss: 50%;
+  --axis: calc(var(--card) * 0.1);
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--axis) + var(--card) * 0.2);
+  width: var(--card);
+  aspect-ratio: 1;
+  transform-origin: 50% calc(100% + var(--axis));
+  transform-style: preserve-3d;
+  /* Placed and shown by the crate (src/vinyl/room.ts) once it is near the front. */
+  visibility: hidden;
+  will-change: transform, opacity;
+  background: #f5edd9;
+  box-shadow: 0 1px 0 #22223d, 0 10px 22px #22223d38;
+}
+
+.vnlCard > img,
+.vnlCard > .vnlPlain {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  backface-visibility: hidden;
+}
+
+/* The sleeve's back, seen on the cards that have fallen toward you. */
+.vnlRear {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(180deg) translateZ(0.5px);
+  backface-visibility: hidden;
+  background:
+    linear-gradient(0deg, #0003, #0000 40%),
+    repeating-linear-gradient(90deg, #0000 0 22px, #00000008 22px 23px),
+    color-mix(in srgb, var(--edge) 55%, #e9dcc3);
+  box-shadow: inset 0 0 0 1px #22223d55;
+}
+
+/* The light: a face turned from it darkens, most near the axle where the cards crowd. */
+.vnlCard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #14122a 0%, #14122a 35%, #1a183080 100%);
+  opacity: var(--shade);
+  pointer-events: none;
+}
+
+/* A sheen that slides across the cover as the card turns. */
+.vnlGloss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(172deg, #fff0 38%, #ffffff30 47%, #ffffff0d 53%, #fff0 62%) 0 var(--gloss) / 100% 320% no-repeat;
+  mix-blend-mode: screen;
+}
+
+/* The sleeve's top edge, which shows as the cards fan. */
+.vnlEdge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--edge) 70%, #000), var(--edge), color-mix(in srgb, var(--edge) 70%, #000));
+  transform-origin: 50% 0;
+  transform: rotateX(90deg);
+}
+
+.vnlCard[aria-selected="true"] {
+  box-shadow: 0 0 0 3px var(--ink), 0 14px 26px #22223d55;
+}
+
+.vnlCard.on::before {
+  content: "On the deck";
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  left: 6px;
+  padding: 2px 6px;
+  background: #faad90;
+  color: #22223d;
+  font: 700 10px/1.3 var(--mono);
+}
+
+/* The colour wall */
+.vnlWall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 4px;
+}
+
+.vnlTile {
+  aspect-ratio: 1;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  background: var(--c);
+  transition: transform 0.15s;
+}
+
+.vnlTile > img,
+.vnlTile > .vnlPlain {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vnlTile:hover {
+  transform: scale(1.08);
+  z-index: 1;
+}
+
+.vnlTile.on {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
+.vnlTile.on::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 2px solid #faad90;
+}
+
+/* The list */
+.vnlList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.vnlList li {
+  border-bottom: 1px solid var(--rule);
+}
+
+.vnlList button {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-areas: "art title meta" "art artist meta";
+  column-gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 7px 4px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vnlList button:hover,
+.vnlList li.on button {
+  background: color-mix(in srgb, #faad90 26%, transparent);
+}
+
+.vnlListArt {
+  grid-area: art;
+  width: 40px;
+  aspect-ratio: 1;
+}
+
+.vnlListArt > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vnlList b {
+  grid-area: title;
+  font: 600 14px/1.2 var(--sans);
+}
+
+.vnlList span:not(.vnlListArt) {
+  grid-area: artist;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.vnlList small {
+  grid-area: meta;
+  font: 11px var(--mono);
+  color: var(--soft);
+}
+
+.vnlNone {
+  margin: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font: 14px var(--sans);
+}
+
+/* The small window's now-playing stand */
+.vnlMini {
+  display: grid;
+  gap: clamp(6px, 2.4cqw, 12px);
+  padding: clamp(10px, 4cqw, 20px) 5cqw;
+}
+
+.vnlMini[hidden],
+.waxAnchor[hidden] {
+  display: none;
+}
+
+.vnlMiniTop {
+  display: flex;
+  align-items: center;
+  gap: 4cqw;
+  min-width: 0;
+}
+
+.vnlMiniTop > div {
+  display: grid;
+  min-width: 0;
+}
+
+.vnlMiniTop small {
+  font: 600 clamp(9px, 3cqw, 12px) var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.vnlMiniTop strong {
+  font: 700 clamp(14px, 5.4cqw, 22px)/1.1 var(--sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vnlMiniTop span {
+  font-size: clamp(11px, 3.8cqw, 15px);
+}
+
+.vnlMiniDisc {
+  flex: none;
+  width: clamp(54px, 24cqw, 110px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, #0000 0 1.4px, #ffffff14 1.8px 2.2px, #0000 2.6px 3px),
+    var(--face);
+  display: grid;
+  place-items: center;
+  box-shadow: 1px 2px 4px #22223d66;
+}
+
+.vnlMiniDisc i {
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--label) center / cover;
+  box-shadow: 0 0 0 1.5px #0004;
+}
+
+.vnlMiniDisc.spinning {
+  animation: vnlTurn var(--turn) linear infinite;
+}
+
+@keyframes vnlTurn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vnlMiniDisc.spinning {
+    animation: none;
+  }
+
+  .vnlCard,
+  .vnlArmG,
+  .vnlSleeve {
+    transition-duration: 0s;
+  }
+}
+
+.vnlMiniBar {
+  height: 5px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.vnlMiniBar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #e0683f;
+}
+
+.vnlMiniNote {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font: clamp(10px, 3.2cqw, 13px) var(--mono);
+  color: var(--soft);
+}
+
+.vnlMiniSlot {
+  height: 80px;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.vnlMiniBtns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* The dock tab glows while a record spins, even with its window shrunk. */
+main[data-vinyl-live] .dock :is([data-action="switch:app-vinyl"], [data-action="switch:vinyl"])::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #faad90;
+  box-shadow: 0 0 6px #faad90;
+}
+
+/* Each tile on the wall carries the colour it was sorted by. */
+.vnlTile::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: var(--c);
+  box-shadow: 0 -1px 0 #22223d55;
+  z-index: 1;
+}
+
+.vnlCaption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title pos" "artist pos";
+  column-gap: 12px;
+  align-items: center;
+  padding: 0 2px;
+}
+
+.vnlCaption b {
+  grid-area: title;
+  font: 700 18px/1.2 var(--sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vnlCaption span {
+  grid-area: artist;
+  font: 14px/1.3 var(--sans);
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vnlCaption small {
+  grid-area: pos;
+  font: 600 12px var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}

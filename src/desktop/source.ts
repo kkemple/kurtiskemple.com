@@ -23,6 +23,7 @@ import science from "./data/science.json";
 import soundLab from "./data/sound-lab.json";
 import themes from "./data/themes.json";
 import { desktopRoutes, routeMap } from "./routes";
+import { vinylRecords, type VinylSource } from "../vinyl/data";
 
 /** Words per minute used for the reading-time estimate shown in Writing. */
 const READING_RATE = 220;
@@ -134,6 +135,7 @@ async function buildBase() {
     books,
     briefs,
     records,
+    vinyl: await vinylRecords(vinyl as VinylSource[]),
     tunes: soundLab.map((t) => [t.title, t.p, t.q, t.notes, t.stepSeconds]),
     intervals: soundLab.map((t) => t.interval),
     themes,

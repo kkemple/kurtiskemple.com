@@ -10,6 +10,7 @@ import { drawShapes } from './shared/shapes';
 import { diagram, figureDefaults, figureDownload, figureNumbers, paramLabel } from './shared/figures';
 import { labDownload, plotLab } from './shared/labs';
 import { mountGroove, mountMini, stopGroove } from '../soundlab/ui';
+import { initVinyl, mountVinyl, mountVinylMini, stopVinyl } from '../vinyl/room';
 import { appFor, initialOrder, parentView as sectionsParent, sections as sections6, startOpen, viewTitles as menus } from './shared/desk';
 
 const $ = (s) => document.querySelector(s),
@@ -388,7 +389,7 @@ function drawRoute(next, back = false) {
   afterPage(name, view);
   if (focusAction) {
     const control =
-      back && ['figStep', 'step', 'turnbook', 'otherAlbum', 'frame'].includes(focusAction.split(':')[0])
+      back && ['figStep', 'step', 'turnbook', 'frame'].includes(focusAction.split(':')[0])
         ? Array.from(holder.querySelectorAll('[data-action]')).find(
             (a) =>
               a.dataset.action === focusAction ||
@@ -404,8 +405,8 @@ function afterPage(view, node) {
   if (view === 'library') shelfApp.init();
   if (view === 'volume') shelfApp.place(node);
   if (view === 'gallery') initGallery();
-  if (view === 'vinyl') initCrate();
-  if (view === 'record') albumPlace(node, id);
+  if (view === 'vinyl') mountVinyl(node);
+  if (view === 'record') mountVinyl(node, id);
   if (view === 'soundlab') mountGroove(node);
   if (view === 'figure') figures6.mount(id);
   if (view === 'experiment') labMount(id);
@@ -599,16 +600,6 @@ addEventListener('keydown', (e) => {
   ) {
     e.preventDefault();
     advance(e.key === 'ArrowRight' ? 1 : -1);
-  }
-  if (
-    pageVisible() &&
-    active === pageWin.id &&
-    route.startsWith('record:') &&
-    ['ArrowRight', 'ArrowLeft'].includes(e.key)
-  ) {
-    e.preventDefault();
-    const buttons = $$('.waxDetail .lrNav .row button');
-    buttons[e.key === 'ArrowRight' ? 1 : 0]?.click();
   }
   if (e.key === '/' && !e.metaKey && !e.ctrlKey) {
     e.preventDefault();
@@ -911,75 +902,12 @@ const shelfApp = (() => {
   return { init, place, action, choose };
 })();
 
-/* Vinyl */
-const records = SOURCE.records;
-let crateQuery = '',
-  crateGenre = 'All formats',
-  crateSort = 'index',
-  crateIDs = [];
-const normalize6 = (t) =>
-  t
-    .toLowerCase()
-    .replace(/['’.,]/g, '')
-    .trim();
-function drawCrate() {
-  const q = normalize6(crateQuery);
-  crateIDs = records
-    .map((_, i) => i)
-    .filter((i) => {
-      const r = records[i];
-      return (
-        (crateGenre === 'All formats' || r[3] === crateGenre) &&
-        normalize6(r.slice(0, 5).join(' ')).includes(q)
-      );
-    });
-  if (crateSort !== 'index') {
-    const k = { artist: 0, title: 1, year: 2 }[crateSort];
-    crateIDs.sort((a, b) => String(records[a][k]).localeCompare(String(records[b][k])));
-  }
-  $('#crateCount').textContent = crateIDs.length + (crateIDs.length === 1 ? ' record' : ' records');
-  const crate = $('#crate');
-  const cards = new Map([...crate.querySelectorAll('.waxCard')].map((c) => [frameOf(c), c]));
-  for (const [i, card] of cards) card.hidden = !crateIDs.includes(i);
-  const end = crate.querySelector('.noMatch');
-  for (const i of crateIDs) crate.insertBefore(cards.get(i), end);
-  end.hidden = !!crateIDs.length;
-}
-function initCrate() {
-  const q = $('#crateQ'),
-    g = $('#crateG'),
-    s = $('#crateS');
-  q.value = crateQuery;
-  g.value = crateGenre;
-  s.value = crateSort;
-  q.oninput = (e) => {
-    crateQuery = e.target.value;
-    drawCrate();
-  };
-  g.onchange = (e) => {
-    crateGenre = e.target.value;
-    drawCrate();
-  };
-  s.onchange = (e) => {
-    crateSort = e.target.value;
-    drawCrate();
-  };
-  drawCrate();
-}
-// A record's place in the crate as it was last searched and sorted.
-function albumPlace(node, i) {
-  const group = crateIDs.includes(i) ? crateIDs : records.map((_, j) => j);
-  const pos = group.indexOf(i);
-  node.querySelector('.lrNav > span').textContent = pos + 1 + ' / ' + group.length;
-  const [prev, next] = node.querySelectorAll('[data-action^="otherAlbum:"]');
-  prev.dataset.action = 'otherAlbum:' + group[(pos - 1 + group.length) % group.length];
-  next.dataset.action = 'otherAlbum:' + group[(pos + 1) % group.length];
-  prev.hidden = next.hidden = group.length < 2;
-  if (group.length > 1) {
-    prefetch('record:' + prev.dataset.action.split(':')[1]);
-    prefetch('record:' + next.dataset.action.split(':')[1]);
-  }
-}
+/* Vinyl: the listening room (src/vinyl/room.ts). A record pulled onto the deck takes its own address. */
+initVinyl(SOURCE.vinyl, (i) => {
+  if (!pageWin || pageWin.id !== 'app-vinyl' || !/^(vinyl|record:)/.test(route)) return;
+  route = i == null ? 'vinyl' : 'record:' + i;
+  writePath(true);
+});
 
 /* Labs */
 const labsData = SOURCE.labs;
@@ -1400,6 +1328,7 @@ function hideWin(w, min) {
   w.dataset.min = min ? 'y' : 'n';
   w.classList.remove('active');
   if ((w.id === 'app-soundlab' || w.id === 'music') && !min) stopGroove();
+  if ((w.id === 'app-vinyl' || w.id === 'vinyl') && !min) stopVinyl();
   if (isApp(w) && !min) releaseApp(w);
   paintLayers();
   syncPathToTop();
@@ -1414,6 +1343,7 @@ function resetDesktop() {
   stopDrag();
   Science.setExpanded(false);
   stopGroove();
+  stopVinyl();
   windows.forEach((w) => {
     if (isApp(w)) {
       releaseApp(w);
@@ -1611,14 +1541,6 @@ function act(k, v) {
     $('#gallerySearch').focus({ preventScroll: true });
     return;
   }
-  if (k === 'resetCrate') {
-    crateQuery = '';
-    crateGenre = 'All formats';
-    crateSort = 'index';
-    initCrate();
-    return;
-  }
-  if (k === 'otherAlbum') return drawRoute('record:' + v, true);
   if (k === 'labReset' || k === 'labSave') return labAct(k);
   if (k.startsWith('fig')) return figures6.action(k, v);
   if (k === 'bp') {
@@ -1827,5 +1749,6 @@ setInterval(tick, 15000);
   }
 }
 mountMini($('#music .deck'));
+mountVinylMini($('#vinyl .waxPreview'));
 paintLayers();
 addEventListener('popstate', loadPath);

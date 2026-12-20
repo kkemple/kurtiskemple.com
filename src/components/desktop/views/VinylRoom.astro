@@ -1,0 +1,50 @@
+---
+/**
+ * The Vinyl app's page: the listening room (src/vinyl/room.ts) mounts into
+ * [data-vinyl]. Until it does, and without scripts, the page is the
+ * collection as a list, led by the record whose address this is.
+ */
+import Ext from "../Ext.astro";
+import { glyph } from "../../../desktop/shared/art";
+import { buildSource } from "../../../desktop/source";
+
+interface Props {
+  pick?: number;
+}
+const { pick } = Astro.props;
+const { vinyl } = await buildSource();
+const lead = pick == null ? null : vinyl[pick];
+const meta = (r: (typeof vinyl)[number]) => [r.year, r.format].filter(Boolean).join(" · ");
+---
+
+<section class="appPage vnlPage">
+  <div class="crateTop"><Fragment set:html={glyph("disc")} /><h2 class="appTitle">Vinyl</h2><span class="pageTag">{`${vinyl.length} records`}</span></div>
+  {
+    lead && (
+      <article class="vnlServer vnlLead">
+        {lead.cover && <img src={lead.cover} alt={`${lead.title} cover`} width="240" height="240" />}
+        <div>
+          <p>{lead.artist}</p>
+          <h3>{lead.title}</h3>
+          <p>{meta(lead)}</p>
+          <p>{lead.detail}</p>
+          <p class="refs">
+            {lead.spotify && <Ext to={`https://open.spotify.com/album/${lead.spotify}`}>Listen on Spotify ↗</Ext>}
+            {lead.discogs && <Ext to={lead.discogs}>This pressing on Discogs ↗</Ext>}
+          </p>
+        </div>
+      </article>
+    )
+  }
+  <div data-vinyl data-pick={pick}></div>
+  <ol class="vnlServer vnlServerList">
+    {
+      vinyl.map((r) => (
+        <li>
+          <b>{r.title}</b> — {r.artist}
+          {meta(r) && <small>{` · ${meta(r)}`}</small>}
+        </li>
+      ))
+    }
+  </ol>
+</section>
