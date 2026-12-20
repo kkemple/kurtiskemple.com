@@ -180,6 +180,8 @@ const el = {} as {
   crate: HTMLElement;
   stack: HTMLElement;
   rolo: HTMLElement;
+  rail: HTMLElement;
+  letter: HTMLElement;
   capTitle: HTMLElement;
   capArtist: HTMLElement;
   capPos: HTMLElement;
@@ -253,7 +255,9 @@ function build() {
     <div class="vnlRolo">
       <div class="vnlCrate" role="listbox" tabindex="0" aria-label="Crate of records. Arrow keys flip through it, typing jumps to an artist, Enter pulls one.">
         <div class="vnlStack"></div>
+        <div class="vnlLetter" aria-hidden="true"></div>
       </div>
+      <div class="vnlRail" aria-hidden="true"></div>
       <div class="vnlCaption" aria-hidden="true"><b></b><span></span><small></small></div>
     </div>
     <div class="vnlWall" hidden></div>
@@ -292,6 +296,8 @@ function build() {
     crate: q(".vnlCrate"),
     stack: q(".vnlStack"),
     rolo: q(".vnlRolo"),
+    rail: q(".vnlRail"),
+    letter: q(".vnlLetter"),
     capTitle: q(".vnlCaption b"),
     capArtist: q(".vnlCaption span"),
     capPos: q(".vnlCaption small"),
@@ -363,6 +369,7 @@ function filter() {
   const n = st.ids.length;
   el.count.textContent = n === R.length ? `${n} records` : `${n} of ${R.length} records`;
   el.none.hidden = n > 0;
+  paintRail();
   paintBrowse();
   jumpCrate();
 }
@@ -400,6 +407,12 @@ let held = false;
 let motion = 0;
 let lastT = 0;
 let lastTick = 0;
+/** How fast the drum is turning, in cards a second, smoothed. */
+let speed = 0;
+/** The rail is being scrubbed. */
+let scrubbing = false;
+let letterOff = 0;
+let railLetter = "";
 const cards = new Map<number, { a: number; v: number }>();
 /** Cards drawn on each side of the front; the last two fade out. */
 const RANGE = 12;
@@ -410,6 +423,23 @@ const clampPos = (p: number) => Math.max(0, Math.min(st.ids.length - 1, p));
 const TILT = 18;
 /** Cards drawn in front of the front card: they lie low and add little. */
 const FORE = 6;
+
+/** Trackpad pixels per card while the crate follows the fingers. */
+const WHEEL_PX = 48;
+/** Drag pixels per card: pulling down tips the front cards toward you. */
+const DRAG_PX = 34;
+/** Cards a single flick or swipe may carry the crate. */
+const MAX_COAST = 16;
+/**
+ * Where a release would come to rest: momentum (px/ms) decaying by this much
+ * every millisecond, the decay wheel-gestures projects with. The landing card
+ * is chosen from this before the crate moves, so it never hunts for one.
+ */
+const DECAY = 0.996;
+const project = (pxPerMs: number) => (pxPerMs * DECAY) / (1 - DECAY);
+const coastCards = (pxPerMs: number, px: number) => (reduced() ? 0 : Math.max(-MAX_COAST, Math.min(MAX_COAST, project(pxPerMs) / px)));
+/** Flipping faster than this many cards a second shows the letter you are in. */
+const FAST = 14;
 
 /**
  * A card's angle on the fan at distance d from the front: leaning back (+)
@@ -477,6 +507,12 @@ function drawCrate(dt = 0) {
     el.capTitle.textContent = r.title;
     el.capArtist.textContent = [r.artist, yearText(r)].filter(Boolean).join(" · ");
     el.capPos.textContent = `${at + 1} / ${st.ids.length}`;
+    const L = letterOf(st.ids[at]);
+    el.letter.textContent = L;
+    if (L !== railLetter) {
+      railLetter = L;
+      for (const m of el.rail.children as HTMLCollectionOf<HTMLElement>) m.classList.toggle("on", m.textContent === L);
+    }
   }
   return moving;
 }
@@ -488,7 +524,8 @@ function move() {
   const frame = (t: number) => {
     const dt = Math.min(1 / 30, (t - lastT) / 1000);
     lastT = t;
-    const before = Math.round(pos);
+    const before = Math.round(pos),
+      was = pos;
     if (!held) {
       const k = 210,
         c = 2 * Math.sqrt(k);
@@ -500,11 +537,47 @@ function move() {
       }
     }
     if (Math.round(pos) !== before) tick();
+    if (dt) speed += (Math.abs(pos - was) / dt - speed) * Math.min(1, dt * 12);
     const cardsMoving = drawCrate(dt);
     if (held || pos !== aim || cardsMoving) motion = requestAnimationFrame(frame);
-    else motion = 0;
+    else {
+      motion = 0;
+      speed = 0;
+    }
+    flashLetter(speed > FAST);
   };
   motion = requestAnimationFrame(frame);
+}
+
+/**
+ * The letter you are in, large over the crate, while flipping fast or
+ * scrubbing the rail; it lingers a moment once you slow down.
+ */
+function flashLetter(fast: boolean) {
+  const on = el.letter.classList.contains("on");
+  if (fast || scrubbing) {
+    clearTimeout(letterOff);
+    letterOff = 0;
+    if (!on) el.letter.classList.add("on");
+  } else if (on && !letterOff) letterOff = window.setTimeout(() => el.letter.classList.remove("on"), 450);
+}
+
+/** A record's letter in the crate's own order: leading symbols skipped, numbers under #. */
+function letterOf(i: number) {
+  const c = norm(R[i].artist).replace(/^[^a-z0-9]+/, "")[0] ?? "#";
+  return /[a-z]/.test(c) ? c.toUpperCase() : "#";
+}
+
+/** The A–Z rail: one mark for each letter the crate holds, at its first record. */
+function paintRail() {
+  const seen = new Map<string, number>();
+  st.ids.forEach((i, p) => {
+    const L = letterOf(i);
+    if (!seen.has(L)) seen.set(L, p);
+  });
+  el.rail.hidden = seen.size < 3;
+  el.rail.innerHTML = [...seen].map(([L, p]) => `<span data-p="${p}">${L}</span>`).join("");
+  railLetter = "";
 }
 
 /** The soft flick of a card going past, kept out from under Spotify. */
@@ -555,40 +628,120 @@ function step(n: number) {
 
 function crateInput() {
   const c = el.crate;
-  // The wheel turns cards as far as it moves; the crate settles on the nearest once it stops.
-  let settle = 0;
+  /*
+   * A mouse wheel's notch turns exactly one card. A trackpad turns the crate
+   * under the fingers; once the fingers lift and the OS coasts on, the crate
+   * stops listening, lands where that coast would end and ignores the tail
+   * (unless the fingers swipe again). Momentum is told apart as wheel-gestures
+   * does: events merged in pairs, and the last five speed ratios all decaying
+   * between 0.6 and 0.96.
+   */
+  type Swipe = { from: number; moved: number; last: number; t: number; pair: [number, number][]; speeds: number[]; coasting: boolean };
+  let swipe: Swipe | null = null;
+  let lastWheel = -1e9;
+  let lastNotch = false;
+  let swipeEnd = 0;
+  const startSwipe = (t: number): Swipe => {
+    // Touching down stops the crate where it is.
+    vel = 0;
+    aim = pos;
+    return { from: pos, moved: 0, last: 0, t, pair: [], speeds: [], coasting: false };
+  };
+  const endSwipe = () => {
+    clearTimeout(swipeEnd);
+    const s = swipe;
+    swipe = null;
+    if (s && !s.coasting) {
+      held = false;
+      st.front = st.ids[Math.round(clampPos(pos))];
+      paintCrate();
+    }
+  };
   c.addEventListener(
     "wheel",
     (e) => {
       e.preventDefault();
-      const delta = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 16 : 1);
-      aim = clampPos(aim + Math.max(-3, Math.min(3, delta / 55)));
-      clearTimeout(settle);
-      settle = window.setTimeout(() => {
-        aim = Math.round(aim);
-        st.front = st.ids[aim];
+      const unit = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? c.clientHeight : 1;
+      const d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * unit;
+      if (!d) return;
+      const now = e.timeStamp,
+        gap = now - lastWheel;
+      lastWheel = now;
+      // Lines and pages come from wheels; so do big round pixel steps that start from rest.
+      const notch = e.deltaMode !== 0 || (Math.abs(d) >= 50 && Number.isInteger(d) && (gap > 200 || lastNotch));
+      lastNotch = notch;
+      if (notch) {
+        if (swipe) endSwipe();
+        tick();
+        step(Math.sign(d));
+        return;
+      }
+      const size = Math.abs(d);
+      if (!swipe || gap > 250) {
+        if (swipe) endSwipe();
+        swipe = startSwipe(now);
+      } else if (swipe.coasting) {
+        if (size > Math.max(2, swipe.last * 2)) swipe = startSwipe(now);
+        else {
+          swipe.last = size;
+          clearTimeout(swipeEnd);
+          swipeEnd = window.setTimeout(endSwipe, 200);
+          return;
+        }
+      }
+      const s = swipe;
+      const dt = Math.max(1, Math.min(100, s.moved ? now - s.t : 16));
+      s.t = now;
+      s.last = size;
+      s.moved += d;
+      s.pair.push([d, dt]);
+      if (s.pair.length === 2) {
+        s.speeds.push(Math.abs(s.pair[0][0] + s.pair[1][0]) / (s.pair[0][1] + s.pair[1][1]));
+        s.pair = [];
+      }
+      const v = s.speeds.slice(-6);
+      if (v.length === 6 && v.slice(1).every((x, k) => x / v[k] >= 0.6 && x / v[k] <= 0.96)) {
+        // The fingers are off: land where the coast would.
+        s.coasting = true;
+        held = false;
+        const pxPerMs = v[5] * Math.sign(d);
+        vel = reduced() ? 0 : (pxPerMs / WHEEL_PX) * 1000;
+        st.front = st.ids[Math.round(clampPos(pos + coastCards(pxPerMs, WHEEL_PX)))];
         paintCrate();
-      }, 120);
-      if (reduced()) {
-        pos = aim;
-        drawCrate();
-      } else move();
+      } else {
+        held = true;
+        const before = Math.round(pos);
+        pos = aim = clampPos(s.from + s.moved / WHEEL_PX);
+        if (Math.round(pos) !== before) tick();
+        if (reduced()) drawCrate();
+        else move();
+      }
+      clearTimeout(swipeEnd);
+      swipeEnd = window.setTimeout(endSwipe, s.coasting ? 200 : 160);
     },
     { passive: false },
   );
 
-  let drag: { y: number; from: number; moved: number; trail: [number, number][] } | null = null;
-  const PX = 34;
+  let drag: { y: number; from: number; moved: number; spinning: boolean; trail: [number, number][] } | null = null;
+  const PX = DRAG_PX;
   c.addEventListener("pointerdown", (e) => {
     if (e.button) return;
-    drag = { y: e.clientY, from: pos, moved: 0, trail: [[e.timeStamp, e.clientY]] };
+    if (swipe) endSwipe();
+    // A hand on a turning crate stops it where it is.
+    const spinning = motion !== 0 && Math.abs(aim - pos) > 0.05;
+    if (spinning) {
+      held = true;
+      vel = 0;
+      aim = pos;
+    }
+    drag = { y: e.clientY, from: pos, moved: 0, spinning, trail: [[e.timeStamp, e.clientY]] };
     c.setPointerCapture(e.pointerId);
   });
   c.addEventListener("pointermove", (e) => {
     if (!drag) return;
     drag.moved = Math.max(drag.moved, Math.abs(e.clientY - drag.y));
     drag.trail.push([e.timeStamp, e.clientY]);
-    if (drag.trail.length > 6) drag.trail.shift();
+    while (drag.trail.length > 2 && e.timeStamp - drag.trail[0][0] > 170) drag.trail.shift();
     if (drag.moved < 6) return;
     // Pulling down tips the front cards toward you, one card per PX pixels, under the finger.
     held = true;
@@ -604,6 +757,12 @@ function crateInput() {
     drag = null;
     held = false;
     if (d.moved < 6) {
+      // Stopping a spinning crate is all that tap was for: settle on the nearest card.
+      if (d.spinning) {
+        st.front = st.ids[Math.round(clampPos(pos))];
+        paintCrate();
+        return;
+      }
       // The stack's own box can win the hit test in 3D; take the first card under the pointer.
       const card = document.elementsFromPoint(e.clientX, e.clientY).find((n): n is HTMLElement => n instanceof HTMLElement && n.classList.contains("vnlCard"));
       if (!card) return;
@@ -615,12 +774,13 @@ function crateInput() {
       }
       return;
     }
-    // A flick carries on: the crate coasts and lands on a card.
-    const [t0, y0] = d.trail[0];
-    const v = (e.clientY - y0) / Math.max(16, e.timeStamp - t0) / PX;
-    const coast = reduced() ? 0 : Math.max(-16, Math.min(16, v * 260));
-    vel = reduced() ? 0 : v * 1000;
-    st.front = st.ids[Math.round(clampPos(pos + coast))];
+    // A flick carries on: speed over the last 170 ms, none if the hand had stopped.
+    const recent = d.trail.filter(([t]) => e.timeStamp - t <= 170);
+    const [t0, y0] = recent[0] ?? [e.timeStamp, e.clientY];
+    let v = (e.clientY - y0) / Math.max(16, e.timeStamp - t0);
+    if (Math.abs(v) < 0.1) v = 0;
+    vel = reduced() ? 0 : (v / PX) * 1000;
+    st.front = st.ids[Math.round(clampPos(pos + coastCards(v, PX)))];
     paintCrate();
   };
   c.addEventListener("pointerup", end);
@@ -629,6 +789,37 @@ function crateInput() {
     held = false;
     paintCrate();
   });
+
+  // Scrubbing the rail jumps to the first record of the letter under the pointer.
+  const r = el.rail;
+  const scrub = (e: PointerEvent) => {
+    const box = r.getBoundingClientRect();
+    const y = Math.max(box.top + 1, Math.min(box.bottom - 1, e.clientY));
+    const marks = [...r.children] as HTMLElement[];
+    const m = marks.find((n) => n.getBoundingClientRect().bottom >= y) ?? marks[marks.length - 1];
+    if (!m) return;
+    const i = st.ids[Number(m.dataset.p)];
+    if (i == null || i === st.front) return;
+    st.front = i;
+    tick(true);
+    paintCrate();
+  };
+  r.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    scrubbing = true;
+    flashLetter(true);
+    r.setPointerCapture(e.pointerId);
+    scrub(e);
+  });
+  r.addEventListener("pointermove", (e) => {
+    if (scrubbing) scrub(e);
+  });
+  const unscrub = () => {
+    scrubbing = false;
+    flashLetter(false);
+  };
+  r.addEventListener("pointerup", unscrub);
+  r.addEventListener("pointercancel", unscrub);
 
   let typed = "",
     typedAt = 0;

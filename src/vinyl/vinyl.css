@@ -678,6 +678,79 @@
   display: none;
 }
 
+.vnlRolo {
+  position: relative;
+}
+
+/* The A–Z rail down the crate's right edge: scrub it to jump to a letter. */
+.vnlRail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  width: 26px;
+  height: calc(var(--card) * 1.4);
+  padding: 10px 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  cursor: ns-resize;
+  font: 600 10px/1 var(--mono);
+  color: var(--soft);
+}
+
+.vnlRail[hidden] {
+  display: none;
+}
+
+.vnlRail span {
+  flex: 0 1 18px;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.vnlRail span.on {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+/* The letter you are in, while flipping fast or scrubbing. */
+.vnlLetter {
+  position: absolute;
+  z-index: 300;
+  left: 50%;
+  top: 44%;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--ink) 80%, transparent);
+  color: var(--appBG);
+  font: 700 56px/1 var(--sans);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.94);
+  transition: opacity 0.22s ease-out, transform 0.22s ease-out;
+}
+
+.vnlLetter.on {
+  opacity: 1;
+  transform: none;
+  transition-duration: 0.08s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vnlLetter {
+    transform: none;
+  }
+}
+
 .vnlCrate {
   position: relative;
   height: calc(var(--card) * 1.4);
