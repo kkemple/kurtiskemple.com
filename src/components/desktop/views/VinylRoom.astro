@@ -17,7 +17,7 @@ const meta = (r: (typeof vinyl)[number]) => [r.year, r.format].filter(Boolean).j
 ---
 
 <section class="appPage vnlPage">
-  <div class="crateTop"><span class="pageTag">{`${vinyl.length} records`}</span></div>
+  <div class="crateTop"><span class="crateCount">{`${vinyl.length} records`}</span></div>
   {
     lead && (
       <article class="vnlServer vnlLead">

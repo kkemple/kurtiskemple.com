@@ -3,6 +3,22 @@
  * crate, the colour wall, the list, and the small window's now-playing stand.
  */
 
+/* The turntable's hardware, and the ink printed on sleeves and on Vinyl's
+   paint, which stays dark in either theme. */
+:root {
+  --printInk: #22223d;
+  --plinth: #e9dcc3;
+  --plinthEnd: #dccbaa;
+  --mat: #6d6a72;
+  --matEdge: #5c5962;
+  --platterRim: #b4ab9b;
+  --alloy: #c9c1b2;
+  --alloyDark: #8b8479;
+  --spindle: #d8d3c8;
+  --tonearm: #d9d4ca;
+  --counterweight: #3b3a46;
+}
+
 [data-vinyl] {
   container-type: inline-size;
   margin-top: 22px;
@@ -63,7 +79,7 @@
 }
 
 .vnlBtn:hover {
-  background: color-mix(in srgb, #faad90 30%, var(--appBG));
+  background: color-mix(in srgb, var(--vinyl) 30%, var(--appBG));
 }
 
 .vnlBtn:active {
@@ -105,7 +121,7 @@
   border-radius: 1.6cqw;
   background:
     linear-gradient(180deg, #fff3 0 1.2%, transparent 1.2%),
-    linear-gradient(90deg, color-mix(in srgb, var(--accent, #faad90) 22%, #e9dcc3), #dccbaa);
+    linear-gradient(90deg, color-mix(in srgb, var(--accent, var(--vinyl)) 22%, var(--plinth)), var(--plinthEnd));
   box-shadow: 3px 4px 0 var(--ink);
 }
 
@@ -117,11 +133,11 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background:
-    radial-gradient(circle, #0000 0 95%, #c9c1b2 95.5% 96.5%, #0000 97%),
-    repeating-conic-gradient(#c9c1b2 0 1.2deg, #0000 1.2deg 4deg) center / 100% 100%,
-    radial-gradient(circle, #6d6a72 0 40%, #5c5962 41% 100%);
-  border: 0.5cqw solid #b4ab9b;
-  box-shadow: 0 0.6cqw 1.2cqw #22223d55;
+    radial-gradient(circle, #0000 0 95%, var(--alloy) 95.5% 96.5%, #0000 97%),
+    repeating-conic-gradient(var(--alloy) 0 1.2deg, #0000 1.2deg 4deg) center / 100% 100%,
+    radial-gradient(circle, var(--mat) 0 40%, var(--matEdge) 41% 100%);
+  border: 0.5cqw solid var(--platterRim);
+  box-shadow: 0 0.6cqw 1.2cqw color-mix(in srgb, var(--printInk) 33%, transparent);
 }
 
 .vnlDisc {
@@ -197,7 +213,7 @@
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  background: radial-gradient(circle, #d8d3c8 0 40%, #8b8479 45%);
+  background: radial-gradient(circle, var(--spindle) 0 40%, var(--alloyDark) 45%);
 }
 
 /* The light on the vinyl stays put while the record turns under it. */
@@ -237,8 +253,8 @@
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
-  background: #f5edd9;
-  box-shadow: 0.4cqw 0.6cqw 0 #22223d66, 0.8cqw 1.4cqw 2cqw #22223d33;
+  background: var(--sleeveBG);
+  box-shadow: 0.4cqw 0.6cqw 0 color-mix(in srgb, var(--printInk) 40%, transparent), 0.8cqw 1.4cqw 2cqw color-mix(in srgb, var(--printInk) 20%, transparent);
   overflow: hidden;
 }
 
@@ -251,7 +267,7 @@
 
 .vnlBack {
   transform: rotateY(180deg);
-  color: #22223d;
+  color: var(--printInk);
 }
 
 .vnlBackIn {
@@ -301,7 +317,7 @@
   position: relative;
   display: block;
   background: var(--paper);
-  color: #22223d;
+  color: var(--printInk);
   overflow: hidden;
   aspect-ratio: 1;
   container-type: inline-size;
@@ -329,13 +345,13 @@
   right: 7%;
   top: 46%;
   height: 26%;
-  background: repeating-linear-gradient(0deg, #22223d 0 2px, #0000 2px 7px);
+  background: repeating-linear-gradient(0deg, var(--printInk) 0 2px, #0000 2px 7px);
   opacity: 0.8;
 }
 
 .vnlPlain i[data-n="1"],
 .vnlPlain i[data-n="3"] {
-  background: repeating-linear-gradient(90deg, #22223d 0 2px, #0000 2px 7px);
+  background: repeating-linear-gradient(90deg, var(--printInk) 0 2px, #0000 2px 7px);
 }
 
 .vnlArm {
@@ -349,20 +365,20 @@
 }
 
 .vnlArmBase {
-  fill: #c9c1b2;
-  stroke: #22223d;
+  fill: var(--alloy);
+  stroke: var(--printInk);
   stroke-width: 0.5;
 }
 
 .vnlArmRest {
-  fill: #8b8479;
+  fill: var(--alloyDark);
 }
 
 .vnlArmG {
   transform-box: view-box;
   transform-origin: 94px 7px;
   transition: transform 0.7s cubic-bezier(0.4, 0.1, 0.3, 1);
-  filter: drop-shadow(0.6px 1px 0.4px #22223d66);
+  filter: drop-shadow(0.6px 1px 0.4px color-mix(in srgb, var(--printInk) 40%, transparent));
 }
 
 /* While the stylus rides the groove, the arm follows the music closely. */
@@ -372,21 +388,21 @@
 }
 
 .vnlTube {
-  stroke: #d9d4ca;
+  stroke: var(--tonearm);
   stroke-width: 1.3;
   stroke-linecap: round;
 }
 
 .vnlWeight {
-  fill: #3b3a46;
+  fill: var(--counterweight);
 }
 
 .vnlHead {
-  fill: #22223d;
+  fill: var(--printInk);
 }
 
 .vnlPivotCap {
-  fill: #22223d;
+  fill: var(--printInk);
 }
 
 .vnlInfo {
@@ -445,8 +461,8 @@
   justify-content: center;
   gap: 8px;
   min-width: 12ch;
-  background: #faad90;
-  color: #22223d;
+  background: var(--vinyl);
+  color: var(--printInk);
 }
 
 .vnlPlayIcon {
@@ -494,7 +510,7 @@
 }
 
 .vnlKey:not(:disabled):hover {
-  background: color-mix(in srgb, #faad90 30%, var(--appBG));
+  background: color-mix(in srgb, var(--vinyl) 30%, var(--appBG));
 }
 
 .vnlKey:active {
@@ -548,7 +564,7 @@
 .vnlBar i {
   display: block;
   height: 100%;
-  background: #e0683f;
+  background: var(--vinylDeep);
   transform: scaleX(0);
   transform-origin: 0 50%;
 }
@@ -636,7 +652,7 @@
   width: 100%;
   height: 38px;
   border: 2px solid var(--ink);
-  background: var(--inputBG, var(--field));
+  background: var(--fieldBG);
   padding: 0 10px;
   font: 14px var(--sans);
 }
@@ -722,8 +738,8 @@
   left: calc(50% - var(--cover) / 2);
   width: var(--cover);
   aspect-ratio: 1;
-  background: #f5edd9;
-  box-shadow: 0 1px 0 #22223d, 0 12px 24px #22223d40;
+  background: var(--sleeveBG);
+  box-shadow: 0 1px 0 var(--printInk), 0 12px 24px color-mix(in srgb, var(--printInk) 25%, transparent);
   cursor: pointer;
   pointer-events: auto;
   will-change: transform;
@@ -748,7 +764,7 @@
 }
 
 .vnlCard[aria-selected="true"] {
-  box-shadow: 0 0 0 3px var(--ink), 0 14px 28px #22223d55;
+  box-shadow: 0 0 0 3px var(--ink), 0 14px 28px color-mix(in srgb, var(--printInk) 33%, transparent);
 }
 
 .vnlCard.on::before {
@@ -758,8 +774,8 @@
   top: 6px;
   left: 6px;
   padding: 2px 6px;
-  background: #faad90;
-  color: #22223d;
+  background: var(--vinyl);
+  color: var(--printInk);
   font: 700 10px/1.3 var(--mono);
 }
 
@@ -802,7 +818,7 @@
   content: "";
   position: absolute;
   inset: 3px;
-  border: 2px solid #faad90;
+  border: 2px solid var(--vinyl);
 }
 
 /* The list */
@@ -833,7 +849,7 @@
 
 .vnlList button:hover,
 .vnlList li.on button {
-  background: color-mix(in srgb, #faad90 26%, transparent);
+  background: color-mix(in srgb, var(--vinyl) 26%, transparent);
 }
 
 .vnlListArt {
@@ -924,7 +940,7 @@
     var(--face);
   display: grid;
   place-items: center;
-  box-shadow: 1px 2px 4px #22223d66;
+  box-shadow: 1px 2px 4px color-mix(in srgb, var(--printInk) 40%, transparent);
 }
 
 .vnlMiniDisc i {
@@ -965,7 +981,7 @@
 .vnlMiniBar i {
   display: block;
   height: 100%;
-  background: #e0683f;
+  background: var(--vinylDeep);
   transform: scaleX(0);
   transform-origin: 0 50%;
 }
@@ -998,8 +1014,8 @@ main[data-vinyl-live] .dock :is([data-action="switch:app-vinyl"], [data-action="
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #faad90;
-  box-shadow: 0 0 6px #faad90;
+  background: var(--vinyl);
+  box-shadow: 0 0 6px var(--vinyl);
 }
 
 /* Each tile on the wall carries the colour it was sorted by. */
@@ -1011,7 +1027,7 @@ main[data-vinyl-live] .dock :is([data-action="switch:app-vinyl"], [data-action="
   bottom: 0;
   height: 6px;
   background: var(--c);
-  box-shadow: 0 -1px 0 #22223d55;
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--printInk) 33%, transparent);
   z-index: 1;
 }
 
