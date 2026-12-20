@@ -431,8 +431,15 @@ function makeFlow() {
       beforeInit(s) {
         spacing(s);
       },
+      // A resize (the crate shown again, the window changed) re-seats Swiper on its own index, which can be stale: put st.front back.
       beforeResize(s) {
+        quiet = true;
         spacing(s);
+      },
+      resize(s) {
+        const at = st.ids.indexOf(st.front);
+        if (at >= 0 && s.slides.length === st.ids.length && s.activeIndex !== at) s.slideTo(at, 0);
+        quiet = false;
       },
       activeIndexChange(s) {
         if (quiet) return;
