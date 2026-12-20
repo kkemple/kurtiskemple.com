@@ -5,7 +5,6 @@
  * collection as a list, led by the record whose address this is.
  */
 import Ext from "../Ext.astro";
-import { glyph } from "../../../desktop/shared/art";
 import { buildSource } from "../../../desktop/source";
 
 interface Props {
@@ -18,7 +17,7 @@ const meta = (r: (typeof vinyl)[number]) => [r.year, r.format].filter(Boolean).j
 ---
 
 <section class="appPage vnlPage">
-  <div class="crateTop"><Fragment set:html={glyph("disc")} /><h2 class="appTitle">Vinyl</h2><span class="pageTag">{`${vinyl.length} records`}</span></div>
+  <div class="crateTop"><span class="crateCount">{`${vinyl.length} records`}</span></div>
   {
     lead && (
       <article class="vnlServer vnlLead">

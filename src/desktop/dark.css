@@ -27,7 +27,7 @@
     /* Menus, the dock and the desktop labels sit a step below the windows. */
     --chrome: #16152a;
     --raised: #2a2843;
-    --field: #141327;
+    --fieldBG: #141327;
   }
 
   body {
@@ -165,10 +165,6 @@
     background: #2b2749;
   }
 
-  #vinyl .inside {
-    background: #251e1d;
-  }
-
   .waxAnchor .sampleTag {
     color: inherit;
   }
@@ -223,7 +219,6 @@
   /* App windows: shared controls */
 
   .appWindow .content {
-    --inputBG: var(--field);
     --line: color-mix(in srgb, var(--ink) 26%, transparent);
     --activeFill: var(--ink);
     --activeInk: var(--bg);
@@ -231,7 +226,7 @@
 
   .lrFind input,
   .lrFind select {
-    background: var(--field);
+    background: var(--fieldBG);
   }
 
   .lrShelf:hover {
@@ -391,15 +386,9 @@
   /* Record cabinet */
 
   #app-vinyl .content {
-    --inputBG: #1a1315;
     --line: #f0c6b04a;
     --activeFill: #f4e3d3;
     --activeInk: var(--appBG);
-  }
-
-  #app-vinyl .pageTag {
-    background: #f0c6a8;
-    color: #2a1a1c;
   }
 
   #app-vinyl #crateCount {

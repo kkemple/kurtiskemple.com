@@ -77,6 +77,23 @@ function writePath(replace = false) {
   try {
     history[replace ? 'replaceState' : 'pushState'](null, '', target);
   } catch {}
+  syncHeadings();
+}
+/* The page's h1 follows the address, as the page built for it has it: the
+   open app's name under an app's address, the greeting at /. The rest are h2. */
+function retitle(el, tag) {
+  if (el.tagName === tag) return;
+  const next = document.createElement(tag);
+  for (const a of el.attributes) next.setAttribute(a.name, a.value);
+  next.append(...el.childNodes);
+  el.replaceWith(next);
+}
+function syncHeadings() {
+  const code = routeAt[here()];
+  const page = code ? 'app-' + appFor(code) : '';
+  for (const h of $$('.appWindow .appName :is(h1,h2)')) retitle(h, h.closest('.appWindow').id === page ? 'H1' : 'H2');
+  const hello = $('.greeting :is(h1,h2)');
+  if (hello) retitle(hello, page ? 'H2' : 'H1');
 }
 function loadPath() {
   const code = routeAt[here()];
@@ -1313,6 +1330,7 @@ function syncPathToTop() {
     try {
       history.pushState(null, '', '/');
     } catch {}
+    syncHeadings();
   }
 }
 function hideWin(w, min) {
@@ -1751,4 +1769,7 @@ setInterval(tick, 15000);
 onGroove(() => main.toggleAttribute('data-groove-live', grooveState().playing));
 mountVinylMini($('#vinyl .waxPreview'));
 paintLayers();
-addEventListener('popstate', loadPath);
+addEventListener('popstate', () => {
+  loadPath();
+  syncHeadings();
+});

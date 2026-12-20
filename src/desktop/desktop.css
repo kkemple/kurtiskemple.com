@@ -430,6 +430,13 @@ button:disabled {
   --bg: #fffbed;
   /* Every app window has this background. */
   --appBG: #fffbed;
+  /* Every text field, select and light button sits on this. */
+  --fieldBG: #fffdf6;
+  /* The paper of a record sleeve or card before its art loads. */
+  --sleeveBG: #f5edd9;
+  /* Vinyl's paint, and the deeper orange of its progress bars. */
+  --vinyl: #ffab80;
+  --vinylDeep: #e0683f;
   --ink: #22223d;
   --accent: #6f379c;
   --title: 700 clamp(42px,4vw,76px) var(--sans);
@@ -698,7 +705,7 @@ main {
   padding: clamp(23px,6cqw,64px) 7cqw;
 }
 
-.greeting h1 {
+.greeting :is(h1,h2) {
   font: 700 11.65cqw/.99 var(--sans);
   letter-spacing: -.077em;
   margin: 0 0 .3em;
@@ -727,7 +734,7 @@ main {
 }
 
 .push.alt {
-  background: #fffdf6;
+  background: var(--fieldBG);
 }
 
 .push:hover {
@@ -1013,7 +1020,7 @@ main {
   .greeting {
     padding: 4.4cqw 6cqw;
   }
-  .greeting h1 {
+  .greeting :is(h1,h2) {
     font-size: min(11.1cqw,9vh);
   }
   .greeting p {
@@ -1081,7 +1088,7 @@ main {
     left: 62%;
     width: 35%;
   }
-  .greeting h1 {
+  .greeting :is(h1,h2) {
     font-size: 11cqw;
   }
 }
@@ -1178,7 +1185,7 @@ main {
   .greeting {
     padding: 22px;
   }
-  .greeting h1 {
+  .greeting :is(h1,h2) {
     font-size: 12.4cqw;
   }
   .greeting p {
@@ -1305,7 +1312,7 @@ main {
   .bar button:focus-visible {
     outline-offset: 2px;
   }
-  .win:not(:is(#pages,.appWindow)):not(.enlarged) .greeting h1 {
+  .win:not(:is(#pages,.appWindow)):not(.enlarged) .greeting :is(h1,h2) {
     font-size: min(11.65cqw,9.4vh);
   }
   .win:not(:is(#pages,.appWindow)):not(.enlarged) .greeting p {
@@ -1320,7 +1327,7 @@ main {
   .enlarged .greeting {
     padding: 48px;
   }
-  .enlarged .greeting h1 {
+  .enlarged .greeting :is(h1,h2) {
     font-size: min(9vw,112px);
   }
   .enlarged .greeting p {
@@ -1335,7 +1342,7 @@ main {
   .win:not(.enlarged) .greeting {
     padding-block: 15px !important;
   }
-  .win:not(.enlarged) .greeting h1 {
+  .win:not(.enlarged) .greeting :is(h1,h2) {
     font-size: min(10.5cqw,7.6vh) !important;
     margin-bottom: .21em;
   }
@@ -1724,7 +1731,7 @@ main {
   .win#hello:not(.enlarged) .greeting {
     padding-block: min(5.4cqw,3.5vh);
   }
-  .win#hello:not(.enlarged) .greeting h1 {
+  .win#hello:not(.enlarged) .greeting :is(h1,h2) {
     font-size: min(11.3cqw,8.4vh);
   }
   .win#hello:not(.enlarged) .greeting p {
@@ -1799,7 +1806,7 @@ main {
   .win#hello:not(.enlarged) .greeting p {
     font-size: clamp(15px,min(3.35cqw,2.55vh),22px);
   }
-  .win#hello:not(.enlarged) .greeting h1 {
+  .win#hello:not(.enlarged) .greeting :is(h1,h2) {
     font-size: min(10.4cqw,7.5vh);
   }
   .win#hello:not(.enlarged) .greeting .row {
@@ -1987,7 +1994,7 @@ main {
 }
 
 #vinyl {
-  --paint: #faad90;
+  --paint: var(--vinyl);
   width: min(68%,910px);
   height: min(81%,604px);
   top: 9%;
@@ -2209,7 +2216,7 @@ main {
 .lrFind input,.lrFind select {
   border: 1.5px solid var(--ink);
   border-radius: 3px;
-  background: #fffdf6;
+  background: var(--fieldBG);
   font: 14px var(--sans);
   height: 39px;
   padding: 0 10px;
@@ -2392,9 +2399,6 @@ main {
   overflow-wrap: anywhere;
 }
 
-#vinyl .inside {
-  background: #f5edd9;
-}
 
 /* Research on the desktop */
 
@@ -3142,7 +3146,7 @@ main {
   .space #hello:not(.enlarged) .greeting {
     padding: clamp(17px,min(5.3cqw,3.6vh),42px) 6.2cqw;
   }
-  .space #hello:not(.enlarged) .greeting h1 {
+  .space #hello:not(.enlarged) .greeting :is(h1,h2) {
     font-size: min(11.65cqw,8.6vh);
   }
   .space #hello:not(.enlarged) .greeting p {
@@ -3202,7 +3206,7 @@ main {
   .space #hello:not(.enlarged) .greeting {
     padding-block: 2.5vh;
   }
-  .space #hello:not(.enlarged) .greeting h1 {
+  .space #hello:not(.enlarged) .greeting :is(h1,h2) {
     font-size: min(10.9cqw,7.65vh);
     margin-bottom: .23em;
   }
@@ -3815,9 +3819,6 @@ main {
 
 /* Vinyl sleeves */
 
-#vinyl .inside {
-  background: #f5edd9;
-}
 
 .waxPreview,.waxAnchor {
   display: block;
@@ -4603,7 +4604,8 @@ main {
   flex: none;
 }
 
-.appName span {
+.appName :is(h1,h2) {
+  font: inherit;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -4711,14 +4713,6 @@ main {
   overflow-wrap: anywhere;
 }
 
-/* Beside the list, the rails of Writing and Library are narrow: their titles
-   keep the scale's face and spacing at the size a rail fits. */
-@container application (min-width:736px) {
-  .appWindow :is(.fileRail,.shelfRail) .appTitle {
-    font-size: clamp(30px,4.4cqw,46px);
-  }
-}
-
 .appWindow .content :is(select,input[type=search]) {
   font: 14px var(--sans);
   min-width: 0;
@@ -4726,7 +4720,7 @@ main {
   height: 41px;
   padding: 0 12px;
   color: inherit;
-  background: var(--inputBG,#fffdf6);
+  background: var(--fieldBG);
   border: 1px solid var(--line,#22223d55);
   border-radius: 4px;
 }
@@ -5410,7 +5404,7 @@ main {
   padding: 0 0 5px;
 }
 
-#photoCount,.filmNum {
+#photoCount,.filmNum,.crateCount {
   font: 12px var(--mono);
   color: color-mix(in srgb, var(--ink) 70%, transparent);
   white-space: nowrap;
@@ -5547,7 +5541,6 @@ main {
 /* Record cabinet */
 
 #app-vinyl .content {
-  --inputBG: #fff6e7;
   --line: #69423a70;
 }
 
@@ -5559,18 +5552,7 @@ main {
   padding-bottom: 22px;
 }
 
-.crateTop>.miniGlyph {
-  font-size: clamp(28px,4.8cqw,51px);
-}
-
-#app-vinyl .pageTag {
-  background: #572d26;
-  color: #fff3d7;
-  letter-spacing: .02em;
-  border-radius: 1px;
-}
-
-#app-vinyl .crateTop .pageTag {
+.crateCount {
   margin-left: auto;
 }
 
@@ -5817,9 +5799,6 @@ main {
   #app-gallery .darkroomHead {
     display: block;
   }
-  #app-gallery .darkroomHead h2 {
-    margin-bottom: 7px;
-  }
   #app-gallery .negative {
     border-width: 2px;
   }
@@ -5835,12 +5814,6 @@ main {
   }
   .crateTop {
     gap: 9px;
-  }
-  .crateTop>.miniGlyph {
-    font-size: 23px;
-  }
-  #app-vinyl .pageTag {
-    font-size: 10px;
   }
   #app-vinyl .catalogTools {
     grid-template-columns: 1fr 1.15fr;
@@ -6061,7 +6034,7 @@ main {
 }
 
 #app-soundlab #studioRate {
-  background: var(--inputBG,var(--appBG));
+  background: var(--fieldBG);
   color: var(--ink);
   border: 1px solid var(--line,#81758a);
   max-width: 105px;
@@ -6117,11 +6090,6 @@ main {
 
 #app-science .content {
   background-size: 24px 24px;
-}
-
-#app-science .projectIndex h2 {
-  border-bottom: 1px solid #98b8e88c;
-  padding-bottom: 21px;
 }
 
 #app-science .projectGrid {
@@ -6524,17 +6492,6 @@ main {
   }
 }
 
-.manualTitle {
-  display: flex;
-  align-items: center;
-  gap: 19px;
-  padding-bottom: 22px;
-}
-
-.manualTitle svg {
-  width: 58px;
-}
-
 .manual details {
   border-top: 1px solid #95886a;
   padding: 0 5px;
@@ -6701,10 +6658,6 @@ main {
   }
   .researchIndex a {
     padding: 7px 0 13px;
-  }
-  .manualTitle>svg {
-    width: 45px;
-    flex: none;
   }
 
   #app-science .projectPic,#app-labs .projectPic {
@@ -7200,7 +7153,7 @@ main {
   flex-shrink: 1;
 }
 
-.appWindow .bar .appName span {
+.appWindow .bar .appName :is(h1,h2) {
   min-width: 0;
 }
 
@@ -7470,10 +7423,6 @@ main {
 #app-help .manual summary {
   min-height: 44px;
   overflow-wrap: anywhere;
-}
-
-#app-help .manualTitle svg {
-  flex-shrink: 0;
 }
 
 @container application (max-width:735px) {
