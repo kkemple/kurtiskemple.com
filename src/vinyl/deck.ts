@@ -274,4 +274,3 @@ export function spotifyPause() {
 export function onPlayback(fn: (u: PlaybackUpdate) => void) {
   listeners.add(fn);
 }
-export const spotifyReady = () => !!controller;

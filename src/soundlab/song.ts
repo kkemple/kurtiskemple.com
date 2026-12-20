@@ -170,9 +170,6 @@ export interface Song {
 
 export const emptyTrack = (): Track => ({ s: Array(STEPS).fill(0), l: {} });
 export const emptyPattern = (): Pattern => ({ drum: emptyTrack(), bass: emptyTrack(), synth: emptyTrack(), sampler: emptyTrack() });
-export const defaultKnobs = (): Record<DeviceId, number[]> =>
-  Object.fromEntries(DEVICES.map((d) => [d, DEVICE_INFO[d].knobs.map((k) => k.def)])) as Record<DeviceId, number[]>;
-
 const bits = (...pads: number[]) => pads.reduce((m, p) => m | (1 << p), 0);
 
 /**
