@@ -1,11 +1,16 @@
 /*
- * The Vinyl app's listening room (src/vinyl/room.ts): the turntable, the
+ * The Vinyl app's listening room (src/vinyl/mount.tsx): the turntable, the
  * crate, the colour wall, the list, and the small window's now-playing stand.
  */
 
 [data-vinyl] {
   container-type: inline-size;
   margin-top: 22px;
+}
+
+/* The React root's own element: it holds the room but takes no part in its layout. */
+.vnlHost {
+  display: contents;
 }
 
 .vnlServerList {
@@ -543,8 +548,9 @@
 .vnlBar i {
   display: block;
   height: 100%;
-  width: 0;
   background: #e0683f;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
 }
 
 .vnlStatus {
@@ -619,8 +625,9 @@
   gap: 8px;
 }
 
+/* The search has its row; format, order and Dig share the next. */
 .vnlFind {
-  flex: 1 1 200px;
+  flex: 1 1 100%;
   min-width: 0;
 }
 
@@ -666,10 +673,9 @@
   color: var(--soft);
 }
 
-/* The crate: records stand in a box; those in front tip toward you. */
-/* The rolodex: the crate, and the front card's name under it. */
+/* The crate: a coverflow (src/vinyl/components/Crate.tsx), and the front record's name under it. */
 .vnlRolo {
-  --card: min(calc(100cqw * 0.78), 360px);
+  --cover: min(calc(100cqw * 0.56), 300px);
   display: grid;
   gap: 10px;
 }
@@ -679,17 +685,21 @@
 }
 
 .vnlCrate {
-  position: relative;
-  height: calc(var(--card) * 1.4);
-  perspective: calc(var(--card) * 3.9);
-  perspective-origin: 50% 0%;
-  overflow: hidden;
-  touch-action: none;
-  cursor: grab;
+  width: 100%;
+  padding: 18px 0 34px;
   border-radius: 6px;
-  background:
-    radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--ink) 16%, transparent), transparent 70%),
-    linear-gradient(180deg, transparent 0 30%, color-mix(in srgb, var(--ink) 6%, transparent));
+  overflow: hidden;
+  background: radial-gradient(70% 40% at 50% 92%, color-mix(in srgb, var(--ink) 14%, transparent), transparent 70%);
+  /* The eye's distance from the covers; they share one space, so each shows where it is nearest. */
+  perspective: 1200px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.vnlCrate.dragging {
+  cursor: grabbing;
 }
 
 .vnlCrate:focus-visible {
@@ -697,96 +707,54 @@
   outline-offset: 3px;
 }
 
-.vnlCrate:active {
-  cursor: grabbing;
+/* The covers stand in one place and turn about it. */
+.vnlStack {
+  position: relative;
+  height: var(--cover);
+  transform-style: preserve-3d;
+  /* Its plane stands in front of the covers turned away: let them take the taps. */
+  pointer-events: none;
 }
 
-.vnlStack {
+.vnlCard {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--cover) / 2);
+  width: var(--cover);
+  aspect-ratio: 1;
+  background: #f5edd9;
+  box-shadow: 0 1px 0 #22223d, 0 12px 24px #22223d40;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+/* The covers turned away fall into shadow. */
+.vnlShade {
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
-}
-
-/* Every card hangs from one axle, --axis below its bottom edge. */
-.vnlCard {
-  --shade: 0;
-  --gloss: 50%;
-  --axis: calc(var(--card) * 0.1);
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--axis) + var(--card) * 0.2);
-  width: var(--card);
-  aspect-ratio: 1;
-  transform-origin: 50% calc(100% + var(--axis));
-  transform-style: preserve-3d;
-  /* Placed and shown by the crate (src/vinyl/room.ts) once it is near the front. */
-  visibility: hidden;
-  will-change: transform, opacity;
-  background: #f5edd9;
-  box-shadow: 0 1px 0 #22223d, 0 10px 22px #22223d38;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .vnlCard > img,
 .vnlCard > .vnlPlain {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   pointer-events: none;
-  backface-visibility: hidden;
-}
-
-/* The sleeve's back, seen on the cards that have fallen toward you. */
-.vnlRear {
-  position: absolute;
-  inset: 0;
-  transform: rotateX(180deg) translateZ(0.5px);
-  backface-visibility: hidden;
-  background:
-    linear-gradient(0deg, #0003, #0000 40%),
-    repeating-linear-gradient(90deg, #0000 0 22px, #00000008 22px 23px),
-    color-mix(in srgb, var(--edge) 55%, #e9dcc3);
-  box-shadow: inset 0 0 0 1px #22223d55;
-}
-
-/* The light: a face turned from it darkens, most near the axle where the cards crowd. */
-.vnlCard::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(0deg, #14122a 0%, #14122a 35%, #1a183080 100%);
-  opacity: var(--shade);
-  pointer-events: none;
-}
-
-/* A sheen that slides across the cover as the card turns. */
-.vnlGloss {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(172deg, #fff0 38%, #ffffff30 47%, #ffffff0d 53%, #fff0 62%) 0 var(--gloss) / 100% 320% no-repeat;
-  mix-blend-mode: screen;
-}
-
-/* The sleeve's top edge, which shows as the cards fan. */
-.vnlEdge {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 4px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--edge) 70%, #000), var(--edge), color-mix(in srgb, var(--edge) 70%, #000));
-  transform-origin: 50% 0;
-  transform: rotateX(90deg);
 }
 
 .vnlCard[aria-selected="true"] {
-  box-shadow: 0 0 0 3px var(--ink), 0 14px 26px #22223d55;
+  box-shadow: 0 0 0 3px var(--ink), 0 14px 28px #22223d55;
 }
 
 .vnlCard.on::before {
   content: "On the deck";
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   top: 6px;
   left: 6px;
   padding: 2px 6px;
@@ -803,6 +771,8 @@
 }
 
 .vnlTile {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 62px;
   aspect-ratio: 1;
   padding: 0;
   cursor: pointer;
@@ -845,6 +815,8 @@
 
 .vnlList li {
   border-bottom: 1px solid var(--rule);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 55px;
 }
 
 .vnlList button {
@@ -993,8 +965,9 @@
 .vnlMiniBar i {
   display: block;
   height: 100%;
-  width: 0;
   background: #e0683f;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
 }
 
 .vnlMiniNote {
@@ -1073,4 +1046,57 @@ main[data-vinyl-live] .dock :is([data-action="switch:app-vinyl"], [data-action="
   font: 600 12px var(--mono);
   font-variant-numeric: tabular-nums;
   color: var(--soft);
+}
+
+/* The dividers: a tab per letter along the back of the crate (src/vinyl/components/Crate.tsx). */
+.vnlIndex {
+  display: flex;
+  gap: 2px;
+  margin-bottom: -6px;
+  padding: 6px 4px 0;
+  touch-action: none;
+  user-select: none;
+  cursor: ew-resize;
+}
+
+.vnlIndex button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 0 8px;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+  font: 700 10px/1 var(--mono);
+  cursor: inherit;
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), background-color 160ms;
+}
+
+.vnlIndex button.none {
+  color: color-mix(in srgb, var(--ink) 30%, transparent);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+
+/* The divider in use stands up out of the row. */
+.vnlIndex button.on {
+  background: var(--ink);
+  color: var(--appBG);
+  transform: translateY(-4px);
+}
+
+.vnlIndex button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .vnlIndex button:not(.on):hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vnlIndex button {
+    transition: none;
+  }
 }

@@ -4,6 +4,7 @@ import tailwind from "@astrojs/tailwind";
 import mdx from "@astrojs/mdx";
 import netlify from "@astrojs/netlify";
 import react from "@astrojs/react";
+import viteReact from "@vitejs/plugin-react";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { hiddenBlogPaths } from "./utils/hidden-blog-paths";
@@ -62,6 +63,21 @@ function katexWoff2Only() {
   };
 }
 
+// The Vinyl app's React root is made by the desktop's own script, not by an
+// Astro island, so Astro doesn't put React's fast-refresh preamble on the page
+// (it does only before an island hydrates). Without it, every component module
+// throws in dev. Production builds have no preamble and need none.
+function reactPreambleOnEveryPage() {
+  return {
+    name: "react-preamble-on-every-page",
+    hooks: {
+      "astro:config:setup": ({ command, injectScript }) => {
+        if (command === "dev") injectScript("page", viteReact.preambleCode.replace("__BASE__", "/"));
+      },
+    },
+  };
+}
+
 // https://astro.build/config
 export default defineConfig({
   site: "https://kurtiskemple.com",
@@ -81,7 +97,9 @@ export default defineConfig({
         );
       },
     }),
-    react(),
+    // React: the Vinyl app (src/vinyl/mount.tsx) and Sound Lab's islands (src/soundlab/components).
+    react({ include: ["src/vinyl/**", "src/soundlab/**"] }),
+    reactPreambleOnEveryPage(),
   ],
   output: "static",
   adapter: netlify(),
