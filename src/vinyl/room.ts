@@ -22,6 +22,15 @@ const FORMATS: [string, string][] = [
 ];
 /** Records shown in depth on each side of the one in front. */
 const DEPTH = 8;
+/**
+ * How the crate feels. Open /vinyl/?tune to adjust these live.
+ * lift: how far the front card rises when the crate is at rest, in cards.
+ * tip: how far it tips as it rises, in degrees (negative leans it back, so the sleeves behind still show).
+ * bias: how far past a card a gesture must go to land on the next one.
+ * project: how far a flick carries (UIScrollView's deceleration rate).
+ * wheelPx: wheel or trackpad distance per card.
+ */
+const TUNE = { lift: 0.05, tip: -5, bias: 0.2, project: 0.998, wheelPx: 55 };
 /** The fallback's preview length, as long as Spotify's. */
 const PREVIEW_MS = 30000;
 
@@ -54,6 +63,12 @@ const norm = (s: string) =>
     .replace(/[\u0300-\u036f'’.,]/g, "")
     .trim();
 const sortName = (s: string) => norm(s).replace(/^the /, "");
+const LETTERS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/** The divider a record files under, as the crate is filed: its artist's first letter ("The" included), or # for numbers. */
+const letterOf = (i: number) => {
+  const c = norm(R[i].artist).replace(/[^a-z0-9]/g, "").charAt(0).toUpperCase();
+  return c >= "A" && c <= "Z" ? c : "#";
+};
 
 function seeded(seed: string) {
   let h = 2166136261;
@@ -178,6 +193,7 @@ const el = {} as {
   tabs: HTMLButtonElement[];
   count: HTMLElement;
   crate: HTMLElement;
+  index: HTMLElement;
   stack: HTMLElement;
   rolo: HTMLElement;
   capTitle: HTMLElement;
@@ -251,6 +267,7 @@ function build() {
     </div>
     <p class="vnlCount" role="status"></p>
     <div class="vnlRolo">
+      <div class="vnlIndex" role="toolbar" aria-label="Jump to a letter"></div>
       <div class="vnlCrate" role="listbox" tabindex="0" aria-label="Crate of records. Arrow keys flip through it, typing jumps to an artist, Enter pulls one.">
         <div class="vnlStack"></div>
       </div>
@@ -290,6 +307,7 @@ function build() {
     tabs: [...room.querySelectorAll<HTMLButtonElement>(".vnlTabs button")],
     count: q(".vnlCount"),
     crate: q(".vnlCrate"),
+    index: q(".vnlIndex"),
     stack: q(".vnlStack"),
     rolo: q(".vnlRolo"),
     capTitle: q(".vnlCaption b"),
@@ -345,6 +363,8 @@ function build() {
     if (b) pull(Number(b.dataset.i), true);
   };
   crateInput();
+  indexInput();
+  if (new URLSearchParams(location.search).has("tune")) tunePanel();
 }
 
 /* Browsing */
@@ -363,6 +383,7 @@ function filter() {
   const n = st.ids.length;
   el.count.textContent = n === R.length ? `${n} records` : `${n} of ${R.length} records`;
   el.none.hidden = n > 0;
+  buildIndex();
   paintBrowse();
   jumpCrate();
 }
@@ -399,6 +420,9 @@ let vel = 0;
 let held = false;
 let motion = 0;
 let lastT = 0;
+/** How far the front card is pulled up: 1 once the crate rests, 0 while it turns. */
+let rest = 1;
+const restAim = () => (!held && Math.abs(aim - pos) < 0.02 && Math.abs(vel) < 0.3 ? 1 : 0);
 let lastTick = 0;
 const cards = new Map<number, { a: number; v: number }>();
 /** Cards drawn on each side of the front; the last two fade out. */
@@ -436,8 +460,12 @@ function drawCard(i: number, a: number, d: number) {
   o.style.setProperty("--gloss", `${(40 + a * 1.3).toFixed(1)}%`);
   // The cards behind stand a little higher and further back, so their top edges show above the front one, as in a real crate.
   const back = Math.max(0, d);
-  const lift = 14 * (1 - Math.exp(-1.2 * back)) + 5 * back;
-  o.style.transform = `translateX(-50%) translate3d(0, calc(var(--card) * ${(-lift / 360).toFixed(4)}), calc(var(--card) * ${(-back * 16 / 360).toFixed(4)})) rotateX(${(a + TILT).toFixed(2)}deg)`;
+  // The front card is pulled up out of the crate once it stops, as you would to look at a sleeve.
+  const near = Math.max(0, 1 - Math.abs(d));
+  const pull = rest * near * near * (3 - 2 * near);
+  const pulled = TUNE.lift * 360 * pull;
+  const lift = 14 * (1 - Math.exp(-1.2 * back)) + 5 * back + pulled;
+  o.style.transform = `translateX(-50%) translate3d(0, calc(var(--card) * ${(-lift / 360).toFixed(4)}), calc(var(--card) * ${(-back * 16 / 360).toFixed(4)})) rotateX(${(a + TILT - TUNE.tip * pull).toFixed(2)}deg)`;
 }
 
 function drawCrate(dt = 0) {
@@ -500,8 +528,12 @@ function move() {
       }
     }
     if (Math.round(pos) !== before) tick();
+    // Slow to pull a card up, quick to let it drop back when the crate turns again.
+    const ra = restAim();
+    rest += (ra - rest) * (1 - Math.exp(-dt * (ra > rest ? 9 : 22)));
+    if (Math.abs(ra - rest) < 0.002) rest = ra;
     const cardsMoving = drawCrate(dt);
-    if (held || pos !== aim || cardsMoving) motion = requestAnimationFrame(frame);
+    if (held || pos !== aim || cardsMoving || rest !== ra) motion = requestAnimationFrame(frame);
     else motion = 0;
   };
   motion = requestAnimationFrame(frame);
@@ -528,9 +560,11 @@ function paintCrate() {
   aim = at;
   // A long jump turns the last few cards rather than all of them.
   if (Math.abs(aim - pos) > 10) pos = aim - Math.sign(aim - pos) * 6;
+  paintIndex();
   if (reduced() || el.crate.hidden) {
     pos = aim;
     vel = 0;
+    rest = 1;
     drawCrate();
   } else move();
 }
@@ -539,6 +573,7 @@ function paintCrate() {
 function jumpCrate() {
   pos = aim = Math.max(0, st.ids.indexOf(st.front));
   vel = 0;
+  rest = 1;
   for (const [i] of cards) el.options[i].style.visibility = "hidden";
   cards.clear();
   paintCrate();
@@ -553,22 +588,222 @@ function step(n: number) {
   paintCrate();
 }
 
+/*
+ * The dividers: a tab for each letter along the back of the crate, as in a
+ * record shop's bin. A tab lands on the first record filed under it; a letter
+ * with none lands on the next one that has some. Drag along the tabs to riffle.
+ */
+function buildIndex() {
+  const have = new Set(st.ids.map(letterOf));
+  el.index.innerHTML = [...LETTERS]
+    .map((L) => `<button type="button" data-l="${L}" tabindex="-1"${have.has(L) ? "" : ' class="none"'} aria-label="${L === "#" ? "Numbers and symbols" : L}">${L}</button>`)
+    .join("");
+  paintIndex();
+}
+
+function paintIndex() {
+  const at = st.ids.includes(st.front) ? letterOf(st.front) : "";
+  const tabs = el.index.children as HTMLCollectionOf<HTMLElement>;
+  let roving = false;
+  for (const t of tabs) {
+    const on = t.dataset.l === at;
+    t.classList.toggle("on", on);
+    if (on) t.setAttribute("aria-current", "true");
+    else t.removeAttribute("aria-current");
+    if (!el.index.contains(document.activeElement)) t.tabIndex = on ? 0 : -1;
+    if (t.tabIndex === 0) roving = true;
+  }
+  if (!roving && tabs[0]) tabs[0].tabIndex = 0;
+}
+
+/** The first record filed under L, or under the next letter that has any. */
+function firstAt(L: string) {
+  for (let k = LETTERS.indexOf(L); k < LETTERS.length; k++) {
+    const hit = st.ids.find((i) => letterOf(i) === LETTERS[k]);
+    if (hit != null) return hit;
+  }
+  return st.ids[st.ids.length - 1];
+}
+
+function jumpTo(L: string) {
+  const i = firstAt(L);
+  if (i == null || i === st.front) return;
+  st.front = i;
+  paintCrate();
+}
+
+/** Shift and an arrow: to the next divider, or back to the start of this one (then the one before). */
+function jumpLetter(dir: 1 | -1) {
+  if (!st.ids.length) return;
+  const at = st.ids.indexOf(st.front);
+  const L = letterOf(st.front);
+  let p = at;
+  if (dir > 0) while (p < st.ids.length - 1 && letterOf(st.ids[p]) === L) p++;
+  else {
+    const start = st.ids.findIndex((i) => letterOf(i) === L);
+    p = start < at ? start : Math.max(0, start - 1);
+    if (p !== start) {
+      const prevL = letterOf(st.ids[p]);
+      p = st.ids.findIndex((i) => letterOf(i) === prevL);
+    }
+  }
+  if (st.ids[p] === st.front) return;
+  st.front = st.ids[p];
+  paintCrate();
+}
+
+function indexInput() {
+  const x = el.index;
+  let scrub = false;
+  const under = (cx: number) => {
+    const b = x.getBoundingClientRect();
+    const k = Math.max(0, Math.min(LETTERS.length - 1, Math.floor(((cx - b.left) / b.width) * LETTERS.length)));
+    return LETTERS[k];
+  };
+  let lastL = "";
+  x.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    scrub = true;
+    x.setPointerCapture(e.pointerId);
+    x.classList.add("scrub");
+    lastL = under(e.clientX);
+    tick(true);
+    jumpTo(lastL);
+  });
+  x.addEventListener("pointermove", (e) => {
+    if (!scrub) return;
+    const L = under(e.clientX);
+    if (L === lastL) return;
+    lastL = L;
+    tick(true);
+    jumpTo(L);
+  });
+  const stop = () => {
+    scrub = false;
+    x.classList.remove("scrub");
+  };
+  x.addEventListener("pointerup", stop);
+  x.addEventListener("pointercancel", stop);
+  // A toolbar: one tab stop, arrows move between the tabs, Enter or Space files through.
+  x.addEventListener("keydown", (e) => {
+    const tabs = [...x.children] as HTMLElement[];
+    const k = tabs.indexOf(document.activeElement as HTMLElement);
+    if (k < 0) return;
+    const to = { ArrowLeft: k - 1, ArrowRight: k + 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to != null) {
+      e.preventDefault();
+      const t = tabs[Math.max(0, Math.min(tabs.length - 1, to))];
+      tabs[k].tabIndex = -1;
+      t.tabIndex = 0;
+      t.focus();
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      jumpTo(tabs[k].dataset.l!);
+    }
+  });
+}
+
+/** /vinyl/?tune: sliders for the crate's feel, for trying values by hand. */
+function tunePanel() {
+  const rows: [keyof typeof TUNE, string, number, number, number][] = [
+    ["lift", "Front card lift (cards)", 0, 0.16, 0.005],
+    ["tip", "Front card tip (deg, + toward you)", -15, 15, 0.5],
+    ["bias", "Commit to next card at", 0.05, 0.5, 0.01],
+    ["project", "Flick carry (deceleration)", 0.99, 0.999, 0.0005],
+    ["wheelPx", "Wheel px per card", 25, 140, 1],
+  ];
+  const box = document.createElement("div");
+  box.className = "vnlTune";
+  box.innerHTML = `<b>Crate tuning</b>${rows
+    .map(([k, t, lo, hi, s]) => `<label><span>${t} <output data-k="${k}">${TUNE[k]}</output></span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${s}" value="${TUNE[k]}"></label>`)
+    .join("")}`;
+  box.addEventListener("input", (e) => {
+    const i = e.target as HTMLInputElement;
+    const k = i.dataset.k as keyof typeof TUNE;
+    TUNE[k] = Number(i.value);
+    box.querySelector<HTMLOutputElement>(`output[data-k="${k}"]`)!.textContent = i.value;
+    drawCrate();
+  });
+  el.rolo.append(box);
+}
+
+/**
+ * Land on a card from a fractional place, leaning the way it was moving: a
+ * gesture that went bias of the way to the next card commits to it.
+ */
+function landing(at: number, dir: number) {
+  const f = at - Math.floor(at);
+  const n = dir > 0 ? (f >= TUNE.bias ? Math.ceil(at) : Math.floor(at)) : dir < 0 ? (f <= 1 - TUNE.bias ? Math.floor(at) : Math.ceil(at)) : Math.round(at);
+  return Math.round(clampPos(n));
+}
+
 function crateInput() {
   const c = el.crate;
-  // The wheel turns cards as far as it moves; the crate settles on the nearest once it stops.
-  let settle = 0;
+  /*
+   * The wheel turns the crate as far as it moves and decides where to land
+   * once, when the gesture ends. The end waits for the gesture's own rhythm
+   * (a slow trackpad drag sends events far apart), and the trackpad's
+   * momentum tail is caught early: it lands where the flick would carry and
+   * the rest of the tail is ignored. After wheel-gestures and Swiper.
+   */
+  const wh = { t: -1e9, v: 0, abs: 0, dir: 0, ratios: [] as number[], swallow: false, end: 0 };
+  const endWheel = () => {
+    wh.end = 0;
+    wh.ratios = [];
+    wh.v = 0;
+    if (wh.swallow) {
+      wh.swallow = false;
+      return;
+    }
+    st.front = st.ids[landing(aim, wh.dir)];
+    paintCrate();
+  };
   c.addEventListener(
     "wheel",
     (e) => {
       e.preventDefault();
-      const delta = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 16 : 1);
-      aim = clampPos(aim + Math.max(-3, Math.min(3, delta / 55)));
-      clearTimeout(settle);
-      settle = window.setTimeout(() => {
-        aim = Math.round(aim);
-        st.front = st.ids[aim];
+      const scale = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? c.clientHeight : 1;
+      const delta = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * scale;
+      const abs = Math.abs(delta);
+      const gap = e.timeStamp - wh.t;
+      wh.t = e.timeStamp;
+      const fresh = !wh.end;
+      if (wh.swallow) {
+        // Only a push harder than the tail starts a new gesture.
+        if (abs > Math.max(2, 2 * wh.abs)) wh.swallow = false;
+        else {
+          wh.abs = abs;
+          clearTimeout(wh.end);
+          wh.end = window.setTimeout(endWheel, Math.min(1000, Math.max(100, Math.ceil(gap / 10) * 12)));
+          return;
+        }
+      }
+      const v = delta / Math.max(8, fresh ? 16 : gap);
+      if (!fresh && wh.v && Math.sign(v) === Math.sign(wh.v)) {
+        wh.ratios.push(Math.abs(v) / Math.abs(wh.v));
+        if (wh.ratios.length > 5) wh.ratios.shift();
+      } else wh.ratios = [];
+      wh.v = v;
+      wh.abs = abs;
+      if (delta) wh.dir = Math.sign(delta);
+      // A mouse wheel's notch is one card; trackpads and pixel wheels move as far as they travel.
+      const step = e.deltaMode === 1 ? Math.sign(delta) : delta / TUNE.wheelPx;
+      aim = clampPos(aim + Math.max(-3, Math.min(3, step)));
+      clearTimeout(wh.end);
+      const momentum = wh.ratios.length === 5 && wh.ratios.every((r) => r >= 0.6 && r <= 0.96);
+      if (momentum && !reduced()) {
+        // The finger has left the trackpad: land where this flick would coast to.
+        const coast = Math.max(-16, Math.min(16, ((v * 0.996) / 0.004) / TUNE.wheelPx));
+        wh.swallow = true;
+        wh.ratios = [];
+        st.front = st.ids[landing(aim + coast, wh.dir)];
         paintCrate();
-      }, 120);
+        wh.end = window.setTimeout(endWheel, Math.min(1000, Math.max(100, Math.ceil(gap / 10) * 12)));
+        return;
+      }
+      // The first event can't know the gesture's rhythm yet, so it waits long enough for a slow one.
+      wh.end = window.setTimeout(endWheel, fresh ? 260 : Math.min(1000, Math.max(100, Math.ceil(gap / 10) * 24)));
       if (reduced()) {
         pos = aim;
         drawCrate();
@@ -588,7 +823,8 @@ function crateInput() {
     if (!drag) return;
     drag.moved = Math.max(drag.moved, Math.abs(e.clientY - drag.y));
     drag.trail.push([e.timeStamp, e.clientY]);
-    if (drag.trail.length > 6) drag.trail.shift();
+    // Speed is read over the last 170ms, whatever the pointer's sample rate.
+    while (drag.trail.length > 2 && e.timeStamp - drag.trail[0][0] > 170) drag.trail.shift();
     if (drag.moved < 6) return;
     // Pulling down tips the front cards toward you, one card per PX pixels, under the finger.
     held = true;
@@ -615,12 +851,14 @@ function crateInput() {
       }
       return;
     }
-    // A flick carries on: the crate coasts and lands on a card.
+    // A flick carries on: work out where it would coast to, then land on the card there.
     const [t0, y0] = d.trail[0];
     const v = (e.clientY - y0) / Math.max(16, e.timeStamp - t0) / PX;
-    const coast = reduced() ? 0 : Math.max(-16, Math.min(16, v * 260));
+    const p = TUNE.project;
+    const coast = reduced() ? 0 : Math.max(-16, Math.min(16, (v * p) / (1 - p)));
     vel = reduced() ? 0 : v * 1000;
-    st.front = st.ids[Math.round(clampPos(pos + coast))];
+    const dir = Math.abs(v * 1000) > 0.5 ? Math.sign(v) : Math.sign(pos - d.from);
+    st.front = st.ids[landing(pos + coast, dir)];
     paintCrate();
   };
   c.addEventListener("pointerup", end);
@@ -634,6 +872,12 @@ function crateInput() {
     typedAt = 0;
   c.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.shiftKey && e.key.startsWith("Arrow")) {
+      e.preventDefault();
+      tick(true);
+      jumpLetter(e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1);
+      return;
+    }
     const moves: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, PageDown: DEPTH, PageUp: -DEPTH, Home: -1e4, End: 1e4 };
     if (e.key in moves) {
       e.preventDefault();

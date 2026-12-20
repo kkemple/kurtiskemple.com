@@ -1074,3 +1074,75 @@ main[data-vinyl-live] .dock :is([data-action="switch:app-vinyl"], [data-action="
   font-variant-numeric: tabular-nums;
   color: var(--soft);
 }
+
+/* The dividers: a tab per letter along the back of the crate (src/vinyl/room.ts). */
+.vnlIndex {
+  display: flex;
+  gap: 2px;
+  margin-bottom: -6px;
+  padding: 6px 4px 0;
+  touch-action: none;
+  user-select: none;
+  cursor: ew-resize;
+}
+
+.vnlIndex button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 0 8px;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+  font: 700 10px/1 var(--mono);
+  cursor: inherit;
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), background-color 160ms;
+}
+
+.vnlIndex button.none {
+  color: color-mix(in srgb, var(--ink) 30%, transparent);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+
+/* The divider in use stands up out of the row. */
+.vnlIndex button.on {
+  background: var(--ink);
+  color: var(--appBG);
+  transform: translateY(-4px);
+}
+
+.vnlIndex button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .vnlIndex button:not(.on):hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vnlIndex button {
+    transition: none;
+  }
+}
+
+.vnlTune {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed color-mix(in srgb, var(--ink) 40%, transparent);
+  border-radius: 6px;
+  font: 12px var(--mono);
+}
+
+.vnlTune label {
+  display: grid;
+  gap: 2px;
+}
+
+.vnlTune span {
+  display: flex;
+  justify-content: space-between;
+}
