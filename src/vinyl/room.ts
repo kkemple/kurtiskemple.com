@@ -9,6 +9,11 @@
  */
 import type { VinylRecord } from "./data";
 import * as deck from "./deck";
+import Swiper from "swiper";
+import { EffectCoverflow, FreeMode, Mousewheel } from "swiper/modules";
+import "swiper/css";
+import "swiper/css/effect-coverflow";
+import "swiper/css/free-mode";
 
 type View = "crate" | "wall" | "list";
 type Phase = "idle" | "dropping" | "playing" | "paused" | "runout";
@@ -22,14 +27,6 @@ const FORMATS: [string, string][] = [
 ];
 /** Records shown in depth on each side of the one in front. */
 const DEPTH = 8;
-/**
- * How the crate feels. Open /vinyl/?tune to adjust these live.
- * fall: how hard a card going over the top drops (gravity, in degrees/s²).
- * bias: how far past a card a gesture must go to land on the next one.
- * project: how far a flick carries (UIScrollView's deceleration rate).
- * wheelPx: wheel or trackpad distance per card.
- */
-const TUNE = { fall: 6000, bias: 0.2, project: 0.998, wheelPx: 55 };
 /** The fallback's preview length, as long as Spotify's. */
 const PREVIEW_MS = 30000;
 
@@ -267,8 +264,8 @@ function build() {
     <p class="vnlCount" role="status"></p>
     <div class="vnlRolo">
       <div class="vnlIndex" role="toolbar" aria-label="Jump to a letter"></div>
-      <div class="vnlCrate" role="listbox" tabindex="0" aria-label="Crate of records. Arrow keys flip through it, typing jumps to an artist, Enter pulls one.">
-        <div class="vnlStack"></div>
+      <div class="vnlCrate swiper" role="listbox" tabindex="0" aria-label="Crate of records. Arrow keys flip through it, typing jumps to an artist, Enter pulls one.">
+        <div class="vnlStack swiper-wrapper"></div>
       </div>
       <div class="vnlCaption" aria-hidden="true"><b></b><span></span><small></small></div>
     </div>
@@ -318,7 +315,7 @@ function build() {
   });
 
   el.stack.innerHTML = R.map(
-    (r, i) => `<div class="vnlCard" role="option" id="vnl-o-${i}" data-i="${i}" aria-selected="false" aria-label="${esc(`${r.title}, ${r.artist}`)}" style="--edge:${r.pal.base}">${jacket(r, i)}<i class="vnlEdge"></i><i class="vnlGloss"></i><i class="vnlRear"></i></div>`,
+    (r, i) => `<div class="vnlCard swiper-slide" role="option" id="vnl-o-${i}" data-i="${i}" aria-selected="false" aria-label="${esc(`${r.title}, ${r.artist}`)}">${jacket(r, i)}</div>`,
   ).join("");
   el.options = [...el.stack.children] as HTMLElement[];
   const byWall = R.map((_, i) => i).sort((a, b) => R[a].wall - R[b].wall);
@@ -363,7 +360,6 @@ function build() {
   };
   crateInput();
   indexInput();
-  if (new URLSearchParams(location.search).has("tune")) tunePanel();
 }
 
 /* Browsing */
@@ -375,7 +371,6 @@ function filter() {
     return (st.fmt === "all" || formatOf(r) === st.fmt) && (!q || norm(`${r.artist} ${r.title}`).includes(q));
   });
   const shown = new Set(st.ids);
-  el.options.forEach((o, i) => (o.hidden = !shown.has(i)));
   el.tiles.forEach((t) => (t.hidden = !shown.has(Number(t.dataset.i))));
   el.rows.forEach((r, i) => (r.hidden = !shown.has(i)));
   if (!shown.has(st.front)) st.front = st.ids.includes(st.current) ? st.current : (st.ids[0] ?? st.front);
@@ -406,152 +401,65 @@ function paintBrowse() {
 }
 
 /*
- * The crate is a rolodex drum. Every card hangs from one axle below the
- * stack; the front card stands up and the rest fan out behind it and in front
- * of it, packed tighter the further they are. pos is the drum's turn (in
- * cards) and aim is where it is going (st.front). As on a rolodex, the cards
- * behind the front ride with the drum, and a card turned just past the top
- * tips over and drops under its own weight, landing dead against the ones in
- * front: nothing springs or bounces.
+ * The crate is a coverflow (Swiper's coverflow effect): the record in front
+ * faces you and the rest turn away and stack on either side. Swipe, drag or
+ * scroll through it; a flick coasts and settles on a record.
  */
-let pos = 0;
-let aim = 0;
-let vel = 0;
-let held = false;
-let motion = 0;
-let lastT = 0;
+let flow: Swiper | null = null;
 let lastTick = 0;
-/** Each drawn card's angle, its speed while it falls, and whether it has gone over. */
-const cards = new Map<number, { a: number; v: number; over: boolean }>();
-/** How far past the front (in cards) a card tips over and drops. */
-const OVER = 0.15;
-/** Cards drawn on each side of the front; the last two fade out. */
-const RANGE = 12;
+/** Set while the crate lays itself out again, so the index it passes through isn't taken as a turn. */
+let quiet = false;
 
-const clampPos = (p: number) => Math.max(0, Math.min(st.ids.length - 1, p));
+/** Covers beside the front turn to one angle and stack, rather than turning further the further out they are. */
+const sat = (c: number) => Math.max(-1, Math.min(1, c));
 
-/** The view looks down onto the drum by this much. */
-const TILT = 18;
-/** Cards drawn in front of the front card: they lie low and add little. */
-const FORE = 6;
-
-/**
- * A card's angle on the fan at distance d from the front: leaning back (+)
- * or fallen toward you (−). A card going over starts slowly and drops fast,
- * like one let go of.
- */
-function fanAngle(d: number) {
-  if (d >= 0) return 4 * (1 - Math.exp(-2 * d)) + 0.8 * d;
-  const x = -d;
-  return x <= 1 ? -102 * x ** 1.7 : -102 - 8 * (1 - Math.exp(-(x - 1) * 0.8));
+function makeFlow() {
+  flow = new Swiper(el.crate, {
+    modules: [EffectCoverflow, FreeMode, Mousewheel],
+    effect: "coverflow",
+    centeredSlides: true,
+    slidesPerView: "auto",
+    grabCursor: true,
+    watchSlidesProgress: true,
+    speed: reduced() ? 0 : 380,
+    slideToClickedSlide: false,
+    preventClicks: true,
+    coverflowEffect: { rotate: 62, stretch: "38%", depth: 160, scale: 1, modifier: sat as unknown as number, slideShadows: true },
+    freeMode: { enabled: true, sticky: true, momentumRatio: 0.6, momentumVelocityRatio: 0.8, momentumBounce: false },
+    mousewheel: { enabled: true, sensitivity: 0.8, releaseOnEdges: false },
+    on: {
+      beforeInit(s) {
+        spacing(s);
+      },
+      beforeResize(s) {
+        spacing(s);
+      },
+      activeIndexChange(s) {
+        if (quiet) return;
+        const i = st.ids[s.activeIndex];
+        if (i == null || i === st.front) return;
+        st.front = i;
+        tick();
+        paintFront();
+      },
+      click(s) {
+        const k = s.clickedIndex;
+        if (k == null || k < 0) return;
+        const i = st.ids[k];
+        if (i === st.front) pull(i, true);
+        else s.slideTo(k);
+      },
+    },
+  });
 }
 
-function drawCard(i: number, a: number, d: number) {
-  const o = el.options[i];
-  const span = d < 0 ? FORE : RANGE;
-  const fade = Math.max(0, Math.min(1, (span + 0.5 - Math.abs(d)) / 2));
-  // Light from above and in front: a face tipped toward you turns from it; one leaning back is shaded by the cards in front.
-  const shade = a < 0 ? Math.min(0.7, (-a / 80) ** 1.3 * 0.7) : Math.min(0.55, a * 0.009 + Math.max(0, d) * 0.014);
-  o.style.visibility = fade > 0 ? "visible" : "hidden";
-  o.style.opacity = fade < 1 ? fade.toFixed(3) : "";
-  // Depth decides what is drawn on top; this decides which card a click lands on, nearest the front first.
-  o.style.zIndex = String(100 - Math.round(Math.abs(d) * 2));
-  o.style.setProperty("--shade", shade.toFixed(3));
-  o.style.setProperty("--gloss", `${(40 + a * 1.3).toFixed(1)}%`);
-  // The cards behind stand a little higher and further back, so their top edges show above the front one, as in a real crate.
-  const back = Math.max(0, d);
-  const lift = 14 * (1 - Math.exp(-1.2 * back)) + 5 * back;
-  o.style.transform = `translateX(-50%) translate3d(0, calc(var(--card) * ${(-lift / 360).toFixed(4)}), calc(var(--card) * ${(-back * 16 / 360).toFixed(4)})) rotateX(${(a + TILT).toFixed(2)}deg)`;
+/** The covers in the stacks overlap: each sits a little over a third of a cover from the next. */
+function spacing(s: Swiper) {
+  const w = el.options.find((o) => o.isConnected)?.offsetWidth || 0;
+  s.params.spaceBetween = -Math.round(w * 0.64);
 }
 
-function drawCrate(dt = 0) {
-  const lo = Math.max(0, Math.floor(pos - FORE - 1)),
-    hi = Math.min(st.ids.length - 1, Math.ceil(pos + RANGE));
-  const seen = new Set<number>();
-  let moving = false;
-  for (let p = lo; p <= hi; p++) {
-    const i = st.ids[p];
-    const d = p - pos;
-    let c = cards.get(i);
-    if (!c) cards.set(i, (c = { a: fanAngle(d <= -OVER ? Math.min(d, -1) : d), v: 0, over: d <= -OVER }));
-    // Past the top a card goes over; turned back far enough, it is lifted up again.
-    if (d <= -OVER) c.over = true;
-    else if (d > -OVER + 0.05) c.over = false;
-    // Where it comes to rest: a card that has gone over lies with the fallen ones.
-    const target = fanAngle(c.over ? Math.min(d, -1) : d);
-    if (!dt || reduced()) {
-      c.a = target;
-      c.v = 0;
-    } else if (c.a > target && target >= 0) {
-      // Leaning back, a card rides with the drum.
-      c.a = target;
-      c.v = 0;
-    } else if (c.a > target) {
-      // Falling: the drum carries it to the top, it tips slowly, then drops and stops where it lands.
-      if (c.a > 0) c.a = 0;
-      c.v -= TUNE.fall * (0.3 + Math.sin((Math.min(90, -c.a) * Math.PI) / 180)) * dt;
-      c.a += c.v * dt;
-      if (c.a <= target) {
-        c.a = target;
-        c.v = 0;
-      } else moving = true;
-    } else if (c.a < target - 2) {
-      // Lifted back up by the drum turning back: quick, and it never passes its place.
-      c.a += (target - c.a) * (1 - Math.exp(-dt * 26));
-      c.v = 0;
-      moving = true;
-    } else {
-      c.a = target;
-      c.v = 0;
-    }
-    seen.add(i);
-    drawCard(i, c.a, d);
-  }
-  for (const [i] of cards)
-    if (!seen.has(i)) {
-      el.options[i].style.visibility = "hidden";
-      cards.delete(i);
-    }
-  const at = Math.round(clampPos(pos));
-  const r = R[st.ids[at]];
-  if (r) {
-    el.capTitle.textContent = r.title;
-    el.capArtist.textContent = [r.artist, yearText(r)].filter(Boolean).join(" · ");
-    el.capPos.textContent = `${at + 1} / ${st.ids.length}`;
-  }
-  return moving;
-}
-
-/** Turn the drum toward its aim and let every card settle. */
-function move() {
-  if (motion) return;
-  lastT = performance.now();
-  const frame = (t: number) => {
-    const dt = Math.min(1 / 30, (t - lastT) / 1000);
-    lastT = t;
-    const before = Math.round(pos);
-    if (!held) {
-      const k = 210,
-        c = 2 * Math.sqrt(k);
-      vel += ((aim - pos) * k - vel * c) * dt;
-      // Like a knob with friction, the drum never turns past where it stops.
-      const w = Math.sqrt(k);
-      if (Math.sign(vel) === Math.sign(aim - pos) && Math.abs(vel) > w * Math.abs(aim - pos)) vel = w * (aim - pos);
-      pos += vel * dt;
-      if (Math.abs(aim - pos) < 0.001 && Math.abs(vel) < 0.01) {
-        pos = aim;
-        vel = 0;
-      }
-    }
-    if (Math.round(pos) !== before) tick();
-    const cardsMoving = drawCrate(dt);
-    if (held || pos !== aim || cardsMoving) motion = requestAnimationFrame(frame);
-    else motion = 0;
-  };
-  motion = requestAnimationFrame(frame);
-}
-
-/** The soft flick of a card going past, kept out from under Spotify. */
+/** The soft flick of a cover going past, kept out from under Spotify. */
 function tick(allowStart = false) {
   const now = performance.now();
   if (now - lastTick < 28 || ((st.stream === "spotify" || st.stream === "wait") && st.phase !== "idle" && st.phase !== "paused")) return;
@@ -559,40 +467,51 @@ function tick(allowStart = false) {
   deck.flick(allowStart);
 }
 
-/** Aim the crate at st.front: the desktop's and the room's way to move it. */
-function paintCrate() {
+/** Mark the record in front: its name under the crate, its letter, and the listbox's active option. */
+function paintFront() {
   const at = st.ids.indexOf(st.front);
   st.ids.forEach((i) => el.options[i].classList.toggle("on", i === st.current));
   for (const o of el.options) o.setAttribute("aria-selected", String(Number(o.dataset.i) === st.front));
+  paintIndex();
   if (at < 0) {
     el.crate.removeAttribute("aria-activedescendant");
     return;
   }
   el.crate.setAttribute("aria-activedescendant", `vnl-o-${st.front}`);
-  aim = at;
-  // A long jump turns the last few cards rather than all of them.
-  if (Math.abs(aim - pos) > 10) pos = aim - Math.sign(aim - pos) * 6;
-  paintIndex();
-  if (reduced() || el.crate.hidden) {
-    pos = aim;
-    vel = 0;
-    drawCrate();
-  } else move();
+  const r = R[st.front];
+  el.capTitle.textContent = r.title;
+  el.capArtist.textContent = [r.artist, yearText(r)].filter(Boolean).join(" · ");
+  el.capPos.textContent = `${at + 1} / ${st.ids.length}`;
 }
 
-/** The crate's list changed: stand at the front record without turning through. */
+/** Turn the crate to st.front: the desktop's and the room's way to move it. */
+function paintCrate(speed?: number) {
+  paintFront();
+  const at = st.ids.indexOf(st.front);
+  // Until the crate has laid out a changed list (jumpCrate), its slides don't match st.ids.
+  if (!flow || at < 0 || el.crate.hidden || flow.slides.length !== st.ids.length) return;
+  if (flow.activeIndex !== at || Math.abs(flow.translate - flow.snapGrid[at] * -1) > 1) flow.slideTo(at, reduced() ? 0 : speed);
+}
+
+/** The crate's list changed (or it was just shown): lay out the records that match and stand at the front one. */
 function jumpCrate() {
-  pos = aim = Math.max(0, st.ids.indexOf(st.front));
-  vel = 0;
-  for (const [i] of cards) el.options[i].style.visibility = "hidden";
-  cards.clear();
-  paintCrate();
+  el.stack.replaceChildren(...st.ids.map((i) => el.options[i]));
+  quiet = true;
+  if (!flow) {
+    if (el.crate.hidden) {
+      quiet = false;
+      return paintFront();
+    }
+    makeFlow();
+  } else flow.update();
+  paintCrate(0);
+  quiet = false;
 }
 
 function step(n: number) {
   const at = st.ids.indexOf(st.front);
   if (at < 0) return;
-  const next = st.ids[clampPos(at + n)];
+  const next = st.ids[Math.max(0, Math.min(st.ids.length - 1, at + n))];
   if (next === st.front) return;
   st.front = next;
   paintCrate();
@@ -714,169 +633,8 @@ function indexInput() {
   });
 }
 
-/** /vinyl/?tune: sliders for the crate's feel, for trying values by hand. */
-function tunePanel() {
-  const rows: [keyof typeof TUNE, string, number, number, number][] = [
-    ["fall", "Card drop (gravity)", 1500, 15000, 100],
-    ["bias", "Commit to next card at", 0.05, 0.5, 0.01],
-    ["project", "Flick carry (deceleration)", 0.99, 0.999, 0.0005],
-    ["wheelPx", "Wheel px per card", 25, 140, 1],
-  ];
-  const box = document.createElement("div");
-  box.className = "vnlTune";
-  box.innerHTML = `<b>Crate tuning</b>${rows
-    .map(([k, t, lo, hi, s]) => `<label><span>${t} <output data-k="${k}">${TUNE[k]}</output></span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${s}" value="${TUNE[k]}"></label>`)
-    .join("")}`;
-  box.addEventListener("input", (e) => {
-    const i = e.target as HTMLInputElement;
-    const k = i.dataset.k as keyof typeof TUNE;
-    TUNE[k] = Number(i.value);
-    box.querySelector<HTMLOutputElement>(`output[data-k="${k}"]`)!.textContent = i.value;
-    drawCrate();
-  });
-  el.rolo.append(box);
-}
-
-/**
- * Land on a card from a fractional place, leaning the way it was moving: a
- * gesture that went bias of the way to the next card commits to it.
- */
-function landing(at: number, dir: number) {
-  const f = at - Math.floor(at);
-  const n = dir > 0 ? (f >= TUNE.bias ? Math.ceil(at) : Math.floor(at)) : dir < 0 ? (f <= 1 - TUNE.bias ? Math.floor(at) : Math.ceil(at)) : Math.round(at);
-  return Math.round(clampPos(n));
-}
-
 function crateInput() {
   const c = el.crate;
-  /*
-   * The wheel turns the crate as far as it moves and decides where to land
-   * once, when the gesture ends. The end waits for the gesture's own rhythm
-   * (a slow trackpad drag sends events far apart), and the trackpad's
-   * momentum tail is caught early: it lands where the flick would carry and
-   * the rest of the tail is ignored. After wheel-gestures and Swiper.
-   */
-  const wh = { t: -1e9, v: 0, abs: 0, dir: 0, ratios: [] as number[], swallow: false, end: 0 };
-  const endWheel = () => {
-    wh.end = 0;
-    wh.ratios = [];
-    wh.v = 0;
-    if (wh.swallow) {
-      wh.swallow = false;
-      return;
-    }
-    st.front = st.ids[landing(aim, wh.dir)];
-    paintCrate();
-  };
-  c.addEventListener(
-    "wheel",
-    (e) => {
-      e.preventDefault();
-      const scale = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? c.clientHeight : 1;
-      const delta = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * scale;
-      const abs = Math.abs(delta);
-      const gap = e.timeStamp - wh.t;
-      wh.t = e.timeStamp;
-      const fresh = !wh.end;
-      if (wh.swallow) {
-        // Only a push harder than the tail starts a new gesture.
-        if (abs > Math.max(2, 2 * wh.abs)) wh.swallow = false;
-        else {
-          wh.abs = abs;
-          clearTimeout(wh.end);
-          wh.end = window.setTimeout(endWheel, Math.min(1000, Math.max(100, Math.ceil(gap / 10) * 12)));
-          return;
-        }
-      }
-      const v = delta / Math.max(8, fresh ? 16 : gap);
-      if (!fresh && wh.v && Math.sign(v) === Math.sign(wh.v)) {
-        wh.ratios.push(Math.abs(v) / Math.abs(wh.v));
-        if (wh.ratios.length > 5) wh.ratios.shift();
-      } else wh.ratios = [];
-      wh.v = v;
-      wh.abs = abs;
-      if (delta) wh.dir = Math.sign(delta);
-      // A mouse wheel's notch is one card; trackpads and pixel wheels move as far as they travel.
-      const step = e.deltaMode === 1 ? Math.sign(delta) : delta / TUNE.wheelPx;
-      aim = clampPos(aim + Math.max(-3, Math.min(3, step)));
-      clearTimeout(wh.end);
-      const momentum = wh.ratios.length === 5 && wh.ratios.every((r) => r >= 0.6 && r <= 0.96);
-      if (momentum && !reduced()) {
-        // The finger has left the trackpad: land where this flick would coast to.
-        const coast = Math.max(-16, Math.min(16, ((v * 0.996) / 0.004) / TUNE.wheelPx));
-        wh.swallow = true;
-        wh.ratios = [];
-        st.front = st.ids[landing(aim + coast, wh.dir)];
-        paintCrate();
-        wh.end = window.setTimeout(endWheel, Math.min(1000, Math.max(100, Math.ceil(gap / 10) * 12)));
-        return;
-      }
-      // The first event can't know the gesture's rhythm yet, so it waits long enough for a slow one.
-      wh.end = window.setTimeout(endWheel, fresh ? 260 : Math.min(1000, Math.max(100, Math.ceil(gap / 10) * 24)));
-      if (reduced()) {
-        pos = aim;
-        drawCrate();
-      } else move();
-    },
-    { passive: false },
-  );
-
-  let drag: { y: number; from: number; moved: number; trail: [number, number][] } | null = null;
-  const PX = 34;
-  c.addEventListener("pointerdown", (e) => {
-    if (e.button) return;
-    drag = { y: e.clientY, from: pos, moved: 0, trail: [[e.timeStamp, e.clientY]] };
-    c.setPointerCapture(e.pointerId);
-  });
-  c.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    drag.moved = Math.max(drag.moved, Math.abs(e.clientY - drag.y));
-    drag.trail.push([e.timeStamp, e.clientY]);
-    // Speed is read over the last 170ms, whatever the pointer's sample rate.
-    while (drag.trail.length > 2 && e.timeStamp - drag.trail[0][0] > 170) drag.trail.shift();
-    if (drag.moved < 6) return;
-    // Pulling down tips the front cards toward you, one card per PX pixels, under the finger.
-    held = true;
-    const before = Math.round(pos);
-    pos = clampPos(drag.from + (e.clientY - drag.y) / PX);
-    aim = pos;
-    if (Math.round(pos) !== before) tick(true);
-    move();
-  });
-  const end = (e: PointerEvent) => {
-    if (!drag) return;
-    const d = drag;
-    drag = null;
-    held = false;
-    if (d.moved < 6) {
-      // The stack's own box can win the hit test in 3D; take the first card under the pointer.
-      const card = document.elementsFromPoint(e.clientX, e.clientY).find((n): n is HTMLElement => n instanceof HTMLElement && n.classList.contains("vnlCard"));
-      if (!card) return;
-      const i = Number(card.dataset.i);
-      if (i === st.front) pull(i, true);
-      else {
-        st.front = i;
-        paintCrate();
-      }
-      return;
-    }
-    // A flick carries on: work out where it would coast to, then land on the card there.
-    const [t0, y0] = d.trail[0];
-    const v = (e.clientY - y0) / Math.max(16, e.timeStamp - t0) / PX;
-    const p = TUNE.project;
-    const coast = reduced() ? 0 : Math.max(-16, Math.min(16, (v * p) / (1 - p)));
-    vel = reduced() ? 0 : v * 1000;
-    const dir = Math.abs(v * 1000) > 0.5 ? Math.sign(v) : Math.sign(pos - d.from);
-    st.front = st.ids[landing(pos + coast, dir)];
-    paintCrate();
-  };
-  c.addEventListener("pointerup", end);
-  c.addEventListener("pointercancel", () => {
-    drag = null;
-    held = false;
-    paintCrate();
-  });
-
   let typed = "",
     typedAt = 0;
   c.addEventListener("keydown", (e) => {
