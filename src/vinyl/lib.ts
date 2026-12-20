@@ -66,11 +66,10 @@ export function seeded(seed: string) {
   };
 }
 
-/** The same record all day for everyone, picked from those that can play. */
-export function dayPick(R: VinylRecord[]) {
+/** A record at random each time the app opens, from those that can play. */
+export function randomPick(R: VinylRecord[]) {
   const playable = R.map((r, i) => (r.spotify && r.cover ? i : -1)).filter((i) => i >= 0);
-  const day = Math.floor(Date.now() / 864e5);
-  return playable[Math.floor(seeded(String(day))() * playable.length)] ?? 0;
+  return playable[Math.floor(Math.random() * playable.length)] ?? 0;
 }
 
 export function formatOf(r: VinylRecord) {

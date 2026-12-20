@@ -9,7 +9,7 @@
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import type { VinylRecord } from "./data";
-import { dayPick } from "./lib";
+import { randomPick } from "./lib";
 import { cue, lift, onAddress, start } from "./state/actions";
 import { store } from "./state/store";
 import { App } from "./components/Room";
@@ -26,7 +26,7 @@ function render() {
 }
 
 export function initVinyl(records: VinylRecord[], address: (i: number | null) => void) {
-  store.dispatch({ type: "init", R: records, current: dayPick(records) });
+  store.dispatch({ type: "init", R: records, current: randomPick(records) });
   onAddress(address);
   start();
   render();
@@ -40,7 +40,7 @@ export function mountVinyl(node: HTMLElement, pick?: number) {
   for (const el of node.querySelectorAll<HTMLElement>(".vnlServer")) el.hidden = true;
   if (host.parentElement !== slot) slot.replaceChildren(host);
   if (pick != null && pick !== s.current && s.phase !== "idle") lift(true);
-  const status = pick == null ? `Record of the day: ${s.R[s.current].title}. Press Play, or dig through the crate.` : "";
+  const status = pick == null ? `Pulled from the crate: ${s.R[s.current].title.replace(/[.!?]$/, "")}. Press Play, or dig for another.` : "";
   // Drawn before this returns: the desktop lays out the view next.
   flushSync(() => store.dispatch({ type: "show", pick, status }));
   if (store.get().phase === "idle") cue();
