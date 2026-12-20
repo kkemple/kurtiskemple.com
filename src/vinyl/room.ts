@@ -24,13 +24,12 @@ const FORMATS: [string, string][] = [
 const DEPTH = 8;
 /**
  * How the crate feels. Open /vinyl/?tune to adjust these live.
- * lift: how far the front card rises when the crate is at rest, in cards.
- * tip: how far it tips as it rises, in degrees (negative leans it back, so the sleeves behind still show).
+ * fall: how hard a card going over the top drops (gravity, in degrees/s²).
  * bias: how far past a card a gesture must go to land on the next one.
  * project: how far a flick carries (UIScrollView's deceleration rate).
  * wheelPx: wheel or trackpad distance per card.
  */
-const TUNE = { lift: 0.05, tip: -5, bias: 0.2, project: 0.998, wheelPx: 55 };
+const TUNE = { fall: 6000, bias: 0.2, project: 0.998, wheelPx: 55 };
 /** The fallback's preview length, as long as Spotify's. */
 const PREVIEW_MS = 30000;
 
@@ -410,9 +409,10 @@ function paintBrowse() {
  * The crate is a rolodex drum. Every card hangs from one axle below the
  * stack; the front card stands up and the rest fan out behind it and in front
  * of it, packed tighter the further they are. pos is the drum's turn (in
- * cards) and aim is where it is going (st.front). Each card follows its own
- * place on the fan with a slightly loose spring, so a flip ripples through its
- * neighbours and a falling card lands with a small settle.
+ * cards) and aim is where it is going (st.front). As on a rolodex, the cards
+ * behind the front ride with the drum, and a card turned just past the top
+ * tips over and drops under its own weight, landing dead against the ones in
+ * front: nothing springs or bounces.
  */
 let pos = 0;
 let aim = 0;
@@ -420,11 +420,11 @@ let vel = 0;
 let held = false;
 let motion = 0;
 let lastT = 0;
-/** How far the front card is pulled up: 1 once the crate rests, 0 while it turns. */
-let rest = 1;
-const restAim = () => (!held && Math.abs(aim - pos) < 0.02 && Math.abs(vel) < 0.3 ? 1 : 0);
 let lastTick = 0;
-const cards = new Map<number, { a: number; v: number }>();
+/** Each drawn card's angle, its speed while it falls, and whether it has gone over. */
+const cards = new Map<number, { a: number; v: number; over: boolean }>();
+/** How far past the front (in cards) a card tips over and drops. */
+const OVER = 0.15;
 /** Cards drawn on each side of the front; the last two fade out. */
 const RANGE = 12;
 
@@ -460,12 +460,8 @@ function drawCard(i: number, a: number, d: number) {
   o.style.setProperty("--gloss", `${(40 + a * 1.3).toFixed(1)}%`);
   // The cards behind stand a little higher and further back, so their top edges show above the front one, as in a real crate.
   const back = Math.max(0, d);
-  // The front card is pulled up out of the crate once it stops, as you would to look at a sleeve.
-  const near = Math.max(0, 1 - Math.abs(d));
-  const pull = rest * near * near * (3 - 2 * near);
-  const pulled = TUNE.lift * 360 * pull;
-  const lift = 14 * (1 - Math.exp(-1.2 * back)) + 5 * back + pulled;
-  o.style.transform = `translateX(-50%) translate3d(0, calc(var(--card) * ${(-lift / 360).toFixed(4)}), calc(var(--card) * ${(-back * 16 / 360).toFixed(4)})) rotateX(${(a + TILT - TUNE.tip * pull).toFixed(2)}deg)`;
+  const lift = 14 * (1 - Math.exp(-1.2 * back)) + 5 * back;
+  o.style.transform = `translateX(-50%) translate3d(0, calc(var(--card) * ${(-lift / 360).toFixed(4)}), calc(var(--card) * ${(-back * 16 / 360).toFixed(4)})) rotateX(${(a + TILT).toFixed(2)}deg)`;
 }
 
 function drawCrate(dt = 0) {
@@ -476,17 +472,34 @@ function drawCrate(dt = 0) {
   for (let p = lo; p <= hi; p++) {
     const i = st.ids[p];
     const d = p - pos;
-    const target = fanAngle(d);
     let c = cards.get(i);
-    if (!c) cards.set(i, (c = { a: target, v: 0 }));
-    if (dt && !reduced()) {
-      // Near the front the springs are stiff; out along the fan they are lazier, so motion trails off.
-      const k = 520 / (1 + Math.abs(d) * 0.22),
-        damp = 2 * 0.58 * Math.sqrt(k);
-      c.v += ((target - c.a) * k - c.v * damp) * dt;
+    if (!c) cards.set(i, (c = { a: fanAngle(d <= -OVER ? Math.min(d, -1) : d), v: 0, over: d <= -OVER }));
+    // Past the top a card goes over; turned back far enough, it is lifted up again.
+    if (d <= -OVER) c.over = true;
+    else if (d > -OVER + 0.05) c.over = false;
+    // Where it comes to rest: a card that has gone over lies with the fallen ones.
+    const target = fanAngle(c.over ? Math.min(d, -1) : d);
+    if (!dt || reduced()) {
+      c.a = target;
+      c.v = 0;
+    } else if (c.a > target && target >= 0) {
+      // Leaning back, a card rides with the drum.
+      c.a = target;
+      c.v = 0;
+    } else if (c.a > target) {
+      // Falling: the drum carries it to the top, it tips slowly, then drops and stops where it lands.
+      if (c.a > 0) c.a = 0;
+      c.v -= TUNE.fall * (0.3 + Math.sin((Math.min(90, -c.a) * Math.PI) / 180)) * dt;
       c.a += c.v * dt;
-      if (Math.abs(target - c.a) > 0.04 || Math.abs(c.v) > 0.04) moving = true;
-      else c.a = target;
+      if (c.a <= target) {
+        c.a = target;
+        c.v = 0;
+      } else moving = true;
+    } else if (c.a < target - 2) {
+      // Lifted back up by the drum turning back: quick, and it never passes its place.
+      c.a += (target - c.a) * (1 - Math.exp(-dt * 26));
+      c.v = 0;
+      moving = true;
     } else {
       c.a = target;
       c.v = 0;
@@ -521,6 +534,9 @@ function move() {
       const k = 210,
         c = 2 * Math.sqrt(k);
       vel += ((aim - pos) * k - vel * c) * dt;
+      // Like a knob with friction, the drum never turns past where it stops.
+      const w = Math.sqrt(k);
+      if (Math.sign(vel) === Math.sign(aim - pos) && Math.abs(vel) > w * Math.abs(aim - pos)) vel = w * (aim - pos);
       pos += vel * dt;
       if (Math.abs(aim - pos) < 0.001 && Math.abs(vel) < 0.01) {
         pos = aim;
@@ -528,12 +544,8 @@ function move() {
       }
     }
     if (Math.round(pos) !== before) tick();
-    // Slow to pull a card up, quick to let it drop back when the crate turns again.
-    const ra = restAim();
-    rest += (ra - rest) * (1 - Math.exp(-dt * (ra > rest ? 9 : 22)));
-    if (Math.abs(ra - rest) < 0.002) rest = ra;
     const cardsMoving = drawCrate(dt);
-    if (held || pos !== aim || cardsMoving || rest !== ra) motion = requestAnimationFrame(frame);
+    if (held || pos !== aim || cardsMoving) motion = requestAnimationFrame(frame);
     else motion = 0;
   };
   motion = requestAnimationFrame(frame);
@@ -564,7 +576,6 @@ function paintCrate() {
   if (reduced() || el.crate.hidden) {
     pos = aim;
     vel = 0;
-    rest = 1;
     drawCrate();
   } else move();
 }
@@ -573,7 +584,6 @@ function paintCrate() {
 function jumpCrate() {
   pos = aim = Math.max(0, st.ids.indexOf(st.front));
   vel = 0;
-  rest = 1;
   for (const [i] of cards) el.options[i].style.visibility = "hidden";
   cards.clear();
   paintCrate();
@@ -707,8 +717,7 @@ function indexInput() {
 /** /vinyl/?tune: sliders for the crate's feel, for trying values by hand. */
 function tunePanel() {
   const rows: [keyof typeof TUNE, string, number, number, number][] = [
-    ["lift", "Front card lift (cards)", 0, 0.16, 0.005],
-    ["tip", "Front card tip (deg, + toward you)", -15, 15, 0.5],
+    ["fall", "Card drop (gravity)", 1500, 15000, 100],
     ["bias", "Commit to next card at", 0.05, 0.5, 0.01],
     ["project", "Flick carry (deceleration)", 0.99, 0.999, 0.0005],
     ["wheelPx", "Wheel px per card", 25, 140, 1],
