@@ -2,7 +2,9 @@
 /**
  * An app's full-screen window. The slot is the view the address opens, when
  * it opens this app; then its title bar has the focus, as when the desktop
- * opens an app.
+ * opens an app, and its name is the page's heading (h1). Elsewhere the name
+ * is an h2 under the greeting's h1. src/desktop/app.js keeps the levels in
+ * step as the address changes.
  */
 import Key from "./Key.astro";
 import { appStyle, apps, viewTitles, type AppId } from "../../desktop/shared/desk";
@@ -16,6 +18,7 @@ const { id, state } = Astro.props;
 const [name, , glyph] = apps[id];
 const open = state.app === id;
 const kind = open ? state.code!.split(":")[0] : undefined;
+const Title = open ? "h1" : "h2";
 ---
 
 <section
@@ -29,7 +32,7 @@ const kind = open ? state.code!.split(":")[0] : undefined;
   style={`${appStyle(id)}; z-index: ${zIndex(state, `app-${id}`)};`}
 >
   <div class="bar" tabindex="-1" title="Drag to move · Right-click to bring forward · Double-click to expand" autofocus={open}>
-    <Key action={`close:app-${id}`} class="cross" label={`Close ${name}`}>×</Key><Key action={`backApp:${id}`} class="back" label="Go back" hidden={!(open && hasBack(state.code!))}>←</Key><i></i><div class="appName"><Fragment set:html={glyph} /><span>{name}</span></div><i></i><Key action={`min:app-${id}`} class="mini" label={`Minimize ${name}`}>−</Key><Key action={`max:app-${id}`} class="max" label="Toggle window size">□</Key>
+    <Key action={`close:app-${id}`} class="cross" label={`Close ${name}`}>×</Key><Key action={`backApp:${id}`} class="back" label="Go back" hidden={!(open && hasBack(state.code!))}>←</Key><i></i><div class="appName"><Fragment set:html={glyph} /><Title>{name}</Title></div><i></i><Key action={`min:app-${id}`} class="mini" label={`Minimize ${name}`}>−</Key><Key action={`max:app-${id}`} class="max" label="Toggle window size">□</Key>
   </div>
   <div class="content" tabindex="-1"><slot /></div>
 </section>

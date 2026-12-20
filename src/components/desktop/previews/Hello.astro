@@ -1,9 +1,15 @@
 ---
+/** The greeting. Its heading is the page's h1 at /; under an app's address that app's name is, and this is an h2. */
 import Key from "../Key.astro";
+
+interface Props {
+  home: boolean;
+}
+const Title = Astro.props.home ? "h1" : "h2";
 ---
 
 <div class="greeting">
-  <h1>Hey, I’m Kurt.</h1>
+  <Title>Hey, I’m Kurt.</Title>
   <p>I lead developer experience at Sentry. I’m also a street photographer, independent researcher, and advocate for second chances.</p>
   <div class="row"><Key action="about" class="push">My story →</Key><Key action="archive" class="push alt">Read my work</Key></div>
 </div>

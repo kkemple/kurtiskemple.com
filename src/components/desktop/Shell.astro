@@ -40,7 +40,7 @@ const state = deskState(Astro.props.code);
 <section class="space">
   <nav aria-label="Folders" class="apps">{folderIcons.map(([label, code, art]) => <Key action={code}><Fragment set:html={art} /><span>{label}</span></Key>)}</nav>
   <nav aria-label="Collections and labs" class="apps sideApps">{sideIcons.map(([label, code, art, cls]) => <Key action={code} class={cls}><Fragment set:html={art} /><span>{label}</span></Key>)}</nav>
-  <PreviewWindow id="hello" state={state}><Hello /></PreviewWindow>
+  <PreviewWindow id="hello" state={state}><Hello home={!state.code} /></PreviewWindow>
   <PreviewWindow id="science" state={state}><Science /></PreviewWindow>
   <PreviewWindow id="photo" state={state}><Photo /></PreviewWindow>
   <PreviewWindow id="notes" state={state}><Notes /></PreviewWindow>
