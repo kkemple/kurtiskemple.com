@@ -23,7 +23,8 @@ import {
 } from "../store";
 import { KNOB_COLORS } from "./Display";
 import { Knob } from "./Knob";
-import { FX_KEYS, PAD_KEYS, cx, keyLabel } from "./keys";
+import { FX_KEYS, PAD_KEYS, keyLabel } from "./keys";
+import { cx } from "./cx";
 
 export function Body() {
   return (
@@ -94,7 +95,6 @@ function Knobs() {
           key={`${device}-${i}`}
           name={kn.name}
           label={`${info.name} ${kn.name}${lock != null ? `, step ${lock + 1}` : ""}`}
-          index={i}
           color={KNOB_COLORS[i]}
           value={k[i]}
           valueText={`${kn.name}: ${kn.read(k[i])}`}

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { STEPS, padName } from "../song";
 import { useGroove, usePlayhead } from "../hooks";
 import { setLock, toggleStep } from "../store";
-import { cx } from "./keys";
+import { cx } from "./cx";
 
 /** How long a press on a step lasts before it locks the knobs to that step. */
 const HOLD_MS = 420;

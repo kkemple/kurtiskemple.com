@@ -7,7 +7,7 @@ import { DEVICE_INFO, MOODS, PATTERN_NAMES, padName } from "../song";
 import { useDial, useGroove } from "../hooks";
 import { analyser, chooseSlot, cycleMood, frames, knobsNow, setBpm, setLock, setScope, setVolume, type GrooveState } from "../store";
 import { Knob } from "./Knob";
-import { cx } from "./keys";
+import { cx } from "./cx";
 
 export const KNOB_COLORS = ["#ff8f7e", "#68d8c2", "#b195ff", "#ffd36b"];
 
@@ -192,7 +192,6 @@ function Clock() {
             key={n}
             type="button"
             className={cx("gbxSlot", i === pattern && "sel", playing && i === playingPattern && "now", hasNotes(song, i) && "filled")}
-            data-slot={i}
             aria-pressed={i === pattern}
             title="Click to play this pattern. Shift-click to add it to the chain."
             onClick={(e) => chooseSlot(i, e.shiftKey)}

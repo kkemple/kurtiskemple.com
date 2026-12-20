@@ -8,7 +8,7 @@ import type { CSSProperties } from "react";
 import { DEVICES, DEVICE_INFO, MOODS, PATTERN_NAMES, STEPS } from "../song";
 import { useGroove, usePlayhead } from "../hooks";
 import { setVolume, stepPattern, togglePlay } from "../store";
-import { cx } from "./keys";
+import { cx } from "./cx";
 
 export default function GrooveMini() {
   const { song, playing, playingPattern, pattern } = useGroove();
@@ -24,9 +24,9 @@ export default function GrooveMini() {
           <b id="track">{name}</b>
           <div id="wave" className="gbxMini" role="img" aria-label={`${name} on four machines`}>
             {DEVICES.map((d) => (
-              <div key={d} data-device={d} className={cx(song.mute[d] && "muted") || undefined} style={{ "--paint": DEVICE_INFO[d].paint } as CSSProperties}>
+              <div key={d} data-device={d} className={cx(song.mute[d] && "muted")} style={{ "--paint": DEVICE_INFO[d].paint } as CSSProperties}>
                 {Array.from({ length: STEPS }, (_, i) => (
-                  <i key={i} className={cx(!!song.patterns[p][d].s[i] && "on", playing && head.step === i && "now") || undefined} />
+                  <i key={i} className={cx(!!song.patterns[p][d].s[i] && "on", playing && head.step === i && "now")} />
                 ))}
               </div>
             ))}

@@ -404,7 +404,7 @@ export function fxHold(id: FxId, on: boolean) {
   if (on !== held) set({ fx: on ? [...state.fx, id] : state.fx.filter((f) => f !== id) });
 }
 
-export function releaseFx() {
+function releaseFx() {
   live?.releaseAllFx();
   if (state.fx.length) set({ fx: [] });
 }
