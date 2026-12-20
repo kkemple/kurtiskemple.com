@@ -1,11 +1,16 @@
 /*
- * The Vinyl app's listening room (src/vinyl/room.ts): the turntable, the
+ * The Vinyl app's listening room (src/vinyl/mount.tsx): the turntable, the
  * crate, the colour wall, the list, and the small window's now-playing stand.
  */
 
 [data-vinyl] {
   container-type: inline-size;
   margin-top: 22px;
+}
+
+/* The React root's own element: it holds the room but takes no part in its layout. */
+.vnlHost {
+  display: contents;
 }
 
 .vnlServerList {
@@ -543,8 +548,9 @@
 .vnlBar i {
   display: block;
   height: 100%;
-  width: 0;
   background: #e0683f;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
 }
 
 .vnlStatus {
@@ -666,7 +672,7 @@
   color: var(--soft);
 }
 
-/* The crate: a coverflow (src/vinyl/room.ts, on Swiper's coverflow effect), and the front record's name under it. */
+/* The crate: a coverflow (src/vinyl/components/Crate.tsx), and the front record's name under it. */
 .vnlRolo {
   --cover: min(calc(100cqw * 0.56), 300px);
   display: grid;
@@ -681,7 +687,18 @@
   width: 100%;
   padding: 18px 0 34px;
   border-radius: 6px;
+  overflow: hidden;
   background: radial-gradient(70% 40% at 50% 92%, color-mix(in srgb, var(--ink) 14%, transparent), transparent 70%);
+  /* The eye's distance from the covers; they share one space, so each shows where it is nearest. */
+  perspective: 1200px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.vnlCrate.dragging {
+  cursor: grabbing;
 }
 
 .vnlCrate:focus-visible {
@@ -689,14 +706,35 @@
   outline-offset: 3px;
 }
 
-/* Scoped to the crate so Swiper's own slide size, loaded after this, doesn't win. */
-.vnlCrate .vnlCard {
+/* The covers stand in one place and turn about it. */
+.vnlStack {
+  position: relative;
+  height: var(--cover);
+  transform-style: preserve-3d;
+  /* Its plane stands in front of the covers turned away: let them take the taps. */
+  pointer-events: none;
+}
+
+.vnlCard {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--cover) / 2);
   width: var(--cover);
-  height: auto;
   aspect-ratio: 1;
   background: #f5edd9;
   box-shadow: 0 1px 0 #22223d, 0 12px 24px #22223d40;
   cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+/* The covers turned away fall into shadow. */
+.vnlShade {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .vnlCard > img,
@@ -732,6 +770,8 @@
 }
 
 .vnlTile {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 62px;
   aspect-ratio: 1;
   padding: 0;
   cursor: pointer;
@@ -774,6 +814,8 @@
 
 .vnlList li {
   border-bottom: 1px solid var(--rule);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 55px;
 }
 
 .vnlList button {
@@ -922,8 +964,9 @@
 .vnlMiniBar i {
   display: block;
   height: 100%;
-  width: 0;
   background: #e0683f;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
 }
 
 .vnlMiniNote {
@@ -1004,7 +1047,7 @@ main[data-vinyl-live] .dock :is([data-action="switch:app-vinyl"], [data-action="
   color: var(--soft);
 }
 
-/* The dividers: a tab per letter along the back of the crate (src/vinyl/room.ts). */
+/* The dividers: a tab per letter along the back of the crate (src/vinyl/components/Crate.tsx). */
 .vnlIndex {
   display: flex;
   gap: 2px;

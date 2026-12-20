@@ -10,7 +10,7 @@ import { drawShapes } from './shared/shapes';
 import { diagram, figureDefaults, figureDownload, figureNumbers, paramLabel } from './shared/figures';
 import { labDownload, plotLab } from './shared/labs';
 import { mountGroove, mountMini, stopGroove } from '../soundlab/ui';
-import { initVinyl, mountVinyl, mountVinylMini, stopVinyl } from '../vinyl/room';
+import { initVinyl, mountVinyl, mountVinylMini, stopVinyl } from '../vinyl/mount';
 import { appFor, initialOrder, parentView as sectionsParent, sections as sections6, startOpen, viewTitles as menus } from './shared/desk';
 
 const $ = (s) => document.querySelector(s),
@@ -902,7 +902,7 @@ const shelfApp = (() => {
   return { init, place, action, choose };
 })();
 
-/* Vinyl: the listening room (src/vinyl/room.ts). A record pulled onto the deck takes its own address. */
+/* Vinyl: the listening room (src/vinyl/mount.tsx). A record pulled onto the deck takes its own address. */
 initVinyl(SOURCE.vinyl, (i) => {
   if (!pageWin || pageWin.id !== 'app-vinyl' || !/^(vinyl|record:)/.test(route)) return;
   route = i == null ? 'vinyl' : 'record:' + i;
