@@ -9,7 +9,7 @@
 import { drawShapes } from './shared/shapes';
 import { diagram, figureDefaults, figureDownload, figureNumbers, paramLabel } from './shared/figures';
 import { labDownload, plotLab } from './shared/labs';
-import { mountGroove, mountMini, stopGroove } from '../soundlab/ui';
+import { getState as grooveState, stopGroove, subscribe as onGroove } from '../soundlab/store';
 import { initVinyl, mountVinyl, mountVinylMini, stopVinyl } from '../vinyl/room';
 import { appFor, initialOrder, parentView as sectionsParent, sections as sections6, startOpen, viewTitles as menus } from './shared/desk';
 
@@ -407,7 +407,6 @@ function afterPage(view, node) {
   if (view === 'gallery') initGallery();
   if (view === 'vinyl') mountVinyl(node);
   if (view === 'record') mountVinyl(node, id);
-  if (view === 'soundlab') mountGroove(node);
   if (view === 'figure') figures6.mount(id);
   if (view === 'experiment') labMount(id);
   if (view === 'archive' || view === 'bookmarks') writingInit();
@@ -1748,7 +1747,8 @@ setInterval(tick, 15000);
     afterPage(name, holder.firstElementChild);
   }
 }
-mountMini($('#music .deck'));
+// The dock's lamp under Sound Lab is lit while the groovebox plays.
+onGroove(() => main.toggleAttribute('data-groove-live', grooveState().playing));
 mountVinylMini($('#vinyl .waxPreview'));
 paintLayers();
 addEventListener('popstate', loadPath);

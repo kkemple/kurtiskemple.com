@@ -1,8 +1,10 @@
 ---
 /**
- * Sound Lab: a groovebox of four machines on one clock. src/soundlab/ui.ts
- * builds the instrument into [data-groove] when the view opens.
+ * Sound Lab: a groovebox of four machines on one clock. The instrument is a
+ * React island (src/soundlab/components/GrooveBox.tsx), rendered here with
+ * the demo song and hydrated with the visitor's song when it loads.
  */
+import GrooveBox from "../../../soundlab/components/GrooveBox";
 ---
 
 <section class="appPage grooveApp">
@@ -10,8 +12,6 @@
     <h2 class="appTitle">Sound Lab</h2>
     <p>Four little machines, one beat. Tap pads, light up steps, hold an effect. Save a link or download a WAV.</p>
   </header>
-  <div data-groove>
-    <p class="gbxBoot">Warming up the machines…</p>
-    <noscript>Sound Lab needs JavaScript and Web Audio.</noscript>
-  </div>
+  <GrooveBox client:load />
+  <noscript>Sound Lab needs JavaScript and Web Audio to play.</noscript>
 </section>

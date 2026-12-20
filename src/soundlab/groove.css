@@ -1,4 +1,4 @@
-/* Sound Lab's groovebox (src/soundlab/ui.ts). A dark instrument panel with
+/* Sound Lab's groovebox (src/soundlab/components). A dark instrument panel with
    pastel faceplates and cream keys, in the desktop's own colors. The panel is
    dark in both themes, like the old Sound Lab's. */
 
@@ -24,10 +24,6 @@
   max-width: 52ch;
   font: var(--appBody);
   color: color-mix(in srgb, currentColor 72%, transparent);
-}
-
-.gbxBoot {
-  font: 12px var(--mono);
 }
 
 .gbx {
@@ -357,7 +353,7 @@
   color: #22223dcc;
 }
 
-.gbxCard.hit .gbxDevice i {
+.gbxCard[data-hit] .gbxDevice i {
   animation: gbxBlink .14s steps(1);
 }
 
@@ -553,12 +549,12 @@
 }
 
 .gbxPad:active,
-.gbxPad.hit {
+.gbxPad[data-hit] {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--keyInk);
 }
 
-.gbxPad.hit {
+.gbxPad[data-hit] {
   animation: gbxPadHit .16s ease-out;
 }
 
@@ -570,7 +566,7 @@
   box-shadow: 0 3px 0 var(--keyInk), inset 0 0 0 3px var(--keyInk);
 }
 
-.gbxPad.sel.hit,
+.gbxPad.sel[data-hit],
 .gbxPad.sel:active {
   box-shadow: 0 1px 0 var(--keyInk), inset 0 0 0 3px var(--keyInk);
 }
@@ -727,8 +723,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gbxPad.hit,
-  .gbxCard.hit .gbxDevice i,
+  .gbxPad[data-hit],
+  .gbxCard[data-hit] .gbxDevice i,
   .gbxStep.latched {
     animation: none;
   }

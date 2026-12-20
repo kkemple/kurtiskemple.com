@@ -1,38 +1,11 @@
 ---
 /**
- * The desktop's small Sound Lab window: a pocket groovebox. It shows the
- * pattern playing on all four machines and has its own transport. The page
- * paints the demo song; src/soundlab/ui.ts takes over with the visitor's song.
+ * The desktop's small Sound Lab window: a pocket groovebox, a React island
+ * (src/soundlab/components/GrooveMini.tsx) on the same song as the full
+ * instrument. It is on every desktop page, so the groovebox's state and the
+ * island runtime are there when the Sound Lab view opens.
  */
-import { DEVICES, DEVICE_INFO, MOODS, PATTERN_NAMES, STEPS, demoSong } from "../../../soundlab/song";
-
-const song = demoSong();
-const p = song.chain[0] ?? 0;
+import GrooveMini from "../../../soundlab/components/GrooveMini";
 ---
 
-<div class="deck gbxPocket">
-  <div class="tune">
-    <div class="spk" aria-hidden="true"></div>
-    <div>
-      <small id="channel">{`Groovebox · ${song.bpm} BPM · ${MOODS[song.mood].name}`}</small>
-      <b id="track">{PATTERN_NAMES[p]}</b>
-      <div id="wave" class="gbxMini" role="img" aria-label={`${PATTERN_NAMES[p]} on four machines`}>
-        {
-          DEVICES.map((d) => (
-            <div data-device={d} style={`--paint:${DEVICE_INFO[d].paint}`}>
-              {Array.from({ length: STEPS }, (_, i) => (
-                <i class={song.patterns[p][d].s[i] ? "on" : undefined} />
-              ))}
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </div>
-  <div class="transport">
-    <button type="button" class="gbxPrev" aria-label="Previous pattern">◀◀</button>
-    <button type="button" id="play" aria-label="Play the groovebox">▶</button>
-    <button type="button" class="gbxNext" aria-label="Next pattern">▶▶</button>
-    <input type="range" id="vol" value={song.vol} min="0" max="100" aria-label="Groovebox volume" />
-  </div>
-</div>
+<GrooveMini client:load />

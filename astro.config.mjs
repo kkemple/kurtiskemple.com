@@ -3,6 +3,7 @@ import sitemap from "@astrojs/sitemap";
 import tailwind from "@astrojs/tailwind";
 import mdx from "@astrojs/mdx";
 import netlify from "@astrojs/netlify";
+import react from "@astrojs/react";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { hiddenBlogPaths } from "./utils/hidden-blog-paths";
@@ -80,6 +81,7 @@ export default defineConfig({
         );
       },
     }),
+    react(),
   ],
   output: "static",
   adapter: netlify(),
