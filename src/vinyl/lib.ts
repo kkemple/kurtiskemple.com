@@ -7,6 +7,12 @@ import type { VinylRecord } from "./data";
 export type View = "crate" | "wall" | "list";
 export type Phase = "idle" | "dropping" | "playing" | "paused" | "runout";
 export type Stream = "none" | "wait" | "spotify" | "surface";
+export type Sort = "title" | "artist";
+
+export const SORTS: [Sort, string][] = [
+  ["title", "By title"],
+  ["artist", "By artist"],
+];
 
 export const FORMATS: [string, string][] = [
   ["all", "All formats"],
@@ -29,10 +35,25 @@ export const norm = (s: string) =>
 export const sortName = (s: string) => norm(s).replace(/^the /, "");
 
 export const LETTERS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-/** The divider a record files under, as the crate is filed: its artist's first letter ("The" included), or # for numbers. */
-export function letterOf(r: VinylRecord) {
-  const c = norm(r.artist).replace(/[^a-z0-9]/g, "").charAt(0).toUpperCase();
+/** What a record is filed by: its title without a leading "The", or its artist as the collection files them ("The" included). */
+const fileKey = (r: VinylRecord, sort: Sort) => (sort === "title" ? sortName(r.title) : norm(r.artist)).replace(/[^a-z0-9]/g, "");
+/** The divider a record files under: the first letter it's filed by, or # for numbers. */
+export function letterOf(r: VinylRecord, sort: Sort) {
+  const c = fileKey(r, sort).charAt(0).toUpperCase();
   return c >= "A" && c <= "Z" ? c : "#";
+}
+
+const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+/** Every record in filing order. By artist is the collection's own order; by title sorts the titles, numbers first. */
+export function filed(R: VinylRecord[], sort: Sort) {
+  const all = R.map((_, i) => i);
+  if (sort === "artist") return all;
+  const key = R.map((r) => fileKey(r, "title"));
+  return all.sort((a, b) => {
+    const na = /^[0-9]/.test(key[a]),
+      nb = /^[0-9]/.test(key[b]);
+    return na !== nb ? (na ? -1 : 1) : collator.compare(key[a], key[b]) || a - b;
+  });
 }
 
 export function seeded(seed: string) {
@@ -60,9 +81,9 @@ export function formatOf(r: VinylRecord) {
 }
 
 /** The records that match a search and a format, in filing order. */
-export function matching(R: VinylRecord[], q: string, fmt: string) {
+export function matching(R: VinylRecord[], q: string, fmt: string, sort: Sort) {
   const n = norm(q);
-  return R.map((_, i) => i).filter((i) => {
+  return filed(R, sort).filter((i) => {
     const r = R[i];
     return (fmt === "all" || formatOf(r) === fmt) && (!n || norm(`${r.artist} ${r.title}`).includes(n));
   });

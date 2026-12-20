@@ -625,8 +625,9 @@
   gap: 8px;
 }
 
+/* The search has its row; format, order and Dig share the next. */
 .vnlFind {
-  flex: 1 1 200px;
+  flex: 1 1 100%;
   min-width: 0;
 }
 

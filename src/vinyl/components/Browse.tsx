@@ -4,7 +4,7 @@
  */
 import { memo, useDeferredValue, useMemo, useRef } from "react";
 import type { VinylRecord } from "../data";
-import { FORMATS, metaLine, type View } from "../lib";
+import { FORMATS, SORTS, filed, metaLine, type Sort, type View } from "../lib";
 import { dig, pull } from "../state/actions";
 import { store, useVinyl } from "../state/store";
 import { Crate } from "./Crate";
@@ -42,6 +42,7 @@ export function Browse() {
 function Toolbar({ search }: { search: React.RefObject<HTMLInputElement | null> }) {
   const q = useVinyl((s) => s.q);
   const fmt = useVinyl((s) => s.fmt);
+  const sort = useVinyl((s) => s.sort);
   return (
     <div className="vnlTools">
       <label className="vnlFind">
@@ -50,6 +51,13 @@ function Toolbar({ search }: { search: React.RefObject<HTMLInputElement | null> 
       </label>
       <select aria-label="Format" value={fmt} onChange={(e) => store.dispatch({ type: "format", fmt: e.target.value })}>
         {FORMATS.map(([v, t]) => (
+          <option key={v} value={v}>
+            {t}
+          </option>
+        ))}
+      </select>
+      <select aria-label="Sort" value={sort} onChange={(e) => store.dispatch({ type: "sort", sort: e.target.value as Sort })}>
+        {SORTS.map(([v, t]) => (
           <option key={v} value={v}>
             {t}
           </option>
@@ -130,12 +138,14 @@ const Tile = memo(function Tile({ r, i, hidden, on }: { r: VinylRecord; i: numbe
 /** Every record, in filing order. */
 function RecordList({ hidden }: { hidden: boolean }) {
   const R = useVinyl((s) => s.R);
+  const sort = useVinyl((s) => s.sort);
   const current = useVinyl((s) => s.current);
   const shown = useShown();
+  const order = useMemo(() => filed(R, sort), [R, sort]);
   return (
     <ol className="vnlList" hidden={hidden}>
-      {R.map((r, i) => (
-        <Row key={i} r={r} i={i} hidden={!shown.has(i)} on={i === current} />
+      {order.map((i) => (
+        <Row key={i} r={R[i]} i={i} hidden={!shown.has(i)} on={i === current} />
       ))}
     </ol>
   );

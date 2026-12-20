@@ -12,7 +12,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type AnimationPlaybackControls, type MotionValue } from "motion/react";
 import type { VinylRecord } from "../data";
-import { LETTERS, PAGE, letterOf, sortName, yearText } from "../lib";
+import { LETTERS, PAGE, letterOf, sortName, yearText, type Sort } from "../lib";
 import { lift, pull, setFront, tick, toggle } from "../state/actions";
 import { store, useVinyl } from "../state/store";
 import { Jacket } from "./Jacket";
@@ -262,7 +262,7 @@ function Coverflow() {
     if (e.shiftKey && e.key.startsWith("Arrow")) {
       e.preventDefault();
       tick(true);
-      const to = jumpLetter(s.R, s.ids, s.front, e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1);
+      const to = jumpLetter(s.R, s.ids, s.front, e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1, s.sort);
       if (to != null) setFront(to);
       return;
     }
@@ -374,27 +374,27 @@ const Cover = memo(function Cover({ r, i, k, n, pos, selected, on }: CoverProps)
 /* The letter tabs */
 
 /** The first record filed under L, or under the next letter that has any. */
-function firstAt(R: VinylRecord[], ids: number[], L: string) {
+function firstAt(R: VinylRecord[], ids: number[], L: string, sort: Sort) {
   for (let k = LETTERS.indexOf(L); k < LETTERS.length; k++) {
-    const hit = ids.find((i) => letterOf(R[i]) === LETTERS[k]);
+    const hit = ids.find((i) => letterOf(R[i], sort) === LETTERS[k]);
     if (hit != null) return hit;
   }
   return ids[ids.length - 1];
 }
 
 /** Shift and an arrow: to the next divider, or back to the start of this one (then the one before). */
-function jumpLetter(R: VinylRecord[], ids: number[], front: number, dir: 1 | -1) {
+function jumpLetter(R: VinylRecord[], ids: number[], front: number, dir: 1 | -1, sort: Sort) {
   if (!ids.length) return null;
   const at = ids.indexOf(front);
-  const L = letterOf(R[front]);
+  const L = letterOf(R[front], sort);
   let p = at;
-  if (dir > 0) while (p < ids.length - 1 && letterOf(R[ids[p]]) === L) p++;
+  if (dir > 0) while (p < ids.length - 1 && letterOf(R[ids[p]], sort) === L) p++;
   else {
-    const start = ids.findIndex((i) => letterOf(R[i]) === L);
+    const start = ids.findIndex((i) => letterOf(R[i], sort) === L);
     p = start < at ? start : Math.max(0, start - 1);
     if (p !== start) {
-      const prevL = letterOf(R[ids[p]]);
-      p = ids.findIndex((i) => letterOf(R[i]) === prevL);
+      const prevL = letterOf(R[ids[p]], sort);
+      p = ids.findIndex((i) => letterOf(R[i], sort) === prevL);
     }
   }
   return ids[p] === front ? null : ids[p];
@@ -409,8 +409,9 @@ function jumpLetter(R: VinylRecord[], ids: number[], front: number, dir: 1 | -1)
 function LetterTabs() {
   const R = useVinyl((s) => s.R);
   const ids = useVinyl((s) => s.ids);
-  const onL = useVinyl((s) => (s.ids.includes(s.front) ? letterOf(s.R[s.front]) : ""));
-  const have = useMemo(() => new Set(ids.map((i) => letterOf(R[i]))), [ids, R]);
+  const sort = useVinyl((s) => s.sort);
+  const onL = useVinyl((s) => (s.ids.includes(s.front) ? letterOf(s.R[s.front], s.sort) : ""));
+  const have = useMemo(() => new Set(ids.map((i) => letterOf(R[i], sort))), [ids, R, sort]);
   const [focusL, setFocusL] = useState<string | null>(null);
   const bar = useRef<HTMLDivElement>(null);
   const scrub = useRef<string | null>(null);
@@ -418,7 +419,7 @@ function LetterTabs() {
 
   const jumpTo = (L: string) => {
     const s = store.get();
-    const i = firstAt(s.R, s.ids, L);
+    const i = firstAt(s.R, s.ids, L, s.sort);
     if (i != null && i !== s.front) setFront(i);
   };
   const under = (cx: number) => {

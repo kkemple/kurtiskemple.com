@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from "react";
 import { motionValue } from "motion/react";
 import type { VinylRecord } from "../data";
-import { matching, type Phase, type Stream, type View } from "../lib";
+import { matching, type Phase, type Sort, type Stream, type View } from "../lib";
 
 export interface VinylState {
   R: VinylRecord[];
@@ -15,6 +15,8 @@ export interface VinylState {
   shown: boolean;
   q: string;
   fmt: string;
+  /** How the crate and the list are filed. */
+  sort: Sort;
   view: View;
   /** The records that match the search and format, in filing order. */
   ids: number[];
@@ -40,6 +42,7 @@ export type Action =
   | { type: "show"; pick?: number; status: string }
   | { type: "search"; q: string }
   | { type: "format"; fmt: string }
+  | { type: "sort"; sort: Sort }
   | { type: "clear" }
   | { type: "view"; view: View }
   | { type: "front"; i: number }
@@ -54,6 +57,7 @@ export const initial: VinylState = {
   shown: false,
   q: "",
   fmt: "all",
+  sort: "title",
   view: "crate",
   ids: [],
   front: 0,
@@ -69,7 +73,7 @@ export const initial: VinylState = {
 
 /** Filter again; the front record stays if it still matches, else the one on the deck, else the first. */
 function refilter(s: VinylState): VinylState {
-  const ids = matching(s.R, s.q, s.fmt);
+  const ids = matching(s.R, s.q, s.fmt, s.sort);
   const front = ids.includes(s.front) ? s.front : ids.includes(s.current) ? s.current : (ids[0] ?? s.front);
   return { ...s, ids, front };
 }
@@ -77,7 +81,7 @@ function refilter(s: VinylState): VinylState {
 export function reducer(s: VinylState, a: Action): VinylState {
   switch (a.type) {
     case "init":
-      return { ...s, R: a.R, ids: a.R.map((_, i) => i), current: a.current, front: a.current };
+      return refilter({ ...s, R: a.R, current: a.current, front: a.current });
     case "show": {
       const pick = a.pick != null && a.pick >= 0 && a.pick < s.R.length ? a.pick : null;
       let n = { ...s, seat: s.seat + 1 };
@@ -90,6 +94,8 @@ export function reducer(s: VinylState, a: Action): VinylState {
       return a.q === s.q ? s : refilter({ ...s, q: a.q });
     case "format":
       return a.fmt === s.fmt ? s : refilter({ ...s, fmt: a.fmt });
+    case "sort":
+      return a.sort === s.sort ? s : refilter({ ...s, sort: a.sort });
     case "clear":
       return refilter({ ...s, q: "", fmt: "all" });
     case "view":
