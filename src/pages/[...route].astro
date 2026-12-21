@@ -17,14 +17,10 @@ export async function getStaticPaths() {
 
 const { route } = Astro.props as { route: DesktopRoute };
 const [kind] = route.code.split(":");
-const image =
-  kind === "archive" || kind === "bookmarks"
-    ? "/images/og/metrics-and-reporting.png"
-    : kind === "library" || kind === "volume"
-      ? "/images/og/library.png"
-      : kind === "gallery" || kind === "picture"
-        ? "/images/profile.jpg"
-        : undefined;
+/* Each app's share image is a rendering of its window (public/images/og/app-*.png);
+   the pages inside an app share it. */
+const appOf: Record<string, string> = { bookmarks: "archive", picture: "gallery", volume: "library", record: "vinyl", figure: "science", experiment: "labs" };
+const image = `/images/og/app-${appOf[kind] ?? kind}.png`;
 ---
 
 <Desktop title={route.title} description={route.description} image={image} />

@@ -1,5 +1,5 @@
 /**
- * Taking a song out of Sound Lab: a WAV rendered offline through the same
+ * Taking a song out of Groovebox: a WAV rendered offline through the same
  * graph the instrument plays, a Standard MIDI File of its notes, and a live
  * recording of whatever comes out of the speakers.
  */
@@ -104,7 +104,7 @@ export function songMidi(song: Song): Blob {
       }
     });
     events.sort((a, b) => a.at - b.at || Number(a.on) - Number(b.on));
-    const name = [...("Sound Lab " + d)].map((c) => c.charCodeAt(0));
+    const name = [...("Groovebox " + d)].map((c) => c.charCodeAt(0));
     const body = [0, 0xff, 0x03, name.length, ...name];
     let last = 0;
     for (const e of events) {

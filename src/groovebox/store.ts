@@ -1,5 +1,5 @@
 /**
- * Sound Lab's state and actions, shared by every island that shows the
+ * Groovebox's state and actions, shared by every island that shows the
  * groovebox (the full instrument and the desktop's small window). It holds
  * the song, the editing state and the audio engine; React reads it through
  * useSyncExternalStore (./hooks). Nothing here touches the instrument's DOM.
@@ -328,7 +328,7 @@ export function togglePlay() {
     e.start();
     set({ playing: true, playingPattern: state.song.chain[0] ?? 0 });
     // One thing plays at a time: the Vinyl deck lifts its needle.
-    window.dispatchEvent(new CustomEvent("kk:audio", { detail: { who: "soundlab" } }));
+    window.dispatchEvent(new CustomEvent("kk:audio", { detail: { who: "groovebox" } }));
   }
 }
 
@@ -412,8 +412,8 @@ function releaseFx() {
 /* Sharing and exporting. */
 export async function saveLink() {
   const code = await encodeSong(state.song);
-  const path = "/sound-lab/#s=" + code;
-  if (location.pathname === "/sound-lab/") history.replaceState(history.state, "", path);
+  const path = "/groovebox/#s=" + code;
+  if (location.pathname === "/groovebox/") history.replaceState(history.state, "", path);
   try {
     await navigator.clipboard.writeText(location.origin + path);
     say("Link copied. Anyone who opens it hears this song.");
@@ -435,7 +435,7 @@ export async function openLinkedSong() {
 export async function exportWav() {
   set({ rendering: true });
   try {
-    download(await renderWav(state.song, sample), "sound-lab.wav");
+    download(await renderWav(state.song, sample), "groovebox.wav");
     say("WAV downloaded.");
   } catch {
     say("Couldn’t render the WAV in this browser.");
@@ -445,7 +445,7 @@ export async function exportWav() {
 }
 
 export function exportMidi() {
-  download(songMidi(state.song), "sound-lab.mid");
+  download(songMidi(state.song), "groovebox.mid");
   say("MIDI file downloaded.");
 }
 
@@ -461,7 +461,7 @@ export function toggleTape() {
   rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
   rec.onstop = () => {
     const type = rec.mimeType || fmt.mime || "audio/webm";
-    download(new Blob(chunks, { type }), `sound-lab-take.${type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : fmt.ext}`);
+    download(new Blob(chunks, { type }), `groovebox-take.${type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : fmt.ext}`);
     say("Take downloaded.");
   };
   rec.start(500);
@@ -573,7 +573,7 @@ export function stopGroove() {
 
 if (typeof window !== "undefined") {
   window.addEventListener("kk:audio", (e) => {
-    if ((e as CustomEvent).detail?.who !== "soundlab" && live?.playing) stopGroove();
+    if ((e as CustomEvent).detail?.who !== "groovebox" && live?.playing) stopGroove();
   });
   window.addEventListener("blur", releaseFx);
 }

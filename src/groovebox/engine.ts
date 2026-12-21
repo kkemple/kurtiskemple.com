@@ -1,5 +1,5 @@
 /**
- * Sound Lab's audio. `buildGraph` wires the four machines, the hold-to-play
+ * Groovebox's audio. `buildGraph` wires the four machines, the hold-to-play
  * effects and the master into any audio context, so the live instrument and
  * the WAV export (an OfflineAudioContext) play the same notes through the
  * same nodes. `scheduleStep` plays one step of a pattern at a time.

@@ -1,6 +1,6 @@
 /**
- * Sound Lab, the groovebox: the island the Sound Lab view renders
- * (src/components/desktop/views/SoundLab.astro).
+ * Groovebox: the island the Groovebox view renders
+ * (src/components/desktop/views/Groovebox.astro).
  *
  * Four machines share one clock and one row of sixteen steps. Pick a
  * machine, tap a pad to hear it and choose it, then light the steps where it
@@ -44,14 +44,14 @@ const FALLBACK: Record<string, string> = Object.fromEntries([...PAD_KEYS, ...FX_
 const codeOf = (e: KeyboardEvent) => e.code || FALLBACK[e.key.toLowerCase()] || "";
 
 /**
- * The computer keyboard plays the groovebox, only while Sound Lab is the
+ * The computer keyboard plays the instrument, only while Groovebox is the
  * window in front: pad keys, held effect keys, Space to play, Shift and a
  * number to change machine, Ctrl or Command Z to undo, Escape to unlock.
  */
 function useKeys(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const active = () => {
-      const w = document.getElementById("app-soundlab");
+      const w = document.getElementById("app-groovebox");
       return !!w && !w.hidden && w.classList.contains("active") && !!root.current?.isConnected;
     };
     const down = (e: KeyboardEvent) => {

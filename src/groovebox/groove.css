@@ -1,8 +1,8 @@
-/* Sound Lab's groovebox (src/soundlab/components). A dark instrument panel with
+/* Groovebox (src/groovebox/components). A dark instrument panel with
    pastel faceplates and cream keys, in the desktop's own colors. The panel is
-   dark in both themes, like the old Sound Lab's. */
+   dark in both themes. */
 
-#app-soundlab .grooveApp {
+#app-groovebox .grooveApp {
   padding: clamp(14px, 2.4cqw, 30px);
 }
 
@@ -855,7 +855,7 @@
 }
 
 /* The dock tab glows while the groovebox plays, even with its window minimized. */
-main[data-groove-live] .dock :is([data-action="switch:app-soundlab"],[data-action="switch:music"])::after {
+main[data-groove-live] .dock :is([data-action="switch:app-groovebox"],[data-action="switch:music"])::after {
   content: '';
   width: 7px;
   height: 7px;
@@ -864,7 +864,7 @@ main[data-groove-live] .dock :is([data-action="switch:app-soundlab"],[data-actio
   box-shadow: 0 0 6px #f7afca;
 }
 
-/* The desktop's small Sound Lab window: every machine's row in the pattern now playing. */
+/* The desktop's small Groovebox window: every machine's row in the pattern now playing. */
 #music .tune #wave.gbxMini,
 .space #music:not(.enlarged) .tune #wave.gbxMini {
   display: grid;
