@@ -52,7 +52,7 @@ export function renderLlmsTxt(input: {
     "",
     "## Site",
     "",
-    `- [Home](${pageUrl(site, "/")}): A desktop-style home with apps for writing, photography, books, vinyl, sound, science and labs. Writing topics: ${joinTitles(sectionTitles)}.`,
+    `- [Home](${pageUrl(site, "/")}): A desktop-style home with apps for writing, photography, books, vinyl, sound, figures and labs. Writing topics: ${joinTitles(sectionTitles)}.`,
     `- [Blog](${pageUrl(site, "/blog")}): Full archive of published writing.`,
     `- [Photography](${pageUrl(site, "/photography")}): ${photographyDescription}`,
     `- [Library](${pageUrl(site, "/library")}): ${libraryDescription}`,

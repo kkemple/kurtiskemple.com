@@ -3,7 +3,7 @@
  *
  * Everything that has a home in this repository comes from there: the blog
  * collection, the library, the vinyl crate and the photographs. The remaining
- * pieces (science plates, labs, Sound Lab studies, wallpapers, links) are the
+ * pieces (figure plates, labs, Sound Lab studies, wallpapers, links) are the
  * hand-tuned values from the Personal Computer VIII handoff in ./data.
  */
 import { getCollection } from "astro:content";
@@ -18,7 +18,7 @@ import episode from "./data/episode.json";
 import labs from "./data/labs.json";
 import links from "./data/links.json";
 import photoOrder from "./data/photo-order.json";
-import science from "./data/science.json";
+import figures from "./data/figures.json";
 import soundLab from "./data/sound-lab.json";
 import themes from "./data/themes.json";
 import { desktopRoutes, routeMap } from "./routes";
@@ -141,7 +141,7 @@ async function buildBase() {
     links: { ...links, archive: "/blog", photos: "/photography" },
     episode: { ...episode, src: "/images/profile-pc/that-wasnt-the-plan.webp" },
     labs,
-    science,
+    figures,
     essays: { metrics: bySlug("developer-advocates-guide-to-metrics-and-reporting") },
   };
 }
