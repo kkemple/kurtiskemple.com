@@ -8,7 +8,6 @@
  */
 import { drawShapes } from './shared/shapes';
 import { diagram, figureDefaults, figureDownload, figureNumbers, paramLabel } from './shared/figures';
-import { labDownload, plotLab } from './shared/labs';
 import { getState as grooveState, stopGroove, subscribe as onGroove } from '../soundlab/store';
 import { initVinyl, mountVinyl, mountVinylMini, stopVinyl } from '../vinyl/mount';
 import { appFor, initialOrder, parentView as sectionsParent, sections as sections6, startOpen, viewTitles as menus } from './shared/desk';
@@ -425,7 +424,6 @@ function afterPage(view, node) {
   if (view === 'vinyl') mountVinyl(node);
   if (view === 'record') mountVinyl(node, id);
   if (view === 'figure') figures6.mount(id);
-  if (view === 'experiment') labMount(id);
   if (view === 'archive' || view === 'bookmarks') writingInit();
   if (view === 'read') {
     returnToWriting(node);
@@ -924,51 +922,6 @@ initVinyl(SOURCE.vinyl, (i) => {
   route = i == null ? 'vinyl' : 'record:' + i;
   writePath(true);
 });
-
-/* Labs */
-const labsData = SOURCE.labs;
-const settings6 = labsData.map((l) => l.params.map((p) => p[3]));
-const samples7 = SOURCE.presets;
-// Draw a plot into an <svg>: its shapes, and what the <svg> says it is.
-function drawPlot(svg, plot) {
-  svg.removeAttribute('aria-label');
-  svg.removeAttribute('aria-hidden');
-  for (const [k, v] of Object.entries(plot.svg)) svg.setAttribute(k, v);
-  drawShapes(svg, plot.shapes);
-}
-function labMount(n) {
-  const draw = () => {
-    $$('.patternChoice').forEach((b, j) =>
-      b.setAttribute('aria-pressed', String(samples7[n][j].join() == settings6[n].join())),
-    );
-    drawPlot($('#labPlot svg'), plotLab(n, settings6[n]));
-  };
-  settings6[n].forEach((v, k) => {
-    const control = $('#labParam' + k);
-    control.value = v;
-    $('#labReading' + k).textContent = v;
-    control.oninput = (e) => {
-      settings6[n][k] = +e.target.value;
-      $('#labReading' + k).textContent = e.target.value;
-      draw();
-    };
-  });
-  draw();
-}
-function labAct(k) {
-  const n = Number(route.split(':')[1]);
-  if (k === 'labReset') {
-    settings6[n] = labsData[n].params.map((p) => p[3]);
-    labMount(n);
-    return;
-  }
-  const { plot, ground } = labDownload(n, settings6[n]);
-  const ns = 'http://www.w3.org/2000/svg',
-    file = document.createElementNS(ns, 'svg');
-  for (const [a, v] of Object.entries({ width: 1200, height: 1200, viewBox: '0 0 400 400' })) file.setAttribute(a, v);
-  drawPlot(file, { svg: plot.svg, shapes: [{ el: 'rect', a: { width: 400, height: 400, fill: ground } }, ...plot.shapes] });
-  saveSVG(new XMLSerializer().serializeToString(file), labsData[n].title.replaceAll(' ', '-'));
-}
 
 /* Science figures */
 const figures6 = (() => {
@@ -1534,10 +1487,6 @@ function appAction(k, v) {
     } else category = tags[Number(v)];
     writingUpdate();
     holder.scrollTop = 0;
-  } else if (k === 'labPreset') {
-    const n = Number(route.split(':')[1]);
-    settings6[n] = [...samples7[n][Number(v)]];
-    labMount(n);
   } else return false;
   return true;
 }
@@ -1558,7 +1507,6 @@ function act(k, v) {
     $('#gallerySearch').focus({ preventScroll: true });
     return;
   }
-  if (k === 'labReset' || k === 'labSave') return labAct(k);
   if (k.startsWith('fig')) return figures6.action(k, v);
   if (k === 'bp') {
     Science.action(v);

@@ -1,7 +1,7 @@
 /**
- * The Labs plots: standing-wave nodal lines and Maurer roses, as shapes in a
- * 400 × 400 SVG (./shapes.ts). Astro renders them into the page; the desktop
- * redraws the same elements as the sliders move.
+ * The Labs data, and the slider plots: standing-wave nodal lines and Maurer
+ * roses, as shapes in a 400 × 400 SVG (./shapes.ts). The Labs islands
+ * (src/labs/components) draw them as the sliders move.
  */
 import labs from "../data/labs.json";
 import presets from "../data/lab-presets.json";

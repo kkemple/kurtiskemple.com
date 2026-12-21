@@ -97,8 +97,8 @@ export default defineConfig({
         );
       },
     }),
-    // React: the Vinyl app (src/vinyl/mount.tsx) and Sound Lab's islands (src/soundlab/components).
-    react({ include: ["src/vinyl/**", "src/soundlab/**"] }),
+    // React: the Vinyl app (src/vinyl/mount.tsx), Sound Lab's islands (src/soundlab/components) and the Labs experiments (src/labs/components).
+    react({ include: ["src/vinyl/**", "src/soundlab/**", "src/labs/**"] }),
     reactPreambleOnEveryPage(),
   ],
   output: "static",
