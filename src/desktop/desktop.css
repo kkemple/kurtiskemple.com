@@ -2535,7 +2535,7 @@ main {
   border-radius: 4px;
 }
 
-.labRow:nth-child(2)>svg {
+.labRow[data-lab="1"]>svg {
   background: #163995;
   color: #d6ff8a;
 }
@@ -3101,12 +3101,13 @@ main {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  /* All experiments are playable straight from this window. */
+  /* Both experiments are playable straight from this window. */
   #labs:not(.enlarged) .labHome {
     padding: 0 4cqw;
     min-height: 100%;
+    height: 100%;
     display: grid;
-    grid-auto-rows: minmax(80px, auto);
+    grid-template-rows: 1fr 1fr;
   }
   #labs:not(.enlarged) .labHome>div,#labs:not(.enlarged) .labHome>p,#labs:not(.enlarged) .labRow>span>span,#labs:not(.enlarged) .labRow .icon {
     display: none;
@@ -3118,7 +3119,7 @@ main {
     grid-template-columns: 30% 1fr;
     border: 0;
   }
-  #labs:not(.enlarged) .labRow + .labRow {
+  #labs:not(.enlarged) .labRow:last-child {
     border-top: 1px solid var(--rule);
   }
   #labs:not(.enlarged) .labRow :is(svg,.labCover) {
@@ -4029,7 +4030,7 @@ main {
   background: #14463f;
 }
 
-#labs .labRow:nth-child(2)>svg,.labColor1 {
+#labs .labRow[data-lab="1"]>svg,.labColor1 {
   background: #462345;
 }
 

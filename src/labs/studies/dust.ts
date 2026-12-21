@@ -12,7 +12,10 @@ function smooth(t: number) {
 }
 
 // Keep the paper and density buffers around between frames. Only the orbit moves.
-export function dustRenderer(n: number, batches: number) {
+// With a trail (0 to 1), each frame keeps that share of the ink already laid
+// down, so a light pass builds up the density of a full one while the orbit
+// drifts. A jump in phase or a new study starts the sheet clean.
+export function dustRenderer(n: number, batches: number, trail = 0) {
   const sheet = document.createElement("canvas");
   sheet.width = sheet.height = n;
   const ink = sheet.getContext("2d")!;
@@ -38,9 +41,24 @@ export function dustRenderer(n: number, batches: number) {
     hue[i] += weight * balance;
   }
 
+  let laid = 0,
+    last = { study: -1, phase: 0, base: "" };
+
   return (ctx: Pen, study: number, base: number[], phase: number) => {
-    count.fill(0);
-    hue.fill(0);
+    const key = base.join();
+    const drift = Math.abs(phase - last.phase);
+    const keep = study === last.study && key === last.base && Math.min(drift, 1 - drift) < 0.02 ? trail : 0;
+    last = { study, phase, base: key };
+    if (keep) {
+      for (let j = 0; j < count.length; j++) {
+        count[j] *= keep;
+        hue[j] *= keep;
+      }
+    } else {
+      count.fill(0);
+      hue.fill(0);
+    }
+    laid = laid * keep + 1;
     const s = studies[study],
       p = phase * tau;
     const shift = [Math.sin(p), Math.cos(p + 0.3), Math.sin(p + 0.46), Math.cos(p)];
@@ -81,7 +99,7 @@ export function dustRenderer(n: number, batches: number) {
     }
     // Denser regions approach midnight blue. Elsewhere the previous x coordinate
     // determines how much vermilion or indigo lands in each pixel.
-    const exposure = (s.ink * scale * scale * 83) / (length * batches);
+    const exposure = (s.ink * scale * scale * 83) / (length * batches * laid);
     pixel.set(paper);
     for (let j = 0; j < count.length; j++) {
       if (!count[j]) continue;
@@ -114,8 +132,9 @@ export function createDust(): DustModel {
     coefficients: [...studies[0].base],
     seekText: () => Math.round(model.position * 100) + "%",
     draw(ctx, moving) {
-      // A lighter pass while it moves; the full print when it rests.
-      const paint = moving ? (fast ??= dustRenderer(400, 72)) : (still ??= dustRenderer(800, 512));
+      // While it moves, a quarter of the points a frame, with a trail of the
+      // frames before, at the full print's resolution; the full print at rest.
+      const paint = moving ? (fast ??= dustRenderer(800, 128, 0.75)) : (still ??= dustRenderer(800, 512));
       paint(ctx, model.study, model.coefficients, model.position);
       return "Study " + (model.study + 1) + " / " + studies.length + " · " + studies[model.study].name;
     },
