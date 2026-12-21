@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { drawShapes } from "../../desktop/shared/shapes";
 import { labDefaults, labDownload, labPresets, labsData, plotLab } from "../../desktop/shared/labs";
-import { download } from "../draw";
+import { saveJPG, saveSVG } from "../../desktop/shared/save";
 import { params } from "./stage";
 import { Shapes } from "./Shapes";
 import { Slider } from "./Slider";
@@ -20,15 +20,16 @@ function Plot({ n, args, size }: { n: number; args: number[]; size?: number }) {
   );
 }
 
-/** The plot drawn finer, 1200 px square on its ground, as an SVG file. */
-function save(n: number, args: number[]) {
+/** The plot drawn finer, 1200 px square on its ground, as SVG source. */
+function svgSource(n: number, args: number[]) {
   const { plot, ground } = labDownload(n, args);
   const file = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   for (const [a, v] of Object.entries({ width: 1200, height: 1200, viewBox: "0 0 400 400", ...plot.svg })) file.setAttribute(a, String(v));
   drawShapes(file, [{ el: "rect", a: { width: 400, height: 400, fill: ground } }, ...plot.shapes]);
-  const source = new XMLSerializer().serializeToString(file);
-  download(URL.createObjectURL(new Blob([source], { type: "image/svg+xml" })), labsData[n].title.replaceAll(" ", "-") + ".svg");
+  return new XMLSerializer().serializeToString(file);
 }
+
+const fileName = (n: number) => labsData[n].title.replaceAll(" ", "-");
 
 export default function PlotLab({ n }: { n: number }) {
   const lab = labsData[n];
@@ -55,7 +56,8 @@ export default function PlotLab({ n }: { n: number }) {
         ))}
         <div className="toolBtns">
           <button type="button" onClick={() => setValues(labDefaults(n))}>Reset</button>
-          <button type="button" onClick={() => save(n, values)}>Save SVG ↓</button>
+          <button type="button" onClick={() => saveSVG(svgSource(n, values), fileName(n))}>Save SVG ↓</button>
+          <button type="button" onClick={() => saveJPG(svgSource(n, values), fileName(n), 1200, 1200)}>Save JPG ↓</button>
         </div>
         <p className="fineNote">{lab.note}</p>
       </div>

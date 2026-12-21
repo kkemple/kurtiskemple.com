@@ -6249,7 +6249,7 @@ main {
   box-shadow: 2px 2px #254e3d;
 }
 
-#app-labs .toolBtns button:last-child {
+#app-labs .toolBtns button:not(:first-child) {
   background: #ade7ae;
 }
 

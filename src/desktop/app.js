@@ -7,6 +7,7 @@
  * this script render into the same SVG elements.
  */
 import { drawShapes } from './shared/shapes';
+import { saveJPG, saveSVG } from './shared/save';
 import { diagram, figureDefaults, figureDownload, figureNumbers, paramLabel } from './shared/figures';
 import { getState as grooveState, stopGroove, subscribe as onGroove } from '../groovebox/store';
 import { initVinyl, mountVinyl, mountVinylMini, stopVinyl } from '../vinyl/mount';
@@ -732,8 +733,12 @@ const Science = (() => {
       sync();
     }
     if (k === 'reset') select(plate, true);
-    if (k === 'save')
-      saveSVG(figureFile(surface.querySelector('svg')), 'Kemple-Fig-' + figureNumbers[plate] + '-' + plates[plate].title.replaceAll(' ', '-'));
+    if (k === 'save' || k === 'saveJpg') {
+      const file = figureFile(surface.querySelector('svg')),
+        name = 'Kemple-Fig-' + figureNumbers[plate] + '-' + plates[plate].title.replaceAll(' ', '-');
+      if (k === 'save') saveSVG(file, name);
+      else saveJPG(file, name, figureDownload.width, figureDownload.height);
+    }
   }
   function init() {
     root = $('#science');
@@ -780,14 +785,6 @@ function figureFile(svg) {
   file.prepend(ground);
   return new XMLSerializer().serializeToString(file);
 }
-function saveSVG(source, file) {
-  const anchor = document.createElement('a');
-  anchor.download = file + '.svg';
-  anchor.href = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml' }));
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(anchor.href), 4000);
-}
-
 /* Library */
 const shelfApp = (() => {
   const books = SOURCE.books;
@@ -1026,6 +1023,8 @@ const figures6 = (() => {
       mount(plate, true);
     }
     if (k === 'figSave') saveSVG(figureFile($('#figurePlot svg')), 'Kemple-Fig-' + figureNumbers[plate]);
+    if (k === 'figSaveJpg')
+      saveJPG(figureFile($('#figurePlot svg')), 'Kemple-Fig-' + figureNumbers[plate], figureDownload.width, figureDownload.height);
     if (k === 'figSpin') {
       if (playing) stop();
       else {

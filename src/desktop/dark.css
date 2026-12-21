@@ -450,7 +450,7 @@
     box-shadow: 2px 2px #070d0a;
   }
 
-  #app-labs .toolBtns button:last-child {
+  #app-labs .toolBtns button:not(:first-child) {
     color: #142a20;
   }
 
