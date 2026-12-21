@@ -343,19 +343,20 @@ function lorenzPath(rho: number) {
     dt = 0.01;
   const f = ([x, y, z]: number[]) => [sigma * (y - x), x * (rho - z) - y, x * y - beta * z];
   let p = [1, 1, 1];
-  const raw: number[][] = [p];
-  for (let i = 0; i < 5000; i++) {
+  const raw: number[][] = [];
+  // The first 1500 steps carry the path from its start onto the attractor: run them, keep none.
+  for (let i = 0; i < 6500; i++) {
     const k1 = f(p),
       k2 = f(p.map((v, j) => v + (dt / 2) * k1[j])),
       k3 = f(p.map((v, j) => v + (dt / 2) * k2[j])),
       k4 = f(p.map((v, j) => v + dt * k3[j]));
     p = p.map((v, j) => v + (dt / 6) * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]));
-    raw.push(p);
+    if (i >= 1500) raw.push(p);
   }
   const lo = [0, 1, 2].map((k) => Math.min(...raw.map((q) => q[k]))),
     hi = [0, 1, 2].map((k) => Math.max(...raw.map((q) => q[k])));
   const mid = lo.map((l, k) => (l + hi[k]) / 2);
-  const scale = 360 / Math.max(...hi.map((h, k) => h - lo[k]));
+  const scale = 340 / Math.max(...hi.map((h, k) => h - lo[k]));
   path = raw.map((q) => q.map((v, k) => (v - mid[k]) * scale));
   lorenzPaths.set(rho, path);
   return path;
@@ -389,14 +390,14 @@ const more: Record<string, (t: Tools) => Drawn> = {
       return viewPoint(p[0], p[1] + (top ? b : -b), p[2]);
     };
     const paths = slots();
-    for (let i = 0; i < 24; i++) {
-      const v = (tau * (i + 0.5)) / 24;
-      projected((u) => at(u, v), 90, paths, 0, PI);
+    for (let i = 0; i < 28; i++) {
+      const v = (tau * (i + 0.5)) / 28;
+      projected((u) => at(u, v), 160, paths, 0, PI);
     }
-    for (let i = 0; i <= 44; i++) {
-      const u = (PI * i) / 44;
-      projected((v) => at(u, v, true), 24, paths, 0, PI);
-      projected((v) => at(u, v, false), 24, paths, PI, tau);
+    for (let i = 0; i <= 64; i++) {
+      const u = (PI * i) / 64;
+      projected((v) => at(u, v, true), 28, paths, 0, PI);
+      projected((v) => at(u, v, false), 28, paths, PI, tau);
     }
     // The cut: v = 0 then v = π, which close into one edge after two laps.
     const edge = (t: number) => (t <= PI ? at(t, 0, true) : at(t - PI, PI, true));
@@ -414,7 +415,7 @@ const more: Record<string, (t: Tools) => Drawn> = {
     };
   },
 
-  "hopf-fibration"({ a, b, detail, viewPoint, projected, mesh, slots, ribbon }) {
+  "hopf-fibration"({ a, b, phase, detail, viewPoint, projected, mesh, slots, ribbon }) {
     const fibre = (eta: number, phi: number) => (t: number) => {
       const c = cos(eta / 2),
         s = sin(eta / 2);
@@ -430,10 +431,12 @@ const more: Record<string, (t: Tools) => Drawn> = {
     };
     const outer = slots(),
       inner = slots();
-    for (let i = 0; i < b; i++) projected(at(eta, (tau * i) / b), 96, outer);
+    // Playing turns every fibre along its torus, one fibre's spacing a cycle.
+    const flow = (tau * (phase - 0.087)) / b;
+    for (let i = 0; i < b; i++) projected(at(eta, (tau * i) / b + flow), 96, outer);
     for (const share of [2 / 3, 1 / 3]) {
       const count = Math.ceil(b / 2);
-      for (let i = 0; i < count; i++) projected(at(eta * share, (tau * (i + 0.5)) / count), 72, inner);
+      for (let i = 0; i < count; i++) projected(at(eta * share, (tau * (i + 0.5)) / count - flow), 72, inner);
     }
     const shapes = [...mesh(inner, ice, 0.7), ...mesh(outer)];
     if (detail) {
@@ -442,7 +445,7 @@ const more: Record<string, (t: Tools) => Drawn> = {
         bottom = viewPoint(0, 0, -230);
       shapes.push(line("M" + XY(top) + "L" + XY(bottom), ice, 0.9, 0.6, "8 5 2 5"));
     }
-    shapes.push(...ribbon(at(eta, 0), 260));
+    shapes.push(...ribbon(at(eta, flow), 260));
     return { shapes, caption: b + " fibres", legend: "η = " + a + "°", remark: "Every circle links every other" };
 
     function trace(fn: (t: number) => Point, n: number) {
@@ -510,7 +513,7 @@ const more: Record<string, (t: Tools) => Drawn> = {
   "helicoid-catenoid"({ a, b, viewPoint, projected, mesh, slots, ribbon }) {
     const alpha = (a * PI) / 180,
       V = b / 100,
-      S = 60;
+      S = 54;
     const at = (u: number, v: number) =>
       viewPoint(
         S * (cos(alpha) * Math.sinh(v) * sin(u) + sin(alpha) * Math.cosh(v) * cos(u)),
@@ -518,13 +521,13 @@ const more: Record<string, (t: Tools) => Drawn> = {
         S * (u * cos(alpha) + v * sin(alpha)),
       );
     const paths = slots();
-    for (let i = 0; i <= 16; i++) {
-      const v = -V + (2 * V * i) / 16;
-      projected((u) => at(u, v), 96, paths, -PI, PI);
+    for (let i = 0; i <= 20; i++) {
+      const v = -V + (2 * V * i) / 20;
+      projected((u) => at(u, v), 144, paths, -PI, PI);
     }
-    for (let i = 0; i < 40; i++) {
-      const u = -PI + (tau * i) / 40;
-      projected((v) => at(u, v), 16, paths, -V, V);
+    for (let i = 0; i <= 56; i++) {
+      const u = -PI + (tau * i) / 56;
+      projected((v) => at(u, v), 24, paths, -V, V);
     }
     return {
       shapes: [...mesh(paths), ...ribbon((t) => at(t - PI, V), 220)],
@@ -534,49 +537,74 @@ const more: Record<string, (t: Tools) => Drawn> = {
     };
   },
 
-  "spherical-harmonics"({ a, b, viewPoint, ribbon }) {
+  "spherical-harmonics"({ a, b, phase, viewPoint, projected }) {
     const l = a,
       m = Math.min(b, l);
-    const f = (theta: number, phi: number) => legendre(l, m, cos(theta)) * cos(m * phi);
+    const P = (theta: number) => legendre(l, m, cos(theta));
     let peak = 0;
-    for (let i = 0; i <= 48; i++) for (let j = 0; j < 48; j++) peak = Math.max(peak, Math.abs(f((PI * i) / 48, (tau * j) / 48)));
+    for (let i = 0; i <= 96; i++) peak = Math.max(peak, Math.abs(P((PI * i) / 96)));
+    // The sphere bulges where Y is positive and dents where it is negative; playing sets it vibrating.
+    const R = 158,
+      swing = 0.3 * cos(tau * (phase - 0.087)),
+      Y = (theta: number, phi: number) => (P(theta) / peak) * cos(m * phi);
     const at = (theta: number, phi: number): [Point, number] => {
-      const v = f(theta, phi),
-        r = (180 * Math.abs(v)) / peak;
-      return [viewPoint(r * sin(theta) * cos(phi), r * sin(theta) * sin(phi), r * cos(theta)), v];
+      const y = Y(theta, phi) * swing,
+        r = R * (1 + y);
+      return [viewPoint(r * sin(theta) * cos(phi), r * sin(theta) * sin(phi), r * cos(theta)), y];
     };
-    // Positive lobes in white, negative in blue, each split by depth.
-    const plus = ["", "", ""],
-      minus = ["", "", ""];
+    const out = ["", "", ""],
+      dent = ["", "", ""];
     const draw = (fn: (t: number) => [Point, number], n: number, from: number, to: number) => {
       let [prev] = fn(from),
         last = "";
       for (let k = 1; k <= n; k++) {
         const t = from + ((to - from) * k) / n,
-          [p, v] = fn(t),
-          [, mid] = fn(t - (to - from) / n / 2);
+          [p] = fn(t),
+          [, y] = fn(t - (to - from) / n / 2);
         const slot = p[2] < -45 ? 0 : p[2] < 35 ? 1 : 2,
-          set = mid >= 0 ? plus : minus,
-          key = (mid >= 0 ? "+" : "-") + slot;
+          set = y >= 0 ? out : dent,
+          key = (y >= 0 ? "+" : "-") + slot;
         set[slot] += (last === key ? "" : "M" + XY(prev)) + "L" + XY(p);
         last = key;
         prev = p;
-        void v;
       }
     };
-    for (let i = 0; i < 28; i++) {
-      const phi = (tau * i) / 28;
-      draw((t) => at(t, phi), 72, 0, PI);
+    for (let i = 0; i < 36; i++) {
+      const phi = (tau * i) / 36;
+      draw((t) => at(t, phi), 96, 0, PI);
     }
-    for (let i = 1; i < 18; i++) {
-      const theta = (PI * i) / 18;
-      draw((t) => at(theta, t), 112, 0, tau);
+    for (let i = 1; i < 24; i++) {
+      const theta = (PI * i) / 24;
+      draw((t) => at(theta, t), 160, 0, tau);
+    }
+    // The nodal lines, where Y = 0, never move: l − m rings and m great circles through the poles.
+    const nodes = ["", "", ""];
+    const still = (x: number, y: number, z: number) => viewPoint(R * x, R * y, R * z);
+    for (let i = 0; i < 400; i++) {
+      let lo = (PI * i) / 400,
+        hi = (PI * (i + 1)) / 400;
+      if (P(lo) * P(hi) >= 0 || P(hi) === 0) continue;
+      for (let k = 0; k < 40; k++) {
+        const mid = (lo + hi) / 2;
+        if (P(lo) * P(mid) <= 0) hi = mid;
+        else lo = mid;
+      }
+      const theta = (lo + hi) / 2;
+      if (theta < 1e-3 || theta > PI - 1e-3) continue;
+      projected((t) => still(sin(theta) * cos(t), sin(theta) * sin(t), cos(theta)), 160, nodes);
+    }
+    for (let i = 0; i < m; i++) {
+      const phi = (PI * (i + 0.5)) / m;
+      projected((t) => still(sin(t) * cos(phi), sin(t) * sin(phi), cos(t)), 160, nodes);
     }
     const shade = (paths: string[], color: string, fade: number) =>
       paths.map((d, i) => line(d, color, [0.78, 0.92, 1.03][i], [0.25, 0.56, 0.94][i] * fade));
-    const meridian = (t: number) => (t <= PI ? at(t, 0)[0] : at(tau - t, PI)[0]);
+    const nodal = nodes.flatMap((d, i) => [
+      line(d, navy, [2.4, 3.2, 4.2][i], [0.3, 0.6, 0.82][i]),
+      line(d, green, [1.2, 1.8, 2.6][i], [0.4, 0.72, 1][i]),
+    ]);
     return {
-      shapes: [...shade(minus, ice, 0.85), ...shade(plus, white, 1), ...ribbon(meridian, 360)],
+      shapes: [...shade(dent, ice, 0.8), ...shade(out, white, 1), ...nodal],
       caption: "Y(" + l + ", " + m + ")",
       legend: "l = " + l + " · m = " + m + (b > l ? " (m ≤ l)" : ""),
       remark: plural(l - m, "nodal ring") + " · " + plural(m, "nodal circle") + " through the poles",
