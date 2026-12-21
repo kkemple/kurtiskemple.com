@@ -9,7 +9,7 @@
 import { drawShapes } from './shared/shapes';
 import { diagram, figureDefaults, figureDownload, figureNumbers, paramLabel } from './shared/figures';
 import { labDownload, plotLab } from './shared/labs';
-import { getState as grooveState, stopGroove, subscribe as onGroove } from '../soundlab/store';
+import { getState as grooveState, stopGroove, subscribe as onGroove } from '../groovebox/store';
 import { initVinyl, mountVinyl, mountVinylMini, stopVinyl } from '../vinyl/mount';
 import { appFor, initialOrder, parentView as sectionsParent, sections as sections6, startOpen, viewTitles as menus } from './shared/desk';
 
@@ -1344,7 +1344,7 @@ function hideWin(w, min) {
   w.hidden = true;
   w.dataset.min = min ? 'y' : 'n';
   w.classList.remove('active');
-  if ((w.id === 'app-soundlab' || w.id === 'music') && !min) stopGroove();
+  if ((w.id === 'app-groovebox' || w.id === 'music') && !min) stopGroove();
   if ((w.id === 'app-vinyl' || w.id === 'vinyl') && !min) stopVinyl();
   if (isApp(w) && !min) releaseApp(w);
   paintLayers();
@@ -1765,7 +1765,7 @@ setInterval(tick, 15000);
     afterPage(name, holder.firstElementChild);
   }
 }
-// The dock's lamp under Sound Lab is lit while the groovebox plays.
+// The dock's lamp under Groovebox is lit while it plays.
 onGroove(() => main.toggleAttribute('data-groove-live', grooveState().playing));
 mountVinylMini($('#vinyl .waxPreview'));
 paintLayers();

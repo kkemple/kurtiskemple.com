@@ -7,7 +7,7 @@
  * material: the writing room stays lilac, the library brown, the record
  * cabinet red, the labs green, each as a dark version of its paper.
  *
- * Apps that are already dark (Photography's darkroom, Sound Lab, Science and
+ * Apps that are already dark (Photography's darkroom, Groovebox, Science and
  * the book) are left as they are.
  */
 
@@ -551,7 +551,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  /* Sound Lab's keys and the speaker are hardware: cream keys, dark ink, as by day. */
+  /* Groovebox's keys and the speaker are hardware: cream keys, dark ink, as by day. */
   .scopeTools button {
     background: #fffbed;
     color: #22223d;

@@ -1,5 +1,5 @@
 /**
- * Sound Lab's song: four machines, four patterns of sixteen steps, and the
+ * Groovebox's song: four machines, four patterns of sixteen steps, and the
  * knob settings that shape each machine. Everything a visitor makes is this
  * one plain object, so it can be autosaved, undone, put in a link and
  * rendered to a file the same way.

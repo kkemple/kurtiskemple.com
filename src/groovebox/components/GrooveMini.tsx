@@ -1,5 +1,5 @@
 /**
- * The desktop's small Sound Lab window: a pocket groovebox, the island the
+ * The desktop's small Groovebox window, the island the
  * preview renders (src/components/desktop/previews/Music.astro). It shows
  * the pattern playing on all four machines and has its own transport, on
  * the same song as the full instrument.
