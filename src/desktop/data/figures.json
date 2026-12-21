@@ -1,0 +1,365 @@
+[
+  {
+    "slug": "torus-knots",
+    "number": "01",
+    "title": "Torus knots",
+    "name": "Trefoil knot",
+    "type": "Topology",
+    "desc": "Follow the green line around the ring and through the hole. The two winding numbers determine which knot it draws.",
+    "formula": "x = (R + r cos qt) cos pt<br>y = (R + r cos qt) sin pt<br>z = r sin qt",
+    "params": [
+      [
+        "Winding (p, q)",
+        0,
+        3,
+        1,
+        0
+      ],
+      [
+        "Tube radius r",
+        32,
+        84,
+        1,
+        65
+      ]
+    ],
+    "labels": [
+      "2, 3",
+      "2, 5",
+      "3, 4",
+      "3, 7"
+    ],
+    "view": [
+      0.45,
+      0.66
+    ]
+  },
+  {
+    "slug": "lissajous-curves",
+    "number": "03",
+    "title": "Lissajous curves",
+    "name": "Harmonic motion",
+    "type": "Oscillations",
+    "desc": "Three perpendicular oscillations trace one curve. Change the phase to see how the same frequencies can produce different crossings in projection.",
+    "formula": "x = sin(pt + δ)<br>y = sin(qt)<br>z = cos(st)",
+    "params": [
+      [
+        "Ratio (p, q, s)",
+        0,
+        3,
+        1,
+        1
+      ],
+      [
+        "Phase δ",
+        0,
+        360,
+        1,
+        48
+      ]
+    ],
+    "labels": [
+      "1, 2, 3",
+      "2, 3, 5",
+      "3, 4, 7",
+      "5, 7, 9"
+    ],
+    "view": [
+      0.35,
+      0.44
+    ],
+    "units": [
+      "",
+      "°"
+    ]
+  },
+  {
+    "slug": "mobius-strip",
+    "number": "04",
+    "title": "Möbius strip",
+    "name": "A single boundary",
+    "type": "Topology",
+    "desc": "An odd number of half-turns gives the strip one continuous edge. Follow the green curve. It takes two trips around the center to return to the starting point.",
+    "formula": "ρ = R + v cos(nt / 2)<br>(x, y) = ρ (cos t, sin t)<br>z = v sin(nt / 2)",
+    "params": [
+      [
+        "Half-turns n",
+        1,
+        5,
+        2,
+        1
+      ],
+      [
+        "Half-width",
+        26,
+        82,
+        1,
+        63
+      ]
+    ],
+    "view": [
+      -0.74,
+      0.62
+    ]
+  },
+  {
+    "slug": "klein-bottle",
+    "number": "05",
+    "title": "Klein bottle",
+    "name": "No inside",
+    "type": "Topology",
+    "desc": "A bottle whose neck passes through its own side and opens into its base, so it has no inside and no outside. Pull the halves apart: each is a Möbius strip, and the green line is the edge they share.",
+    "formula": "P(u, v) = C(u) + w · T(u, v)<br>0 ≤ u ≤ π, 0 ≤ v &lt; 2π<br>split: z ± s, by the sign of sin v",
+    "params": [
+      [
+        "Tube width w",
+        60,
+        160,
+        1,
+        130
+      ],
+      [
+        "Split s",
+        0,
+        70,
+        1,
+        0
+      ]
+    ],
+    "units": [
+      "%",
+      ""
+    ],
+    "view": [
+      2.4,
+      0.28
+    ]
+  },
+  {
+    "slug": "hopf-fibration",
+    "number": "06",
+    "title": "Hopf fibration",
+    "name": "Linked circles",
+    "type": "Topology",
+    "desc": "Each point on a sphere becomes a circle in four dimensions, and every one of those circles links every other. Seen in three dimensions, the circles over one line of latitude cover a torus. Raise the latitude to move to a larger torus.",
+    "formula": "z₁ = cos(η/2) e<sup>it</sup><br>z₂ = sin(η/2) e<sup>i(t + φ)</sup><br>(x, y, z) = (Re z₁, Im z₁, Re z₂) / (1 − Im z₂)",
+    "params": [
+      [
+        "Latitude η",
+        20,
+        120,
+        1,
+        80
+      ],
+      [
+        "Circles",
+        6,
+        36,
+        1,
+        18
+      ]
+    ],
+    "units": [
+      "°",
+      ""
+    ],
+    "view": [
+      0.3,
+      0.95
+    ]
+  },
+  {
+    "slug": "lorenz-attractor",
+    "number": "07",
+    "title": "Lorenz attractor",
+    "name": "Strange attractor",
+    "type": "Dynamical systems",
+    "desc": "Three equations for a convecting fluid trace one path that loops around two centers and never repeats. Lower ρ below about 24.7 and the path settles into one of them.",
+    "formula": "ẋ = σ(y − x)<br>ẏ = x(ρ − z) − y<br>ż = xy − βz",
+    "params": [
+      [
+        "Rayleigh ρ",
+        10,
+        40,
+        0.5,
+        28
+      ],
+      [
+        "Path drawn",
+        10,
+        100,
+        1,
+        100
+      ]
+    ],
+    "units": [
+      "",
+      "%"
+    ],
+    "view": [
+      -0.79,
+      0.15
+    ]
+  },
+  {
+    "slug": "ruled-hyperboloid",
+    "number": "08",
+    "title": "Ruled hyperboloid",
+    "name": "Curved from straight lines",
+    "type": "Geometry",
+    "desc": "Join two circles with straight lines, then twist one circle. The lines pull in to a narrower waist, and a second family of lines twisted the other way covers the same surface.",
+    "formula": "P(t) = (1 − t) A(θ) + t B(θ + τ)<br>A, B: circles at z = ∓h<br>waist = R cos(τ/2)",
+    "params": [
+      [
+        "Twist τ",
+        0,
+        170,
+        1,
+        110
+      ],
+      [
+        "Lines",
+        12,
+        60,
+        1,
+        36
+      ]
+    ],
+    "units": [
+      "°",
+      ""
+    ],
+    "view": [
+      0.4,
+      0.48
+    ]
+  },
+  {
+    "slug": "helicoid-catenoid",
+    "number": "09",
+    "title": "Helicoid to catenoid",
+    "name": "Bending without stretching",
+    "type": "Differential geometry",
+    "desc": "A spiral ramp and a soap-film neck are the same surface bent two ways. Every frame in between is a minimal surface, and no part of it stretches as it bends.",
+    "formula": "x = cos α sinh v sin u + sin α cosh v cos u<br>y = −cos α sinh v cos u + sin α cosh v sin u<br>z = u cos α + v sin α",
+    "params": [
+      [
+        "Bend α",
+        0,
+        90,
+        1,
+        35
+      ],
+      [
+        "Reach v",
+        60,
+        150,
+        1,
+        120
+      ]
+    ],
+    "units": [
+      "°",
+      ""
+    ],
+    "view": [
+      0.5,
+      0.38
+    ]
+  },
+  {
+    "slug": "spherical-harmonics",
+    "number": "10",
+    "title": "Spherical harmonics",
+    "name": "Vibrating sphere",
+    "type": "Mathematical physics",
+    "desc": "The ways a sphere can vibrate, and the shapes of atomic orbitals. The degree l sets how many nodal lines cross the surface, and the order m sets how many run through the poles. White lobes are positive, blue negative.",
+    "formula": "r(θ, φ) = |Pₗᵐ(cos θ) cos mφ|<br>m ≤ l",
+    "params": [
+      [
+        "Degree l",
+        1,
+        6,
+        1,
+        3
+      ],
+      [
+        "Order m",
+        0,
+        6,
+        1,
+        2
+      ]
+    ],
+    "view": [
+      0.4,
+      0.55
+    ]
+  },
+  {
+    "slug": "loxodrome",
+    "number": "11",
+    "title": "Loxodrome",
+    "name": "Constant bearing",
+    "type": "Navigation",
+    "desc": "Hold one compass bearing and you never reach the pole: you spiral toward it forever. On a Mercator map the same route is a straight line.",
+    "formula": "λ = tan β · ln tan(π/4 + φ/2)<br>φ: latitude, λ: longitude<br>β: bearing from north",
+    "params": [
+      [
+        "Bearing β",
+        30,
+        88,
+        1,
+        76
+      ],
+      [
+        "Reach",
+        50,
+        88,
+        1,
+        82
+      ]
+    ],
+    "units": [
+      "°",
+      "°"
+    ],
+    "view": [
+      0.3,
+      0.58
+    ]
+  },
+  {
+    "slug": "seashell",
+    "number": "12",
+    "title": "Seashell",
+    "name": "Logarithmic growth",
+    "type": "Morphology",
+    "desc": "A tube that widens as it turns, at the same rate every turn. Flat coils give an ammonite or a nautilus. Let it drop with each turn and it grows into a tall spire.",
+    "formula": "g = e<sup>kt</sup><br>C(t) = g (a cos t, a sin t, −h)<br>P = C(t) + g r (cos s · n̂ + sin s · ẑ)",
+    "params": [
+      [
+        "Growth k",
+        8,
+        30,
+        1,
+        17
+      ],
+      [
+        "Spire h",
+        0,
+        100,
+        1,
+        0
+      ]
+    ],
+    "units": [
+      "",
+      ""
+    ],
+    "view": [
+      0.2,
+      1.05
+    ]
+  }
+]

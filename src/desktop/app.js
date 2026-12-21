@@ -622,9 +622,9 @@ addEventListener('keydown', (e) => {
   }
 });
 
-/* The Science workspace on the desktop */
+/* The Figures workspace on the desktop */
 const Science = (() => {
-  const plates = SOURCE.science;
+  const plates = SOURCE.figures;
   let plate = 0,
     state = figureDefaults(0),
     playing = false,
@@ -718,14 +718,14 @@ const Science = (() => {
     b.querySelector('.icon').hidden = !expand;
     b.querySelector(':scope > span:last-child').textContent = expand ? 'Compact' : 'Controls';
     z.setAttribute('aria-pressed', String(expand));
-    z.title = expand ? 'Restore window' : 'Expand Science';
+    z.title = expand ? 'Restore window' : 'Expand Figures';
     z.textContent = expand ? '❐' : '□';
     z.setAttribute('aria-label', z.title);
     get('.inside').scrollTop = 0;
     if (!expand && small() && !root.hidden) root.scrollIntoView({ block: 'nearest' });
   }
   function action(k) {
-    if (k === 'next' || k === 'prev') select((plate + (k === 'next' ? 1 : 2)) % 3);
+    if (k === 'next' || k === 'prev') select((plate + (k === 'next' ? 1 : plates.length - 1)) % plates.length);
     if (k === 'spin') setMotion(!playing);
     if (k === 'tools') zoom(root);
     if (k === 'guides') {
@@ -920,7 +920,7 @@ initVinyl(SOURCE.vinyl, (i) => {
   writePath(true);
 });
 
-/* Science figures */
+/* Figure pages */
 const figures6 = (() => {
   let plate = 0,
     state = figureDefaults(0),
@@ -946,7 +946,7 @@ const figures6 = (() => {
     }
   }
   function frame(t) {
-    if (!playing || !$('#figurePlot') || $('#app-science').hidden || document.hidden) {
+    if (!playing || !$('#figurePlot') || $('#app-figures').hidden || document.hidden) {
       stop();
       return;
     }
@@ -1005,12 +1005,13 @@ const figures6 = (() => {
     };
     $('.figGrid').setAttribute('aria-pressed', String(state.detail));
     draw();
-    prefetch('figure:' + ((n + 1) % 3));
-    prefetch('figure:' + ((n + 2) % 3));
+    const count = SOURCE.figures.length;
+    prefetch('figure:' + ((n + 1) % count));
+    prefetch('figure:' + ((n + count - 1) % count));
   }
   function action(k, v) {
     if (k === 'figStep') {
-      drawRoute('figure:' + ((plate + 3 + Number(v)) % 3), true);
+      drawRoute('figure:' + ((plate + SOURCE.figures.length + Number(v)) % SOURCE.figures.length), true);
       return;
     }
     if (k === 'figGrid') {
@@ -1260,7 +1261,7 @@ function front(w, lift = true) {
 }
 // A closed app lets go of its view; the view is kept for when it opens again.
 function releaseApp(w) {
-  if (w.id === 'app-science') figures6.stop();
+  if (w.id === 'app-figures') figures6.stop();
   const body = w.querySelector('.content');
   body.onscroll = null;
   body.replaceChildren();
@@ -1365,7 +1366,7 @@ function fitWindow(w) {
     w.style.top = Math.max(0, area.clientHeight - w.offsetHeight - 7) + 'px';
   }
 }
-// Leave the Science title exposed if the greeting wraps to an extra line.
+// Leave the Figures title exposed if the greeting wraps to an extra line.
 const fit = new ResizeObserver((changes) => {
   for (const entry of changes) fitWindow(entry.target);
 });

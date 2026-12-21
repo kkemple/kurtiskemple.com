@@ -6104,76 +6104,76 @@ main {
   outline-offset: -2px;
 }
 
-/* Science — gridded plates */
+/* Figures — gridded plates */
 
-#app-science .content {
+#app-figures .content {
   background-size: 24px 24px;
 }
 
-#app-science .projectGrid {
+#app-figures .projectGrid {
   gap: clamp(16px,2.4cqw,32px);
 }
 
-#app-science .projectPic,#app-science .toolSplit>.plotBlue {
+#app-figures .projectPic,#app-figures .toolSplit>.plotBlue {
   border: 1px solid #95bdf0;
   border-radius: 0;
   box-shadow: none;
 }
 
-#app-science .projectLink small,#app-science .monoLine {
+#app-figures .projectLink small,#app-figures .monoLine {
 }
 
 
-#app-science .projectLink p {
+#app-figures .projectLink p {
 }
 
-#app-science .projectLink:hover .projectPic {
+#app-figures .projectLink:hover .projectPic {
   border-color: #d3ff86;
   box-shadow: 0 0 0 1px #d3ff86;
 }
 
-#app-science .params .mathBlock {
+#app-figures .params .mathBlock {
   border-color: #aecbfa66;
   font-size: clamp(17px,2cqw,22px);
 }
 
-#app-science .params :is(input,output) {
+#app-figures .params :is(input,output) {
   accent-color: #d3ff86;
 }
 
-#app-science .fineNote {
+#app-figures .fineNote {
 }
 
-#app-science .toolBtns button {
+#app-figures .toolBtns button {
   border: 1px solid #96bdec;
   box-shadow: 0 2px #081b46;
   color: inherit;
   min-height: 41px;
 }
 
-#app-science .toolBtns button:hover,#app-science .toolBtns button[aria-pressed=true] {
+#app-figures .toolBtns button:hover,#app-figures .toolBtns button[aria-pressed=true] {
   background: #d3ff86;
   color: #132f74;
 }
 
-#app-science .instrument>.between .row button:hover {
+#app-figures .instrument>.between .row button:hover {
 }
 
-#app-science #figurePlot {
+#app-figures #figurePlot {
   aspect-ratio: 1.12;
 }
 
-#app-science .instrument .toolSplit>.plotBlue {
+#app-figures .instrument .toolSplit>.plotBlue {
   position: sticky;
   top: 15px;
 }
 
 
-#app-science #figMetric {
+#app-figures #figMetric {
   flex-wrap: wrap;
 }
 
-#app-science .sectionBack {
+#app-figures .sectionBack {
 }
 
 /* Labs */
@@ -6535,11 +6535,11 @@ main {
 }
 
 @container(max-width:760px) {
-  #app-science .toolSplit,#app-labs .toolSplit {
+  #app-figures .toolSplit,#app-labs .toolSplit {
     grid-template-columns: 1fr;
     gap: 22px;
   }
-  #app-science .instrument .toolSplit>.plotBlue,#app-labs .plotArea {
+  #app-figures .instrument .toolSplit>.plotBlue,#app-labs .plotArea {
     position: relative;
     top: 0;
     width: 100%;
@@ -6548,15 +6548,15 @@ main {
   #app-labs .plotArea {
     width: min(100%,380px);
   }
-  #app-science #figurePlot {
+  #app-figures #figurePlot {
     aspect-ratio: 1.26;
     max-height: 50vh;
   }
-  #app-science .params,#app-labs .params {
+  #app-figures .params,#app-labs .params {
     display: flex;
     flex-direction: column;
   }
-  #app-science .params>p:first-child,#app-science .mathBlock,#app-labs .params>p:first-child {
+  #app-figures .params>p:first-child,#app-figures .mathBlock,#app-labs .params>p:first-child {
     order: 3;
     margin-top: 17px;
     margin-bottom: 2px;
@@ -6564,11 +6564,11 @@ main {
   .appWindow .params .fineNote {
     order: 4;
   }
-  #app-science .projectGrid,#app-labs .projectGrid {
+  #app-figures .projectGrid,#app-labs .projectGrid {
     grid-template-columns: 1fr;
     gap: 26px;
   }
-  #app-science .projectPic,#app-labs .projectPic {
+  #app-figures .projectPic,#app-labs .projectPic {
     aspect-ratio: 1.52;
   }
   .appWindow .toolBtns button {
@@ -6678,7 +6678,7 @@ main {
     padding: 7px 0 13px;
   }
 
-  #app-science .projectPic,#app-labs .projectPic {
+  #app-figures .projectPic,#app-labs .projectPic {
     aspect-ratio: 1.29;
   }
   #app-labs .params {
@@ -6691,10 +6691,10 @@ main {
     gap: 8px;
     margin-bottom: 18px;
   }
-  #app-science .instrument .toolBtns {
+  #app-figures .instrument .toolBtns {
     gap: 6px;
   }
-  #app-science .instrument .toolBtns button {
+  #app-figures .instrument .toolBtns button {
     font-size: 12px;
     min-height: 44px;
     padding-inline: 6px;
@@ -6705,7 +6705,7 @@ main {
   #app-labs .params {
     padding: 11px;
   }
-  #app-science .instrument .toolBtns button {
+  #app-figures .instrument .toolBtns button {
     min-width: 40%;
   }
   .synthPage #scopeLegend {
@@ -7382,33 +7382,33 @@ main {
   flex-wrap: wrap;
 }
 
-#app-science #figurePlot {
+#app-figures #figurePlot {
   touch-action: pinch-zoom;
   user-select: none;
 }
 
-#app-science .instrument>.between .row {
+#app-figures .instrument>.between .row {
   white-space: nowrap;
 }
 
-#app-science .instrument>.between button {
+#app-figures .instrument>.between button {
   flex: none;
 }
 
-#app-labs .tweak,#app-science .tweak {
+#app-labs .tweak,#app-figures .tweak {
   grid-template-columns: minmax(0,1fr) auto;
 }
 
-#app-labs .tweak input,#app-science .tweak input {
+#app-labs .tweak input,#app-figures .tweak input {
   max-width: 100%;
   min-width: 0;
 }
 
-#app-labs .plotArea,#app-science .plotBlue {
+#app-labs .plotArea,#app-figures .plotBlue {
   z-index: 2;
 }
 
-#app-labs .projectLink,#app-science .projectLink {
+#app-labs .projectLink,#app-figures .projectLink {
   min-width: 0;
 }
 
@@ -7511,7 +7511,7 @@ main {
   #app-gallery .fullpic .caption button {
     padding: 3px 12px;
   }
-  #app-science .toolSplit>.plotBlue,#app-labs .plotArea {
+  #app-figures .toolSplit>.plotBlue,#app-labs .plotArea {
     top: 6px;
   }
 }
@@ -7532,10 +7532,10 @@ main {
     flex: none;
     gap: 4px;
   }
-  #app-science .instrument>.between {
+  #app-figures .instrument>.between {
     gap: 4px;
   }
-  #app-science .instrument .monoLine {
+  #app-figures .instrument .monoLine {
     font-size: 11px;
   }
   #app-research .researchIndex {
@@ -7658,7 +7658,7 @@ main {
   .space .appWindow .content :is(.lrView button,.star) {
     min-width: 44px;
   }
-  #app-labs .tweak input,#app-science .tweak input {
+  #app-labs .tweak input,#app-figures .tweak input {
     min-height: 39px;
   }
   .dock {
@@ -7675,13 +7675,13 @@ main {
 /* Keep the diagram in sight while the sliders underneath are moving. */
 
 @container application (min-height:550px) and (max-width:760px) {
-  #app-science .instrument .toolSplit>.plotBlue,#app-labs .instrument .plotArea {
+  #app-figures .instrument .toolSplit>.plotBlue,#app-labs .instrument .plotArea {
     position: sticky;
     top: 0;
     align-self: start;
     box-shadow: 0 4px 12px #0b21462a;
   }
-  #app-science .instrument #figurePlot {
+  #app-figures .instrument #figurePlot {
     max-height: 32cqh;
   }
   #app-labs .instrument .plotArea {

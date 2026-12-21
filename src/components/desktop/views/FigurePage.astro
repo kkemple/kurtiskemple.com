@@ -1,5 +1,5 @@
 ---
-/** A Science figure at its starting view. The desktop turns it and redraws it as the sliders move. */
+/** A figure at its starting view. The desktop turns it and redraws it as the sliders move. */
 import Key from "../Key.astro";
 import SectionBack from "../SectionBack.astro";
 import Glyph from "../Glyph.astro";
@@ -18,7 +18,7 @@ const fig = diagram(n, state);
 
 <section class="appPage collection instrument">
   <div class="between">
-    <SectionBack parent="science" label="Science" />
+    <SectionBack parent="figures" label="Figures" />
     <div class="row"><Key action="figStep:-1" label="Previous figure"><Glyph icon="l" /></Key><span class="monoLine">Fig. {figureNumbers[n]}</span><Key action="figStep:1" label="Next figure"><Glyph icon="r" /></Key></div>
   </div>
   <h2 class="appTitle">{p.title}</h2>

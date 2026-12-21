@@ -19,7 +19,7 @@ const { route } = Astro.props as { route: DesktopRoute };
 const [kind] = route.code.split(":");
 /* Each app's share image is a rendering of its window (public/images/og/app-*.png);
    the pages inside an app share it. */
-const appOf: Record<string, string> = { bookmarks: "archive", picture: "gallery", volume: "library", record: "vinyl", figure: "science", experiment: "labs" };
+const appOf: Record<string, string> = { bookmarks: "archive", picture: "gallery", volume: "library", record: "vinyl", figure: "figures", experiment: "labs" };
 const image = `/images/og/app-${appOf[kind] ?? kind}.png`;
 ---
 

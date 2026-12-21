@@ -1,5 +1,5 @@
 ---
-/** The Science and Labs indexes: each figure or experiment with a drawing of its first view. */
+/** The Figures and Labs indexes: each figure or experiment with a drawing of its first view. */
 import ViewLink from "../ViewLink.astro";
 import Glyph from "../Glyph.astro";
 import Figure from "../Figure.astro";
@@ -9,7 +9,7 @@ import { labDefaults, labsData } from "../../../desktop/shared/labs";
 import { pad } from "../lib";
 
 interface Props {
-  mode: "science" | "labs";
+  mode: "figures" | "labs";
 }
 const labs = Astro.props.mode === "labs";
 const items = labs ? labsData : figurePlates;

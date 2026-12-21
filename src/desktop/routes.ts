@@ -15,7 +15,6 @@ export interface DesktopRoute {
   description: string;
 }
 
-const FIGURE_SLUGS = ["torus-knots", "lissajous-curves", "mobius-strip"];
 
 export function desktopRoutes(source: Source): DesktopRoute[] {
   const site = " | Kurtis Kemple";
@@ -54,10 +53,10 @@ export function desktopRoutes(source: Source): DesktopRoute[] {
       description: "A groovebox in the browser: four machines, sixteen steps, hold-to-play effects. Save a link or download a WAV.",
     },
     {
-      code: "science",
-      path: "/science/",
-      title: "Science" + site,
-      description: "Interactive figures: torus knots, Lissajous curves and the Möbius strip.",
+      code: "figures",
+      path: "/figures/",
+      title: "Figures" + site,
+      description: "Interactive figures to turn and tune: knots, surfaces, fibrations, attractors and shells.",
     },
     {
       code: "labs",
@@ -121,11 +120,11 @@ export function desktopRoutes(source: Source): DesktopRoute[] {
       description: `${title} by ${artist} (${year}) in Kurtis Kemple’s vinyl collection.`,
     });
   });
-  source.science.forEach((figure, i) => {
+  source.figures.forEach((figure, i) => {
     routes.push({
       code: `figure:${i}`,
-      path: `/science/${FIGURE_SLUGS[i]}/`,
-      title: `${figure.title} | Science${site}`,
+      path: `/figures/${figure.slug}/`,
+      title: `${figure.title} | Figures${site}`,
       description: figure.desc,
     });
   });
