@@ -11,7 +11,7 @@ import Library from "./views/Library.astro";
 import Volume from "./views/Volume.astro";
 import Vinyl from "./views/Vinyl.astro";
 import Record from "./views/Record.astro";
-import SoundLab from "./views/SoundLab.astro";
+import Groovebox from "./views/Groovebox.astro";
 import Projects from "./views/Projects.astro";
 import FigurePage from "./views/FigurePage.astro";
 import Experiment from "./views/Experiment.astro";
@@ -37,7 +37,7 @@ const n = Number(key);
 {kind === "volume" && <Volume id={key} />}
 {kind === "vinyl" && <Vinyl />}
 {kind === "record" && <Record i={n} />}
-{kind === "soundlab" && <SoundLab />}
+{kind === "groovebox" && <Groovebox />}
 {(kind === "science" || kind === "labs") && <Projects mode={kind} />}
 {kind === "figure" && <FigurePage n={n} />}
 {kind === "experiment" && <Experiment n={n} />}

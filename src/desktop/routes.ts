@@ -48,9 +48,9 @@ export function desktopRoutes(source: Source): DesktopRoute[] {
       description: "Kurtis Kemple’s vinyl collection: dig through the crate and spin a record.",
     },
     {
-      code: "soundlab",
-      path: "/sound-lab/",
-      title: "Sound Lab" + site,
+      code: "groovebox",
+      path: "/groovebox/",
+      title: "Groovebox" + site,
       description: "A groovebox in the browser: four machines, sixteen steps, hold-to-play effects. Save a link or download a WAV.",
     },
     {
