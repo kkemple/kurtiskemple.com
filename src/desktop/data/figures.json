@@ -248,7 +248,7 @@
         0,
         90,
         1,
-        35
+        0
       ],
       [
         "Reach v",
@@ -263,8 +263,8 @@
       ""
     ],
     "view": [
-      0.5,
-      0.38
+      0.2,
+      0.88
     ]
   },
   {
@@ -273,8 +273,8 @@
     "title": "Spherical harmonics",
     "name": "Vibrating sphere",
     "type": "Mathematical physics",
-    "desc": "The ways a sphere can vibrate, and the shapes of atomic orbitals. The degree l sets how many nodal lines cross the surface, and the order m sets how many run through the poles. White lobes are positive, blue negative.",
-    "formula": "r(θ, φ) = |Pₗᵐ(cos θ) cos mφ|<br>m ≤ l",
+    "desc": "The ways a sphere can vibrate, and the shapes of atomic orbitals. The degree l sets how many nodal lines cross the surface, and the order m sets how many run through the poles. The green nodal lines stay still while white bulges out and blue dents in.",
+    "formula": "r(θ, φ) = 1 + ε Pₗᵐ(cos θ) cos mφ<br>m ≤ l",
     "params": [
       [
         "Degree l",
