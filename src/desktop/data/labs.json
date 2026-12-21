@@ -23,7 +23,8 @@
         75
       ]
     ],
-    "note": "The edges are fixed. Each mode swaps the two frequencies of the other, so their superposition can produce a stationary pattern."
+    "note": "The edges are fixed. Each mode swaps the two frequencies of the other, so their superposition can produce a stationary pattern.",
+    "slug": "standing-waves"
   },
   {
     "title": "Maurer roses",
@@ -43,6 +44,75 @@
         71
       ]
     ],
-    "note": "The point at angle θ has radius sin(nθ). A step that divides 360° evenly visits fewer distinct angles before the path repeats."
+    "note": "The point at angle θ has radius sin(nθ). A step that divides 360° evenly visits fewer distinct angles before the path repeats.",
+    "slug": "maurer-roses"
+  },
+  {
+    "slug": "pitch-clock",
+    "title": "Pitch Clock",
+    "type": "Psychoacoustics",
+    "desc": "Follow a tone around the clock. Each lap doubles its frequency. Can you hear where the sound repeats?",
+    "note": "The Shepard–Risset glissando layers tones an octave apart. High tones fade as low ones enter. The marker follows one layer for four octaves and shows its nearest note.",
+    "params": [
+      [
+        "Seconds per octave",
+        2,
+        8,
+        4
+      ],
+      [
+        "Volume",
+        0,
+        100,
+        35
+      ]
+    ],
+    "interactive": true
+  },
+  {
+    "slug": "two-beats-a-second",
+    "title": "Two Beats a Second",
+    "type": "Acoustics",
+    "desc": "Play two nearby pitches and watch their waves drift in and out of step. Change the gap to speed up or slow down the pulse.",
+    "note": "The beat rate is the difference between the frequencies. Set the gap to zero and the pulses disappear.",
+    "params": [
+      [
+        "Lower tone",
+        110,
+        660,
+        220
+      ],
+      [
+        "Frequency gap",
+        0,
+        12,
+        2
+      ],
+      [
+        "Volume",
+        0,
+        100,
+        35
+      ]
+    ],
+    "interactive": true
+  },
+  {
+    "slug": "orbital-dust",
+    "title": "Orbital Dust",
+    "type": "Dynamical systems",
+    "desc": "Start with a shape and change one number. Every visit to the same patch of paper lays down more ink.",
+    "note": "Each point sets the next using the Peter de Jong map. Some settings send the orbit into a handful of dots. Try a small change or choose another study.",
+    "params": [],
+    "interactive": true
+  },
+  {
+    "slug": "chess-in-ink",
+    "title": "Chess in Ink",
+    "type": "Generative art",
+    "desc": "Paint a chess game one stroke at a time. Watch Bai Jinshi play Ding Liren in 2017, or open a game of your own.",
+    "note": "White paints in vermilion and Black in indigo. When a player castles, the king moves first and the rook follows. The board fades after the final stroke.",
+    "params": [],
+    "interactive": true
   }
 ]

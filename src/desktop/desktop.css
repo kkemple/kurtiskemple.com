@@ -2527,7 +2527,7 @@ main {
   border-bottom: 1.5px solid;
 }
 
-.labRow>svg {
+.labRow>:is(svg,.labCover) {
   width: 100%;
   background: #204a43;
   color: #b0ffd4;
@@ -2535,7 +2535,7 @@ main {
   border-radius: 4px;
 }
 
-.labRow:last-child>svg {
+.labRow[data-lab="1"]>svg {
   background: #163995;
   color: #d6ff8a;
 }
@@ -3122,7 +3122,7 @@ main {
   #labs:not(.enlarged) .labRow:last-child {
     border-top: 1px solid var(--rule);
   }
-  #labs:not(.enlarged) .labRow svg {
+  #labs:not(.enlarged) .labRow :is(svg,.labCover) {
     max-height: 100%;
     min-height: 0;
     width: 100%;
@@ -4030,7 +4030,7 @@ main {
   background: #14463f;
 }
 
-#labs .labRow:last-child>svg,.labColor1 {
+#labs .labRow[data-lab="1"]>svg,.labColor1 {
   background: #462345;
 }
 
@@ -4038,7 +4038,7 @@ main {
   letter-spacing: -.045em;
 }
 
-#labs .labRow:hover svg {
+#labs .labRow:hover :is(svg,.labCover) {
   filter: brightness(1.22);
 }
 
@@ -4109,6 +4109,24 @@ main {
   background-color: #123990;
   background-image: linear-gradient(90deg,#bfd9ff12 1px,transparent 1px),linear-gradient(#bfd9ff12 1px,transparent 1px);
   background-size: 20px 20px;
+}
+
+.labRow .labCover,.projectPic:has(.labCover) {
+  background: #080b17;
+}
+
+.projectPic:has(.labCover.paper) {
+  background: #f7efda;
+}
+
+.projectPic .labCover {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.labRow .labCover {
+  height: auto;
 }
 
 .labColor0 {
@@ -6158,7 +6176,7 @@ main {
 #app-science .sectionBack {
 }
 
-/* Labs — two experiments on graph paper */
+/* Labs */
 
 #app-labs .content {
   background-size: 13px 13px;
@@ -6231,7 +6249,7 @@ main {
   box-shadow: 2px 2px #254e3d;
 }
 
-#app-labs .toolBtns button:last-child {
+#app-labs .toolBtns button:not(:first-child) {
   background: #ade7ae;
 }
 

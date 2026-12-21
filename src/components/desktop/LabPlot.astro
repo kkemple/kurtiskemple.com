@@ -1,6 +1,6 @@
 ---
 import Shapes from "./Shapes.astro";
-import { plotLab } from "../../desktop/shared/labs";
+import { labsData, plotLab } from "../../desktop/shared/labs";
 
 interface Props {
   n: number;
@@ -8,7 +8,12 @@ interface Props {
   size?: number;
 }
 const { n, args, size } = Astro.props;
-const plot = plotLab(n, args, size);
+const lab = labsData[n];
+const plot = "interactive" in lab ? null : plotLab(n, args, size);
 ---
 
-<svg viewBox="0 0 400 400" {...plot.svg}><Shapes shapes={plot.shapes} /></svg>
+{plot ? (
+  <svg viewBox="0 0 400 400" {...plot.svg}><Shapes shapes={plot.shapes} /></svg>
+) : (
+  <img class:list={["labCover", {paper: lab.slug === "chess-in-ink" || lab.slug === "orbital-dust"}]} width="600" height="600" loading="lazy" alt="" src={`/images/labs/${lab.slug}.webp`} />
+)}

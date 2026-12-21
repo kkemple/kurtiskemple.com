@@ -1,36 +1,36 @@
 ---
-/** A Labs experiment at its starting pattern. The desktop redraws it as the sliders move. */
-import Key from "../Key.astro";
+/**
+ * A Labs experiment. Each is a React island (src/labs/components): the slider
+ * plots share PlotLab; each live experiment, which draws on a canvas and may
+ * play sound, has its own, so a page loads only the code it runs.
+ */
 import SectionBack from "../SectionBack.astro";
-import LabPlot from "../LabPlot.astro";
-import Controls from "../Controls.astro";
-import { labDefaults, labPresets, labsData } from "../../../desktop/shared/labs";
+import PlotLab from "../../../labs/components/PlotLab";
+import PitchClock from "../../../labs/components/PitchClock";
+import TwoBeats from "../../../labs/components/TwoBeats";
+import OrbitalDust from "../../../labs/components/OrbitalDust";
+import ChessInInk from "../../../labs/components/ChessInInk";
+import { labsData } from "../../../desktop/shared/labs";
 
 interface Props {
   n: number;
 }
 const { n } = Astro.props;
 const lab = labsData[n];
-const values = labDefaults(n);
 ---
 
 <section class="appPage collection instrument">
   <SectionBack parent="labs" label="Labs" />
   <h2 class="appTitle">{lab.title}</h2>
-  <div class="toolSplit">
-    <div class={`plotArea labColor${n}`} id="labPlot" role="img" aria-label={lab.title}><LabPlot n={n} args={values} /></div>
-    <div class="params">
-      <p>{lab.desc}</p>
-      <div class="presetStrip" aria-label="Starting patterns">
-        {
-          labPresets[n].map((a, i) => (
-            <Key action={`labPreset:${i}`} class="patternChoice" label={`Pattern ${i + 1}, ${a.join(", ")}`} pressed={a.join() === values.join()}><LabPlot n={n} args={a} size={38} /></Key>
-          ))
-        }
-      </div>
-      <Controls params={lab.params} values={values} prefix="lab" />
-      <div class="toolBtns"><Key action="labReset">Reset</Key><Key action="labSave">Save SVG ↓</Key></div>
-      <p class="fineNote">{lab.note}</p>
-    </div>
-  </div>
+  {lab.slug === "pitch-clock" ? (
+    <PitchClock n={n} client:load />
+  ) : lab.slug === "two-beats-a-second" ? (
+    <TwoBeats n={n} client:load />
+  ) : lab.slug === "orbital-dust" ? (
+    <OrbitalDust n={n} client:load />
+  ) : lab.slug === "chess-in-ink" ? (
+    <ChessInInk n={n} client:load />
+  ) : (
+    <PlotLab n={n} client:load />
+  )}
 </section>

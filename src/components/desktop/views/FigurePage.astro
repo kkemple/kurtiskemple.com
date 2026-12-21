@@ -28,7 +28,7 @@ const fig = diagram(n, state);
       <p>{p.desc}</p>
       <div class="mathBlock" set:html={p.formula} />
       <Controls params={p.params} values={state.params} labels={state.params.map((v, k) => paramLabel(n, k, v))} />
-      <div class="toolBtns"><Key action="figSpin" class="figSpin" pressed={false}>Play</Key><Key action="figGrid" class="figGrid" pressed={true}>Guides</Key><Key action="figReset">Reset</Key><Key action="figSave" label="Save figure as SVG">SVG ↓</Key></div>
+      <div class="toolBtns"><Key action="figSpin" class="figSpin" pressed={false}>Play</Key><Key action="figGrid" class="figGrid" pressed={true}>Guides</Key><Key action="figReset">Reset</Key><Key action="figSave" label="Save figure as SVG">SVG ↓</Key><Key action="figSaveJpg" label="Save figure as JPG">JPG ↓</Key></div>
       <p class="fineNote">Drag the figure or use the arrow keys to rotate it.</p>
     </div>
   </div>

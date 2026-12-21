@@ -15,7 +15,6 @@ import vinyl from "../data/vinyl-records.json";
 import { photographs } from "../data/photography";
 import briefs from "./data/current-reading.json";
 import episode from "./data/episode.json";
-import labPresets from "./data/lab-presets.json";
 import labs from "./data/labs.json";
 import links from "./data/links.json";
 import photoOrder from "./data/photo-order.json";
@@ -142,7 +141,6 @@ async function buildBase() {
     links: { ...links, archive: "/blog", photos: "/photography" },
     episode: { ...episode, src: "/images/profile-pc/that-wasnt-the-plan.webp" },
     labs,
-    presets: labPresets,
     science,
     essays: { metrics: bySlug("developer-advocates-guide-to-metrics-and-reporting") },
   };

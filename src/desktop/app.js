@@ -7,8 +7,8 @@
  * this script render into the same SVG elements.
  */
 import { drawShapes } from './shared/shapes';
+import { saveJPG, saveSVG } from './shared/save';
 import { diagram, figureDefaults, figureDownload, figureNumbers, paramLabel } from './shared/figures';
-import { labDownload, plotLab } from './shared/labs';
 import { getState as grooveState, stopGroove, subscribe as onGroove } from '../groovebox/store';
 import { initVinyl, mountVinyl, mountVinylMini, stopVinyl } from '../vinyl/mount';
 import { appFor, initialOrder, parentView as sectionsParent, sections as sections6, startOpen, viewTitles as menus } from './shared/desk';
@@ -425,7 +425,6 @@ function afterPage(view, node) {
   if (view === 'vinyl') mountVinyl(node);
   if (view === 'record') mountVinyl(node, id);
   if (view === 'figure') figures6.mount(id);
-  if (view === 'experiment') labMount(id);
   if (view === 'archive' || view === 'bookmarks') writingInit();
   if (view === 'read') {
     returnToWriting(node);
@@ -734,8 +733,12 @@ const Science = (() => {
       sync();
     }
     if (k === 'reset') select(plate, true);
-    if (k === 'save')
-      saveSVG(figureFile(surface.querySelector('svg')), 'Kemple-Fig-' + figureNumbers[plate] + '-' + plates[plate].title.replaceAll(' ', '-'));
+    if (k === 'save' || k === 'saveJpg') {
+      const file = figureFile(surface.querySelector('svg')),
+        name = 'Kemple-Fig-' + figureNumbers[plate] + '-' + plates[plate].title.replaceAll(' ', '-');
+      if (k === 'save') saveSVG(file, name);
+      else saveJPG(file, name, figureDownload.width, figureDownload.height);
+    }
   }
   function init() {
     root = $('#science');
@@ -782,14 +785,6 @@ function figureFile(svg) {
   file.prepend(ground);
   return new XMLSerializer().serializeToString(file);
 }
-function saveSVG(source, file) {
-  const anchor = document.createElement('a');
-  anchor.download = file + '.svg';
-  anchor.href = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml' }));
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(anchor.href), 4000);
-}
-
 /* Library */
 const shelfApp = (() => {
   const books = SOURCE.books;
@@ -925,51 +920,6 @@ initVinyl(SOURCE.vinyl, (i) => {
   writePath(true);
 });
 
-/* Labs */
-const labsData = SOURCE.labs;
-const settings6 = labsData.map((l) => l.params.map((p) => p[3]));
-const samples7 = SOURCE.presets;
-// Draw a plot into an <svg>: its shapes, and what the <svg> says it is.
-function drawPlot(svg, plot) {
-  svg.removeAttribute('aria-label');
-  svg.removeAttribute('aria-hidden');
-  for (const [k, v] of Object.entries(plot.svg)) svg.setAttribute(k, v);
-  drawShapes(svg, plot.shapes);
-}
-function labMount(n) {
-  const draw = () => {
-    $$('.patternChoice').forEach((b, j) =>
-      b.setAttribute('aria-pressed', String(samples7[n][j].join() == settings6[n].join())),
-    );
-    drawPlot($('#labPlot svg'), plotLab(n, settings6[n]));
-  };
-  settings6[n].forEach((v, k) => {
-    const control = $('#labParam' + k);
-    control.value = v;
-    $('#labReading' + k).textContent = v;
-    control.oninput = (e) => {
-      settings6[n][k] = +e.target.value;
-      $('#labReading' + k).textContent = e.target.value;
-      draw();
-    };
-  });
-  draw();
-}
-function labAct(k) {
-  const n = Number(route.split(':')[1]);
-  if (k === 'labReset') {
-    settings6[n] = labsData[n].params.map((p) => p[3]);
-    labMount(n);
-    return;
-  }
-  const { plot, ground } = labDownload(n, settings6[n]);
-  const ns = 'http://www.w3.org/2000/svg',
-    file = document.createElementNS(ns, 'svg');
-  for (const [a, v] of Object.entries({ width: 1200, height: 1200, viewBox: '0 0 400 400' })) file.setAttribute(a, v);
-  drawPlot(file, { svg: plot.svg, shapes: [{ el: 'rect', a: { width: 400, height: 400, fill: ground } }, ...plot.shapes] });
-  saveSVG(new XMLSerializer().serializeToString(file), labsData[n].title.replaceAll(' ', '-'));
-}
-
 /* Science figures */
 const figures6 = (() => {
   let plate = 0,
@@ -1073,6 +1023,8 @@ const figures6 = (() => {
       mount(plate, true);
     }
     if (k === 'figSave') saveSVG(figureFile($('#figurePlot svg')), 'Kemple-Fig-' + figureNumbers[plate]);
+    if (k === 'figSaveJpg')
+      saveJPG(figureFile($('#figurePlot svg')), 'Kemple-Fig-' + figureNumbers[plate], figureDownload.width, figureDownload.height);
     if (k === 'figSpin') {
       if (playing) stop();
       else {
@@ -1534,10 +1486,6 @@ function appAction(k, v) {
     } else category = tags[Number(v)];
     writingUpdate();
     holder.scrollTop = 0;
-  } else if (k === 'labPreset') {
-    const n = Number(route.split(':')[1]);
-    settings6[n] = [...samples7[n][Number(v)]];
-    labMount(n);
   } else return false;
   return true;
 }
@@ -1558,7 +1506,6 @@ function act(k, v) {
     $('#gallerySearch').focus({ preventScroll: true });
     return;
   }
-  if (k === 'labReset' || k === 'labSave') return labAct(k);
   if (k.startsWith('fig')) return figures6.action(k, v);
   if (k === 'bp') {
     Science.action(v);

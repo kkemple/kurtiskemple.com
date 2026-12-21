@@ -1,0 +1,34 @@
+/** The games Chess in Ink offers, by the name its menu shows. */
+export const games = [
+  {
+    name: "Bai Jinshi vs. Ding Liren · 2017",
+    pgn: `[Event "Chinese Chess League"]
+[Site "?"]
+[Date "2017.11.04"]
+[Round "18.1"]
+[White "Bai Jinshi"]
+[Black "Ding Liren"]
+[Result "0-1"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Nf3 O-O 5. Bg5 c5 6. e3 cxd4
+7. Qxd4 Nc6 8. Qd3 h6 9. Bh4 d5 10. Rd1 g5 11. Bg3 Ne4 12. Nd2 Nc5
+13. Qc2 d4 14. Nf3 e5 15. Nxe5 dxc3 16. Rxd8 cxb2+ 17. Ke2 Rxd8
+18. Qxb2 Na4 19. Qc2 Nc3+ 20. Kf3 Rd4 21. h3 h5 22. Bh2 g4+
+23. Kg3 Rd2 24. Qb3 Ne4+ 25. Kh4 Be7+ 26. Kxh5 Kg7 27. Bf4 Bf5
+28. Bh6+ Kh7 29. Qxb7 Rxf2 30. Bg5 Rh8 31. Nxf7 Bg6+ 32. Kxg4 Ne5+ 0-1`,
+  },
+  {
+    name: "Edward Lasker vs. George Thomas · 1912",
+    pgn: `[Event "City of London Chess Club"]
+[Site "London"]
+[Date "1912.??.??"]
+[White "Lasker, Edward"]
+[Black "Thomas, George"]
+[Result "1-0"]
+
+1. d4 e6 2. Nf3 f5 3. Nc3 Nf6 4. Bg5 Be7 5. Bxf6 Bxf6 6. e4 fxe4
+7. Nxe4 b6 8. Ne5 O-O 9. Bd3 Bb7 10. Qh5 Qe7 11. Qxh7+ Kxh7
+12. Nxf6+ Kh6 13. Neg4+ Kg5 14. h4+ Kf4 15. g3+ Kf3
+16. Be2+ Kg2 17. Rh2+ Kg1 18. Kd2# 1-0`,
+  },
+];

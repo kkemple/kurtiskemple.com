@@ -16,7 +16,6 @@ export interface DesktopRoute {
 }
 
 const FIGURE_SLUGS = ["torus-knots", "lissajous-curves", "mobius-strip"];
-const EXPERIMENT_SLUGS = ["standing-waves", "maurer-roses"];
 
 export function desktopRoutes(source: Source): DesktopRoute[] {
   const site = " | Kurtis Kemple";
@@ -64,7 +63,7 @@ export function desktopRoutes(source: Source): DesktopRoute[] {
       code: "labs",
       path: "/labs/",
       title: "Labs" + site,
-      description: "Standing waves and Maurer roses you can change and export.",
+      description: "Explore sound, geometry and generative art with interactive experiments and downloadable drawings.",
     },
     {
       code: "games",
@@ -133,7 +132,7 @@ export function desktopRoutes(source: Source): DesktopRoute[] {
   source.labs.forEach((lab, i) => {
     routes.push({
       code: `experiment:${i}`,
-      path: `/labs/${EXPERIMENT_SLUGS[i]}/`,
+      path: `/labs/${lab.slug}/`,
       title: `${lab.title} | Labs${site}`,
       description: lab.desc,
     });

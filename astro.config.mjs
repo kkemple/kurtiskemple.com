@@ -97,8 +97,8 @@ export default defineConfig({
         );
       },
     }),
-    // React: the Vinyl app (src/vinyl/mount.tsx) and Groovebox's islands (src/groovebox/components).
-    react({ include: ["src/vinyl/**", "src/groovebox/**"] }),
+    // React: the Vinyl app (src/vinyl/mount.tsx), Groovebox's islands (src/groovebox/components) and the Labs experiments (src/labs/components).
+    react({ include: ["src/vinyl/**", "src/groovebox/**", "src/labs/**"] }),
     reactPreambleOnEveryPage(),
   ],
   output: "static",

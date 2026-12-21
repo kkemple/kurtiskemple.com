@@ -1,4 +1,5 @@
 ---
+/** The Labs window: two experiments, picked at random on each visit. */
 import ViewLink from "../ViewLink.astro";
 import Glyph from "../Glyph.astro";
 import LabPlot from "../LabPlot.astro";
@@ -9,7 +10,14 @@ import { pad } from "../lib";
 <div class="labHome">
   {
     labsData.map((l, i) => (
-      <ViewLink code={`experiment:${i}`} class="labRow"><LabPlot n={i} args={labDefaults(i)} size={55} /><span><small>{`${l.type.toUpperCase()} / ${pad(i + 1)}`}</small><strong>{l.title}</strong></span><Glyph icon="up" /></ViewLink>
+      <ViewLink code={`experiment:${i}`} class="labRow" data-lab={i}><LabPlot n={i} args={labDefaults(i)} size={55} /><span><small>{`${l.type.toUpperCase()} / ${pad(i + 1)}`}</small><strong>{l.title}</strong></span><Glyph icon="up" /></ViewLink>
     ))
   }
 </div>
+<script is:inline>
+  // Runs as the page parses, before the window is painted: keep two rows, in order.
+  {
+    const rows = [...document.currentScript.previousElementSibling.children];
+    while (rows.length > 2) rows.splice(Math.floor(Math.random() * rows.length), 1)[0].remove();
+  }
+</script>
