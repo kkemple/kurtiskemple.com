@@ -6789,6 +6789,13 @@ main {
   color: #6e4528;
 }
 
+/* Total currently-reading count, same mono weight as the shelf-tab counts. */
+#library .pocketHead b {
+  font: 600 11px/1.22 var(--mono);
+  letter-spacing: .072em;
+  color: #6e4528;
+}
+
 .space #library.win .lrPair {
   display: grid !important;
   width: 100%;
