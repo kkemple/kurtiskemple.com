@@ -813,7 +813,7 @@ const shelfApp = (() => {
   const current = books.filter((x) => x.shelf === 'currently-reading');
   let shelf = 'all',
     search = '',
-    sortBy = 'added',
+    sortBy = 'title',
     results = [],
     view = 'grid',
     group = [];
@@ -823,6 +823,7 @@ const shelfApp = (() => {
     if (sortBy === 'author')
       diff = fold(a.authorSort || a.author).localeCompare(fold(b.authorSort || b.author));
     if (sortBy === 'rating') diff = (b.rating || 0) - (a.rating || 0);
+    // Title (the default) and every other sort's tie-break ignore a leading the/a/an.
     return diff || titleKey(a).localeCompare(titleKey(b));
   }
   function refresh() {

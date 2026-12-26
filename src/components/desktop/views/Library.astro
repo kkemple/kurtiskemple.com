@@ -1,5 +1,5 @@
 ---
-/** The library: every book, most recently added first. The desktop filters and sorts these cards in place. */
+/** The library: every book, by title first. The desktop filters and sorts these cards in place. */
 import Key from "../Key.astro";
 import ViewLink from "../ViewLink.astro";
 import FindField from "../FindField.astro";
@@ -9,11 +9,11 @@ import Stars from "../Stars.astro";
 import NowReading from "../NowReading.astro";
 import { glyph, rowsIcon } from "../../../desktop/shared/art";
 import { buildSource } from "../../../desktop/source";
-import { byAdded, credit, shelfStatus, shelves } from "../books";
+import { byTitle, credit, shelfStatus, shelves } from "../books";
 
 const { books } = await buildSource();
 const current = books.filter((b) => b.shelf === "currently-reading");
-const sorted = [...books].sort(byAdded);
+const sorted = [...books].sort(byTitle);
 ---
 
 <section class="lrMain bookRoom">
@@ -30,7 +30,7 @@ const sorted = [...books].sort(byAdded);
     <div class="lrTools">
       <div class="lrFind">
         <FindField id="lrSearch" placeholder="Title, author or ISBN" label="Search books" />
-        <select id="lrSort" aria-label="Sort books"><option value="added">Recently added</option><option value="title">Title</option><option value="author">Author</option><option value="rating">Rating</option></select>
+        <select id="lrSort" aria-label="Sort books"><option value="added">Recently added</option><option value="title" selected>Title</option><option value="author">Author</option><option value="rating">Rating</option></select>
         <div class="lrView">
           <Key action="shelfView:grid" label="Book covers" pressed={true}><Glyph icon="grid" /></Key>
           <Key action="shelfView:list" label="List view" pressed={false}><Fragment set:html={rowsIcon} /></Key>

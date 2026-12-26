@@ -33,6 +33,8 @@ export const fold = (s: unknown) =>
     .replace(/[’‘]/g, "'")
     .trim();
 const titleKey = (b: Book) => fold(b.title).replace(/^(the|an|a) /, "");
-/** The library's default order: most recently added first. */
+/** Title order, ignoring a leading the/a/an. The library's default. */
+export const byTitle = (a: Book, b: Book) => titleKey(a).localeCompare(titleKey(b));
+/** Most recently added first, then by title. */
 export const byAdded = (a: Book, b: Book) =>
-  b.dateAdded.localeCompare(a.dateAdded) || titleKey(a).localeCompare(titleKey(b));
+  b.dateAdded.localeCompare(a.dateAdded) || byTitle(a, b);

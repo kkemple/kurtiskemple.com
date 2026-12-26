@@ -190,7 +190,8 @@
     border-color: #e8cfa62a;
   }
 
-  .space #library.win #lrPocket h3 {
+  .space #library.win #lrPocket h3,
+  #library .pocketHead b {
     color: #dcbb90;
   }
 
