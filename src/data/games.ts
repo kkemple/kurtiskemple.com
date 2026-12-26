@@ -1,6 +1,7 @@
 import type { ImageMetadata } from "astro";
 import chopperOrDieShot from "../assets/games/chopper-or-die.png";
 import fleetingMomentsShot from "../assets/games/fleeting-moments.png";
+import switchbackRallyShot from "../assets/games/switchback-rally.webp";
 
 export interface Game {
   title: string;
@@ -28,5 +29,14 @@ export const fleetingMoments: Game = {
   shot: fleetingMomentsShot,
 };
 
+export const switchbackRally: Game = {
+  title: "Switchback Rally",
+  path: "/games/switchback-rally/",
+  kind: "Rally",
+  description:
+    "A 2.4 km gravel time trial through Pine Pass. Drive from the cockpit, catch the slides, and watch highlight replays of your own run.",
+  shot: switchbackRallyShot,
+};
+
 /** The Games app's list, in order. */
-export const games: Game[] = [chopperOrDie, fleetingMoments];
+export const games: Game[] = [chopperOrDie, fleetingMoments, switchbackRally];
