@@ -13,7 +13,7 @@ export interface Game {
 export const chopperOrDie: Game = {
   title: "Chopper or Die",
   path: "/games/chopper-or-die/",
-  kind: "Arcade",
+  kind: "Motorcycles",
   description:
     "An 80s skate-punk arcade ride from San Francisco to Virginia Beach. Pull wheelies, whip chains, hit every stage goal, and don't run out of gas.",
   shot: chopperOrDieShot,
