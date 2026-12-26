@@ -1,5 +1,5 @@
 ---
-import BaseHead from "../components/BaseHead.astro";
+import BaseHead from "../../components/BaseHead.astro";
 import {
   formatCombo,
   formatDistance,
@@ -20,12 +20,12 @@ import {
   MAX_HEALTH,
   VIEW_H,
   VIEW_W,
-} from "../chopper-or-die/constants";
-import { TANK_GALLONS } from "../chopper-or-die/route";
-import { role, summary } from "../data/bio";
-import { chopperOrDie } from "../data/games";
-import { requireSite } from "../site";
-import "../styles/chopper-or-die.css";
+} from "../../chopper-or-die/constants";
+import { TANK_GALLONS } from "../../chopper-or-die/route";
+import { role, summary } from "../../data/bio";
+import { chopperOrDie } from "../../data/games";
+import { requireSite } from "../../site";
+import "../../styles/chopper-or-die.css";
 
 const pageTitle = chopperOrDie.title;
 const description = chopperOrDie.description;
@@ -449,7 +449,7 @@ const jsonLd = {
       </div>
     </div>
     <script>
-      import { startChopper } from "../chopper-or-die/start";
+      import { startChopper } from "../../chopper-or-die/start";
       startChopper();
     </script>
   </body>

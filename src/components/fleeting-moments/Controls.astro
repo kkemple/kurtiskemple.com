@@ -1,0 +1,45 @@
+---
+/** Bottom chrome: aperture/shutter/ISO settings, shutter release, zoom, and album. */
+---
+
+<footer>
+  <div id="settings"></div>
+  <div class="release">
+    <button type="button" id="snap" aria-label="Take photo" title="Take photo (Space)" disabled>
+      <i data-icon="shutterButton" aria-hidden="true"></i>
+    </button>
+    <kbd>SPACE</kbd>
+  </div>
+  <div id="right">
+    <div id="zoomBox">
+      <div class="legend">
+        <i data-icon="zoom" aria-hidden="true"></i>ZOOM
+        <output id="magnification" for="zoom">1.0×</output>
+      </div>
+      <div class="range">
+        <button type="button" id="out" aria-label="Zoom out" title="Zoom out (−)">
+          <i data-icon="minus" aria-hidden="true"></i>
+        </button>
+        <input
+          id="zoom"
+          type="range"
+          min="10"
+          max="40"
+          value="10"
+          step="1"
+          aria-label="Zoom"
+          aria-valuetext="1.0 times"
+        />
+        <button type="button" id="in" aria-label="Zoom in" title="Zoom in (+)">
+          <i data-icon="plus" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+    <div class="divider" aria-hidden="true"></div>
+    <button type="button" id="album" aria-haspopup="dialog" aria-label="Album, 0 photos">
+      <span id="prints"><i data-icon="prints" aria-hidden="true"></i></span>
+      <span>Album <span id="count"></span></span>
+    </button>
+  </div>
+  <section id="popup" hidden aria-label="Adjust camera"></section>
+</footer>

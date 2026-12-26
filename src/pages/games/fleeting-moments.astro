@@ -1,0 +1,79 @@
+---
+import BaseHead from "../../components/BaseHead.astro";
+import AlbumDialog from "../../components/fleeting-moments/AlbumDialog.astro";
+import Controls from "../../components/fleeting-moments/Controls.astro";
+import Header from "../../components/fleeting-moments/Header.astro";
+import Viewfinder from "../../components/fleeting-moments/Viewfinder.astro";
+import { role, summary } from "../../data/bio";
+import { fleetingMoments } from "../../data/games";
+import { requireSite } from "../../site";
+import "../../styles/fleeting-moments.css";
+
+const pageTitle = fleetingMoments.title;
+const description = fleetingMoments.description;
+const siteUrl = requireSite(Astro.site);
+const canonicalUrl = new URL("/games/fleeting-moments/", siteUrl).href;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: pageTitle,
+  description,
+  url: canonicalUrl,
+  author: {
+    "@type": "Person",
+    name: "Kurtis Kemple",
+    description: summary,
+    jobTitle: role,
+    url: siteUrl.origin,
+  },
+};
+const fontPreloads = [
+  "/fonts/fleeting-moments/Finder.woff2",
+  "/fonts/fleeting-moments/FinderWide.woff2",
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead
+      title={`${pageTitle} | Kurtis Kemple`}
+      ogTitle={pageTitle}
+      description={description}
+      image="/images/og/fleeting-moments.png"
+      jsonLd={jsonLd}
+      preloadSiteFonts={false}
+      canonical={canonicalUrl}
+      viewport="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#17171f" />
+    {
+      fontPreloads.map((href) => (
+        <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="anonymous" />
+      ))
+    }
+    {
+      ["street", "nature", "coast", "night", "tokyo", "subjects"].map((name) => (
+        <link
+          rel="preload"
+          href={`/images/games/fleeting-moments/${name}.webp`}
+          as="image"
+          type="image/webp"
+        />
+      ))
+    }
+  </head>
+  <body>
+    <a class="visuallyHidden" href="#screen">Skip to viewfinder</a>
+    <Header />
+    <Viewfinder />
+    <Controls />
+    <div class="visuallyHidden" id="announce" role="status" aria-live="polite" aria-atomic="true"
+    ></div>
+    <AlbumDialog />
+    <script>
+      import { startFleetingMoments } from "../../fleeting-moments/start";
+      startFleetingMoments();
+    </script>
+  </body>
+</html>
