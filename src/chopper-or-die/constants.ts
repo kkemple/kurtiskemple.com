@@ -1,3 +1,4 @@
+import { tuning } from "./feel-tuning";
 import type { PlayerPose } from "./types";
 import { formatStageLabel, STAGE_COUNT, stageAt, TANK_GALLONS } from "./route";
 
@@ -20,7 +21,7 @@ export const BASE_SPEED = 7;
 export const MIN_SPEED = 4.4;
 export const MAX_SPEED = 13.5;
 const SPEED_TO_MPH = 8.5;
-const REF_FPS = 60;
+const REF_FPS = tuning.referenceHz;
 
 export function frames(dt: number): number {
   return dt * REF_FPS;
@@ -41,7 +42,7 @@ export const INITIAL_COMBO = 1;
 export const INITIAL_HEALTH = 4;
 export const MAX_HEALTH = 5;
 export const WIPEOUT_RETURN_HEALTH = 3;
-export const WIPEOUT_DELAY_S = 0.62;
+export const WIPEOUT_DELAY_S = tuning.fatalDelayS;
 export const INITIAL_STAGE_INDEX = 0;
 export const INITIAL_SPAWN_TIMER = 0.8;
 export const INITIAL_TRAFFIC_TIMER = 2.6;
@@ -144,5 +145,5 @@ export function healthPipClass(index: number, health: number): string {
 }
 
 /** How long a whip swing lasts, and the recovery before the next one. */
-export const WHIP_SWING_S = 0.28;
-export const WHIP_RECOVER_S = 0.5;
+export const WHIP_SWING_S = tuning.whipSwingS;
+export const WHIP_RECOVER_S = tuning.whipRecoveryS;

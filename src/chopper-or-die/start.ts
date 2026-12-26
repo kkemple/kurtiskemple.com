@@ -1,3 +1,4 @@
+import { control, keyboardControl, mountFeelControls } from "./feel-controls";
 import { SoundEngine } from "./audio";
 import { SAVE_KEY, TOTAL_ROUTE_MILES } from "./constants";
 import {
@@ -795,26 +796,7 @@ export function startChopper(): ReturnType<typeof createSession> {
     ) {
       event.preventDefault();
     }
-    if (code === "ArrowUp" || code === "KeyW") {
-      session.keys.up = true;
-    }
-    if (code === "ArrowDown" || code === "KeyS") {
-      session.keys.down = true;
-    }
-    if (code === "ArrowLeft" || code === "KeyA") {
-      session.keys.left = true;
-    }
-    if (code === "ArrowRight" || code === "KeyD") {
-      session.keys.right = true;
-    }
-    if (code === "Space") {
-      if (!session.keys.space) session.spacePressed = true;
-      session.keys.space = true;
-    }
-    if (code === "KeyX" || code === "ShiftLeft" || code === "ShiftRight") {
-      if (!session.keys.whip) session.whipPressed = true;
-      session.keys.whip = true;
-    }
+    keyboardControl(session, code, true, event.repeat);
     if (code === "KeyP" || code === "Escape") {
       if (session.game.mode === "paused" && restartArmedUntil > 0) {
         restartArmedUntil = 0;
@@ -853,14 +835,7 @@ export function startChopper(): ReturnType<typeof createSession> {
       holdKeyDown = false;
       cancelHold(true);
     }
-    if (code === "ArrowUp" || code === "KeyW") session.keys.up = false;
-    if (code === "ArrowDown" || code === "KeyS") session.keys.down = false;
-    if (code === "ArrowLeft" || code === "KeyA") session.keys.left = false;
-    if (code === "ArrowRight" || code === "KeyD") session.keys.right = false;
-    if (code === "Space") session.keys.space = false;
-    if (code === "KeyX" || code === "ShiftLeft" || code === "ShiftRight") {
-      session.keys.whip = false;
-    }
+    keyboardControl(session, code, false);
   });
 
   for (const node of pads) {
@@ -877,14 +852,12 @@ export function startChopper(): ReturnType<typeof createSession> {
       }
       node.classList.add("pressed");
       session.touchInput = true;
-      if (key === "space" && !session.keys.space) session.spacePressed = true;
-      if (key === "whip" && !session.keys.whip) session.whipPressed = true;
-      session.keys[key] = true;
+      control(session, key, `pad-${event.pointerId}`, true);
     };
     const up = (event: PointerEvent): void => {
       event.preventDefault();
       node.classList.remove("pressed");
-      session.keys[key] = false;
+      control(session, key, `pad-${event.pointerId}`, false);
     };
     node.addEventListener("pointerdown", down, { passive: false });
     node.addEventListener(
@@ -941,6 +914,10 @@ export function startChopper(): ReturnType<typeof createSession> {
     }
   });
 
+  const env = (import.meta as { env?: { DEV?: boolean } }).env;
+  if (env?.DEV && new URLSearchParams(window.location.search).has("feel")) {
+    mountFeelControls(session);
+  }
   const jump = readDevJump();
   if (jump != null) {
     applyDevJump(session, jump.stage, jump.p);
