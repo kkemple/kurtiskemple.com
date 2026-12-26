@@ -1,3 +1,4 @@
+import { control, keyboardControl } from "./ride-input";
 import { SoundEngine } from "./audio";
 import { SAVE_KEY, TOTAL_ROUTE_MILES } from "./constants";
 import {
@@ -8,6 +9,7 @@ import {
   confirmNewTrip,
   continueGame,
   createSession,
+  endUndo,
   persistSession,
   refreshSaveFromStorage,
   releaseAllInput,
@@ -26,7 +28,7 @@ import {
   updateHud,
   type Session,
 } from "./game";
-import { tripFinished } from "./persist";
+import { tripFinished, tripStarted } from "./persist";
 import { draw } from "./render";
 import { STAGE_COUNT, stageAt } from "./route";
 import {
@@ -168,8 +170,6 @@ function readHud(): HudNodes {
     pauseMapBtn: requireButton("pauseMapBtn"),
     pauseMuteBtn: requireButton("pauseMuteBtn"),
     pauseTitleBtn: requireButton("pauseTitleBtn"),
-    rideUndoToast: requireElement("rideUndoToast"),
-    rideUndoBtn: requireButton("rideUndoBtn"),
     tabChangedOverlay: requireElement("tabChangedOverlay"),
     tabChangedBtn: requireButton("tabChangedBtn"),
     controlsPanel: requireElement("controlsPanel"),
@@ -292,7 +292,7 @@ function syncTitle(session: Session, playButton: HTMLButtonElement): void {
     hud.newTripBtn.classList.remove("hidden");
     hud.newTripBtn.classList.add("btn-secondary");
     hud.newTripBtn.classList.remove("btn-primary");
-  } else if (valid && (save.cleared.length > 0 || save.checkpoint != null)) {
+  } else if (valid && tripStarted(save)) {
     const stageNumber = save.checkpoint?.stage ?? save.furthestStage;
     const stage = stageAt(stageNumber - 1);
     playButton.textContent = "CONTINUE";
@@ -312,16 +312,7 @@ function syncTitle(session: Session, playButton: HTMLButtonElement): void {
     hud.titleNote.classList.remove("hidden");
   }
 
-  const undo = save.undo.available;
-  hud.titleUndoToast.classList.toggle("hidden", !undo);
-  refreshRideUndo(session);
-}
-
-function refreshRideUndo(session: Session): void {
-  const riding =
-    session.game.mode === "playing" || session.game.mode === "paused";
-  const show = session.save.undo.available && riding;
-  session.hud.rideUndoToast.classList.toggle("hidden", !show);
+  hud.titleUndoToast.classList.toggle("hidden", !save.undo.available);
 }
 
 function openMap(session: Session, selected: number): void {
@@ -359,6 +350,9 @@ function updateMapCard(session: Session, selected: number): void {
   session.hud.mapRideBtn.textContent = cleared ? "RIDE AGAIN" : "RIDE";
   session.hud.mapRideBtn.dataset.stage = String(selected);
 }
+
+/** How long the title offers to undo a new trip. */
+const UNDO_OFFER_S = 10;
 
 export function startChopper(): ReturnType<typeof createSession> {
   if (started) {
@@ -422,7 +416,6 @@ export function startChopper(): ReturnType<typeof createSession> {
   const goTitle = (): void => {
     returnToTitle(session);
     syncTitle(session, playButton);
-    refreshRideUndo(session);
   };
 
   const beginPrimary = (): void => {
@@ -431,16 +424,13 @@ export function startChopper(): ReturnType<typeof createSession> {
     }
     if (
       session.saveStatus === "ok" &&
-      (session.save.cleared.length > 0 || session.save.checkpoint != null) &&
+      tripStarted(session.save) &&
       !tripFinished(session.save)
     ) {
       continueGame(session);
-    } else if (tripFinished(session.save)) {
-      startGame(session);
     } else {
       startGame(session);
     }
-    refreshRideUndo(session);
   };
 
   const cancelHold = (drain = true): void => {
@@ -484,6 +474,7 @@ export function startChopper(): ReturnType<typeof createSession> {
     hud.newTripOverlay.classList.add("hidden");
     announce(session, "New trip started. Undo is available.");
     goTitle();
+    offerUndo();
   };
 
   const tickHold = (now: number): void => {
@@ -528,6 +519,22 @@ export function startChopper(): ReturnType<typeof createSession> {
     hud.holdNewTripBtn.focus();
   };
 
+  // Undo is offered for a moment after the reset, then the toast goes.
+  let undoTimer = 0;
+  const offerUndo = (): void => {
+    window.clearTimeout(undoTimer);
+    if (!session.save.undo.available) return;
+    undoTimer = window.setTimeout(() => {
+      // A ride has already settled it, or another tab has.
+      if (session.game.mode !== "title" || !session.save.undo.available) return;
+      endUndo(session);
+      persistSession(session);
+      const focused = hud.titleUndoToast.contains(document.activeElement);
+      syncTitle(session, playButton);
+      if (focused) playButton.focus();
+    }, UNDO_OFFER_S * 1000);
+  };
+
   const performUndo = (): void => {
     if (!undoNewTrip(session)) return;
     announce(session, "Previous trip restored.");
@@ -535,6 +542,7 @@ export function startChopper(): ReturnType<typeof createSession> {
   };
 
   syncTitle(session, playButton);
+  offerUndo();
 
   const select = stageSelectNodes();
   let selectStage = 1;
@@ -611,7 +619,6 @@ export function startChopper(): ReturnType<typeof createSession> {
     if (point === undefined) return;
     select.overlay.classList.add("hidden");
     startCheatRide(session, selectStage, point.p);
-    refreshRideUndo(session);
   });
 
   playButton.addEventListener("click", beginPrimary);
@@ -628,7 +635,6 @@ export function startChopper(): ReturnType<typeof createSession> {
   hud.holdNewTripBtn.addEventListener("pointerleave", () => cancelHold(true));
   hud.holdNewTripBtn.addEventListener("pointercancel", () => cancelHold(true));
   hud.titleUndoBtn.addEventListener("click", performUndo);
-  hud.rideUndoBtn.addEventListener("click", performUndo);
 
   hud.titleMapBtn.addEventListener("click", () => {
     mapSelected = session.save.checkpoint?.stage ?? 1;
@@ -652,14 +658,12 @@ export function startChopper(): ReturnType<typeof createSession> {
     if (!stageUnlocked(session.save, stageNumber)) return;
     hud.mapOverlay.classList.add("hidden");
     rideStageFromMap(session, stageNumber);
-    refreshRideUndo(session);
   });
 
   resumeButton.addEventListener("click", () => {
     restartArmedUntil = 0;
     hud.restartStageBtn.textContent = "RESTART STAGE";
     togglePause(session);
-    refreshRideUndo(session);
   });
   hud.restartStageBtn.addEventListener("click", () => {
     const now = performance.now();
@@ -667,7 +671,6 @@ export function startChopper(): ReturnType<typeof createSession> {
       restartArmedUntil = 0;
       hud.restartStageBtn.textContent = "RESTART STAGE";
       restartCurrentStage(session);
-      refreshRideUndo(session);
       return;
     }
     restartArmedUntil = now + 4000;
@@ -689,7 +692,6 @@ export function startChopper(): ReturnType<typeof createSession> {
   victoryTitleBtn.addEventListener("click", goTitle);
   wipeoutBtn.addEventListener("click", () => {
     returnFromWipeout(session);
-    refreshRideUndo(session);
   });
   wipeoutTitleBtn.addEventListener("click", goTitle);
   nextStageButton.addEventListener("click", () => {
@@ -710,7 +712,6 @@ export function startChopper(): ReturnType<typeof createSession> {
   muteButton.addEventListener("click", toggleMute);
   pauseButton.addEventListener("click", () => {
     togglePause(session);
-    refreshRideUndo(session);
   });
   hud.tabChangedBtn.addEventListener("click", () => {
     refreshSaveFromStorage(session);
@@ -795,33 +796,13 @@ export function startChopper(): ReturnType<typeof createSession> {
     ) {
       event.preventDefault();
     }
-    if (code === "ArrowUp" || code === "KeyW") {
-      session.keys.up = true;
-    }
-    if (code === "ArrowDown" || code === "KeyS") {
-      session.keys.down = true;
-    }
-    if (code === "ArrowLeft" || code === "KeyA") {
-      session.keys.left = true;
-    }
-    if (code === "ArrowRight" || code === "KeyD") {
-      session.keys.right = true;
-    }
-    if (code === "Space") {
-      if (!session.keys.space) session.spacePressed = true;
-      session.keys.space = true;
-    }
-    if (code === "KeyX" || code === "ShiftLeft" || code === "ShiftRight") {
-      if (!session.keys.whip) session.whipPressed = true;
-      session.keys.whip = true;
-    }
+    keyboardControl(session, code, true, event.repeat);
     if (code === "KeyP" || code === "Escape") {
       if (session.game.mode === "paused" && restartArmedUntil > 0) {
         restartArmedUntil = 0;
         hud.restartStageBtn.textContent = "RESTART STAGE";
       }
       togglePause(session);
-      refreshRideUndo(session);
     }
     if (code === "KeyM") toggleMute();
     if (code === "Enter") {
@@ -831,7 +812,6 @@ export function startChopper(): ReturnType<typeof createSession> {
         startGame(session);
       } else if (session.game.mode === "gameover") {
         returnFromWipeout(session);
-        refreshRideUndo(session);
       } else if (session.game.mode === "stageClear") {
         advanceFromStageClear(session);
       } else if (session.game.mode === "rest") {
@@ -842,7 +822,6 @@ export function startChopper(): ReturnType<typeof createSession> {
         returnFromOutOfGas(session);
       } else if (session.game.mode === "paused") {
         togglePause(session);
-        refreshRideUndo(session);
       }
     }
   });
@@ -853,14 +832,7 @@ export function startChopper(): ReturnType<typeof createSession> {
       holdKeyDown = false;
       cancelHold(true);
     }
-    if (code === "ArrowUp" || code === "KeyW") session.keys.up = false;
-    if (code === "ArrowDown" || code === "KeyS") session.keys.down = false;
-    if (code === "ArrowLeft" || code === "KeyA") session.keys.left = false;
-    if (code === "ArrowRight" || code === "KeyD") session.keys.right = false;
-    if (code === "Space") session.keys.space = false;
-    if (code === "KeyX" || code === "ShiftLeft" || code === "ShiftRight") {
-      session.keys.whip = false;
-    }
+    keyboardControl(session, code, false);
   });
 
   for (const node of pads) {
@@ -877,14 +849,12 @@ export function startChopper(): ReturnType<typeof createSession> {
       }
       node.classList.add("pressed");
       session.touchInput = true;
-      if (key === "space" && !session.keys.space) session.spacePressed = true;
-      if (key === "whip" && !session.keys.whip) session.whipPressed = true;
-      session.keys[key] = true;
+      control(session, key, `pad-${event.pointerId}`, true);
     };
     const up = (event: PointerEvent): void => {
       event.preventDefault();
       node.classList.remove("pressed");
-      session.keys[key] = false;
+      control(session, key, `pad-${event.pointerId}`, false);
     };
     node.addEventListener("pointerdown", down, { passive: false });
     node.addEventListener(

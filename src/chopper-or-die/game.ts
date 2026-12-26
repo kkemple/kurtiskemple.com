@@ -1,3 +1,5 @@
+import { clearRideInput, consumeWhip, createRideInput } from "./ride-input";
+import { tuning } from "./feel-tuning";
 import { SoundEngine } from "./audio";
 import {
   at,
@@ -98,6 +100,7 @@ import {
   markStageCleared,
   persistHost,
   restartStageGoals,
+  endUndo as endUndoPersist,
   undoNewTrip as undoNewTripPersist,
   type PersistHost,
 } from "./persist";
@@ -149,8 +152,8 @@ export interface Session {
   audio: SoundEngine;
   hud: HudNodes;
   keys: InputKeys;
+  rideInput: ReturnType<typeof createRideInput>;
   spacePressed: boolean;
-  whipPressed: boolean;
   stateSigns: StateSign[];
   save: ChopperSave;
   saveStatus: SaveReadStatus;
@@ -220,6 +223,7 @@ function createGameState(): GameState {
     shakeMag: 0,
     wipeoutDelay: 0,
     spawnTimer: INITIAL_SPAWN_TIMER,
+    dropTimer: DROP_EVERY_S,
     trafficTimer: INITIAL_TRAFFIC_TIMER,
     dissolveTime: 0,
     dissolveFromIndex: 0,
@@ -276,6 +280,7 @@ function asPersistHost(session: Session): PersistHost {
       session.game.mode === "stageClear" ||
       session.game.mode === "rest" ||
       session.game.mode === "dissolve",
+    atTitle: session.game.mode === "title",
   };
 }
 
@@ -328,6 +333,7 @@ export function createSession(audio: SoundEngine, hud: HudNodes): Session {
     hiScore: readHiScore(),
     audio,
     hud,
+    rideInput: createRideInput(),
     keys: {
       up: false,
       down: false,
@@ -337,7 +343,6 @@ export function createSession(audio: SoundEngine, hud: HudNodes): Session {
       whip: false,
     },
     spacePressed: false,
-    whipPressed: false,
     stateSigns: [],
     save: initial.save,
     saveStatus: initial.status,
@@ -662,6 +667,7 @@ export function updateHud(session: Session): void {
 }
 
 function resetPlayerForRide(session: Session): void {
+  clearRideInput(session);
   session.player.x = PLAYER_START_X;
   session.player.y = PLAYER_START_Y;
   session.player.z = 0;
@@ -731,6 +737,7 @@ function beginStage(
   session.game.shakeTime = 0;
   session.game.wipeoutDelay = 0;
   session.game.spawnTimer = RUN_SPAWN_TIMER;
+  session.game.dropTimer = DROP_EVERY_S;
   session.game.trafficTimer = RUN_TRAFFIC_TIMER;
   session.game.dissolveTime = 0;
   session.game.dissolveShort = false;
@@ -754,6 +761,8 @@ function beginStage(
   hideRideOverlays(session);
   renderHealthBar(session);
   updateHud(session);
+  // Riding the new trip settles it.
+  if (!session.cheatRide) endUndo(session);
   addPopup(
     session,
     VIEW_W / 2,
@@ -836,11 +845,7 @@ export function restartCurrentStage(session: Session): void {
 /** Drop every held key and pending press, e.g. when the window loses focus
  * and the matching keyup will never arrive. */
 export function releaseAllInput(session: Session): void {
-  for (const key of Object.keys(session.keys) as (keyof Session["keys"])[]) {
-    session.keys[key] = false;
-  }
-  session.spacePressed = false;
-  session.whipPressed = false;
+  clearRideInput(session);
 }
 
 export function persistSession(session: Session): void {
@@ -865,8 +870,16 @@ export function confirmNewTrip(session: Session): { ok: boolean; message?: strin
     session.save = host.save;
     session.tripId = host.tripId;
     session.saveStatus = "ok";
+    session.wipeouts = host.save.run.wipeouts;
+    session.outOfGasCount = host.save.run.outOfGas;
   }
   return result;
+}
+
+export function endUndo(session: Session): void {
+  const host = asPersistHost(session);
+  endUndoPersist(host);
+  session.save = host.save;
 }
 
 export function undoNewTrip(session: Session): boolean {
@@ -1002,6 +1015,7 @@ export function togglePause(session: Session): void {
   // The trip was replaced in another tab; only the overlay's button leaves.
   if (!session.hud.tabChangedOverlay.classList.contains("hidden")) return;
   if (session.game.mode === "playing") {
+    clearRideInput(session);
     session.game.mode = "paused";
     session.audio.updateEngine(0, false, false);
     session.audio.stopMusic();
@@ -1010,6 +1024,7 @@ export function togglePause(session: Session): void {
     return;
   }
   if (session.game.mode === "paused") {
+    clearRideInput(session);
     session.game.mode = "playing";
     session.audio.resumeMusic();
     hideRideOverlays(session);
@@ -1488,14 +1503,16 @@ function damagePlayer(session: Session, reason = "WIPEOUT!"): void {
   renderHealthBar(session);
   session.game.combo = INITIAL_COMBO;
   session.game.comboTimer = 0;
-  session.player.wipeoutTimer = 0.85;
-  session.player.invulnTimer = 2.2;
+  clearRideInput(session, session.game.health > 0);
+  session.player.wipeoutTimer =
+    session.game.health > 0 ? tuning.nonfatalLockS : tuning.fatalLockS;
+  session.player.invulnTimer = tuning.protectionS;
   session.player.z = 0;
   session.player.vz = 0;
   session.player.wheelie = false;
   session.game.speed = Math.max(
     session.game.minSpeed,
-    session.game.speed * 0.52,
+    session.game.speed * tuning.retainedSpeedRatio,
   );
   if (session.game.health <= 0) {
     session.wipeouts += 1;
@@ -1517,7 +1534,7 @@ function randomLane(): number {
 // toward an arcade peak that gets fiercer along the trip. After the ramp,
 // waves keyed to time (not stage fraction, which made a 40-minute stage's
 // "calm opener" last 6 minutes) alternate a rush and a breather.
-const BAIL_WINDOW_S = 0.15;
+const BAIL_WINDOW_S = tuning.bailRemainingS;
 const OIL_SLIDE_S = 1.1;
 
 // Up, down, left and right pick a trick; no arrow cycles through them.
@@ -1586,12 +1603,17 @@ function weighted<T>(weights: readonly (readonly [T, number])[]): T {
 
 // Soda and wrench come at most this often, whatever the spawn rate: as a flat
 // share of spawns, fast late stages handed out soda for most of the ride.
-const SODA_GAP_S = 25;
-const WRENCH_GAP_S = 45;
+/** Seconds between the pickups that spawnDrop adds, on average. */
+const DROP_EVERY_S = 3.5;
+const SODA_GAP_S = 18;
+const WRENCH_GAP_S = 32;
 
 function nextRoadType(session: Session): RoadType {
+  return heldBack(session, rollRoadType(session));
+}
+
+function heldBack(session: Session, type: RoadType): RoadType {
   const game = session.game;
-  const type = rollRoadType(session);
   if (type === "soda") {
     if (game.sodaCooldown > 0) return "pick";
     game.sodaCooldown = SODA_GAP_S;
@@ -1652,15 +1674,36 @@ function nearStation(session: Session): boolean {
   return false;
 }
 
+function laneCrowded(session: Session, y: number, gap: number): boolean {
+  return session.entities.some(
+    (entity) =>
+      Math.abs(entity.x - (VIEW_W + 85)) < gap && Math.abs(entity.y - y) < 34,
+  );
+}
+
 function spawnAheadEntity(session: Session): void {
   if (nearStation(session)) return;
   const y = laneCenterY(randomLane());
   const type = nextRoadType(session);
-  const crowded = session.entities.some(
-    (entity) =>
-      Math.abs(entity.x - (VIEW_W + 85)) < 110 && Math.abs(entity.y - y) < 34,
+  if (laneCrowded(session, y, 110)) return;
+  pushRoadEntity(session, type, y);
+}
+
+// Pickups on their own clock, on top of the ones mixed in with the hazards.
+// Those come in droughts, and the start of stage 1 has none. A drop takes a
+// lane with room around it, so it is never bait sitting in a pothole.
+function spawnDrop(session: Session): void {
+  if (nearStation(session)) return;
+  const lanes = Array.from({ length: LANE_COUNT }, (_, lane) => laneCenterY(lane)).filter(
+    (y) => !laneCrowded(session, y, 170),
   );
-  if (crowded) return;
+  const y = lanes[Math.floor(Math.random() * lanes.length)];
+  if (y === undefined) return;
+  const type = weighted<RoadType>([["pick", 4], ["gas", 1], ["soda", 3], ["wrench", 2]]);
+  pushRoadEntity(session, heldBack(session, type), y);
+}
+
+function pushRoadEntity(session: Session, type: RoadType, y: number): void {
   session.entities.push({
     type,
     x: VIEW_W + 90,
@@ -1856,8 +1899,7 @@ export function update(session: Session, dt: number): void {
 
   // A press made off the road (paused, on a menu) must not fire on resume.
   if (game.mode !== "playing") {
-    session.spacePressed = false;
-    session.whipPressed = false;
+    clearRideInput(session);
   }
 
   if (game.mode === "title") {
@@ -1953,7 +1995,6 @@ export function update(session: Session, dt: number): void {
       game.wipeoutDelay = 0;
       showWipeout(session);
       session.spacePressed = false;
-      session.whipPressed = false;
       return;
     }
   }
@@ -1975,7 +2016,6 @@ export function update(session: Session, dt: number): void {
     if (game.sputterTimer >= SPUTTER_DURATION) {
       showOutOfGas(session);
       session.spacePressed = false;
-      session.whipPressed = false;
       return;
     }
   } else if (player.wipeoutTimer > 0) {
@@ -2015,6 +2055,7 @@ export function update(session: Session, dt: number): void {
     if (game.fuelGal <= 0) {
       game.fuelGal = 0;
       game.outOfGasPending = true;
+      clearRideInput(session, true);
       game.sputterTimer = 0.0001;
       addPopup(session, player.x, player.y - 76, "OUT OF GAS!", "#ff2a85", 16);
     }
@@ -2039,11 +2080,11 @@ export function update(session: Session, dt: number): void {
 
   if (player.wipeoutTimer <= 0) {
     // On oil the bike slides sideways and steers at half strength.
-    const steerY = player.wobbleTimer > 0 ? 125 : 250;
+    const steerY = player.wobbleTimer > 0 ? tuning.oilSteerPxPerS : tuning.steerPxPerS;
     if (keys.up) player.y -= steerY * dt;
     if (keys.down) player.y += steerY * dt;
-    if (keys.right) player.x += 120 * dt;
-    else if (keys.left) player.x -= 130 * dt;
+    if (keys.right) player.x += tuning.forwardPxPerS * dt;
+    else if (keys.left) player.x -= tuning.backPxPerS * dt;
     else player.x += (PLAYER_START_X - player.x) * 0.04 * f;
 
     if (player.wobbleTimer > 0) {
@@ -2057,31 +2098,33 @@ export function update(session: Session, dt: number): void {
 
   if (player.wipeoutTimer <= 0 && !game.outOfGasPending) {
     if (player.z === 0) {
-      if (keys.space) {
+      const tapped =
+        game.time <= session.rideInput.wheelieUntilS + tuning.clockToleranceS;
+      if (keys.space || tapped) {
         if (!player.wheelie) {
           player.wheelie = true;
           session.audio.sfxJump();
           spawnSparks(session, player.x - 42, player.y + 4, 6, "#ffd400");
         }
-        player.wheelieAngle += (-0.38 - player.wheelieAngle) * 0.22 * f;
+        player.wheelieAngle += (tuning.wheeliePitchRad - player.wheelieAngle) * tuning.wheelieBlendPerRefTick * f;
         for (let n = spawnCount(0.35, f); n > 0; n -= 1) {
           spawnSparks(session, player.x - 44, player.y + 6, 2, "#ff8800");
         }
       } else {
         player.wheelie = false;
-        player.wheelieAngle += (0 - player.wheelieAngle) * 0.22 * f;
+        player.wheelieAngle += (0 - player.wheelieAngle) * tuning.wheelieBlendPerRefTick * f;
       }
     } else {
       player.wheelie = false;
-      player.wheelieAngle += (-0.16 - player.wheelieAngle) * 0.1 * f;
+      player.wheelieAngle += (tuning.airPitchRad - player.wheelieAngle) * tuning.airBlendPerRefTick * f;
       // Space in the air does a trick; an arrow held picks which. Steering in
       // the air no longer fires tricks, since landing mid-trick is a bail.
-      if (session.spacePressed && player.trickTimer <= 0.05) {
+      if (session.spacePressed && player.trickTimer <= tuning.trickOverlapS) {
         const trick = at(TRICKS, trickIndex(keys, player.airTricks));
         player.airTricks += 1;
         player.airHadTrick = true;
         player.trickPose = trick.pose;
-        player.trickTimer = 0.45;
+        player.trickTimer = tuning.trickDurationS;
         bumpCombo(session);
         addPoints(session, trick.pts, trick.call, "#ffd400");
         addPopup(
@@ -2099,7 +2142,7 @@ export function update(session: Session, dt: number): void {
 
     // A short recovery after each swing; mashing X kept the whip out
     // permanently.
-    if (session.whipPressed && player.whipTimer <= 0 && player.whipCooldown <= 0) {
+    if (consumeWhip(session)) {
       player.whipTimer = WHIP_SWING_S;
       player.whipCooldown = WHIP_SWING_S + WHIP_RECOVER_S;
       session.audio.sfxWhip();
@@ -2107,15 +2150,24 @@ export function update(session: Session, dt: number): void {
   }
 
   if (player.z > 0 || player.vz > 0) {
-    player.z += player.vz * dt;
-    player.vz -= 780 * dt;
+    // The same arc at any frame rate: the one that stepping at the reference
+    // rate used to draw, a parabola with an extra half-tick of launch speed.
+    const g = tuning.gravityPxPerS2;
+    const startZ = player.z;
+    const v = player.vz + g / (2 * tuning.referenceHz);
+    player.z += (v - (g * dt) / 2) * dt;
+    player.vz -= g * dt;
     if (player.z <= 0) {
       player.z = 0;
       const impact = Math.abs(player.vz);
       player.vz = 0;
       // Landing while a trick is still being held is a bail: combo and speed
       // go, health doesn't.
-      const bailed = player.trickTimer > BAIL_WINDOW_S;
+      // The timer already ran for the whole tick, so give back the part after
+      // the wheels touched down.
+      const contactS = (v + Math.sqrt(v * v + 2 * g * startZ)) / g;
+      const bailed =
+        player.trickTimer + Math.max(0, dt - contactS) > BAIL_WINDOW_S + tuning.clockToleranceS;
       player.trickPose = "none";
       player.trickTimer = 0;
       player.airTricks = 0;
@@ -2157,6 +2209,12 @@ export function update(session: Session, dt: number): void {
   if (game.spawnTimer <= 0) {
     spawnAheadEntity(session);
     game.spawnTimer = rand(pace.spawn * 0.72, pace.spawn * 1.28);
+  }
+
+  game.dropTimer -= dt;
+  if (game.dropTimer <= 0) {
+    spawnDrop(session);
+    game.dropTimer = rand(DROP_EVERY_S * 0.72, DROP_EVERY_S * 1.28);
   }
 
   game.trafficTimer -= dt;
@@ -2285,8 +2343,9 @@ export function update(session: Session, dt: number): void {
       if (entity.type === "ramp") {
         if (player.z < 20) {
           entity.hit = true;
-          player.vz = 335 + game.speed * 18;
-          player.z = 4;
+          session.rideInput.wheelieUntilS = -Infinity;
+          player.vz = tuning.rampBasePxPerS + game.speed * tuning.rampGainPxPerSPerSpeedUnit;
+          player.z = tuning.rampStartPx;
           player.airHadTrick = false;
           session.audio.sfxJump();
           spawnSparks(session, player.x - 30, player.y, 10, "#ffd400");
@@ -2429,5 +2488,4 @@ export function update(session: Session, dt: number): void {
   updateHud(session);
 
   session.spacePressed = false;
-  session.whipPressed = false;
 }

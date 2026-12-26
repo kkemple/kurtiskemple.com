@@ -9,6 +9,7 @@ import {
   VIEW_H,
   VIEW_W,
   WHIP_RECOVER_S,
+  WHIP_SWING_S,
 } from "./constants";
 import {
   dissolveLayerWeight,
@@ -851,6 +852,88 @@ function drawPickupBadge(ctx: CanvasRenderingContext2D, ring: string, radius = 2
   ctx.stroke();
 }
 
+const WHIP_LINKS = 10;
+const WHIP_LINK_LEN = 6;
+
+/** Angle of the throw, `u` through the swing: from up behind the helmet, over
+ * the top and out ahead in the first third, then sagging. 0 points ahead. */
+function whipAngle(u: number): number {
+  const thrown = 1 - (1 - Math.max(0, Math.min(1, u / 0.34))) ** 3;
+  const sag = Math.max(0, (u - 0.5) / 0.5);
+  return -2.3 + 2.4 * thrown + 0.55 * sag * sag;
+}
+
+/** The rider's near arm throwing the chain, in the rider's own space. Each
+ * link trails the one before it, so the chain cracks out from the hand.
+ * `level` undoes a trick pose's tilt so the chain still lands ahead. */
+function drawWhip(ctx: CanvasRenderingContext2D, u: number, outline: string, level: number): void {
+  const shoulder = { x: -10, y: -38 };
+  const arm = whipAngle(u + 0.06) + level;
+  const elbow = { x: shoulder.x + Math.cos(arm + 0.35) * 10, y: shoulder.y + Math.sin(arm + 0.35) * 10 };
+  const hand = { x: elbow.x + Math.cos(arm - 0.2) * 11, y: elbow.y + Math.sin(arm - 0.2) * 11 };
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  let { x, y } = hand;
+  const links = Array.from({ length: WHIP_LINKS }, (_, i) => {
+    const angle = whipAngle(u - (i / WHIP_LINKS) * 0.16) + level;
+    const link = { x, y, angle };
+    x += Math.cos(angle) * WHIP_LINK_LEN;
+    y += Math.sin(angle) * WHIP_LINK_LEN;
+    return link;
+  });
+
+  // One dark edge behind the whole chain, then links alternately face-on and
+  // edge-on, as a real chain hangs.
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(hand.x, hand.y);
+  for (const link of links.slice(1)) ctx.lineTo(link.x, link.y);
+  ctx.lineTo(x, y);
+  ctx.stroke();
+  links.forEach((link, i) => {
+    ctx.save();
+    ctx.translate(link.x, link.y);
+    ctx.rotate(link.angle);
+    ctx.strokeStyle = i % 2 === 0 ? "#f1f5f9" : "#94a3b8";
+    ctx.lineWidth = i % 2 === 0 ? 1.5 : 2.5;
+    ctx.beginPath();
+    if (i % 2 === 0) ctx.ellipse(WHIP_LINK_LEN / 2, 0, 4, 2.4, 0, 0, Math.PI * 2);
+    else {
+      ctx.moveTo(1, 0);
+      ctx.lineTo(WHIP_LINK_LEN - 1, 0);
+    }
+    ctx.stroke();
+    ctx.restore();
+  });
+  // A weight on the end.
+  ctx.fillStyle = "#cbd5e1";
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = OUTLINE_W;
+  ctx.beginPath();
+  ctx.arc(x, y, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  const drawArm = (color: string, width: number): void => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(shoulder.x, shoulder.y);
+    ctx.lineTo(elbow.x, elbow.y);
+    ctx.lineTo(hand.x, hand.y);
+    ctx.stroke();
+  };
+  drawArm(outline, 7);
+  drawArm("#f2be96", 4.5);
+  ctx.fillStyle = INK;
+  ctx.fillRect(hand.x - 3, hand.y - 3, 6, 6);
+  ctx.restore();
+}
+
 function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): void {
   const { game, player } = state;
   // While invulnerable the bike flickers dim rather than vanishing, so you can
@@ -1071,24 +1154,12 @@ function drawPlayerChopper(ctx: CanvasRenderingContext2D, state: DrawState): voi
   ctx.beginPath();
   ctx.arc(-11, -55, 7, Math.PI * 1.05, Math.PI * 1.85);
   ctx.stroke();
+  if (player.whipTimer > 0) {
+    drawWhip(ctx, 1 - player.whipTimer / WHIP_SWING_S, outline, player.trickPose === "superman" ? 0.45 : 0);
+  }
   ctx.restore();
 
-  if (player.whipTimer > 0) {
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(4, -28);
-    ctx.lineTo(58, -16);
-    ctx.stroke();
-    ctx.strokeStyle = "#e2e8f0";
-    ctx.lineWidth = 3;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    ctx.moveTo(4, -28);
-    ctx.lineTo(58, -16);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  } else if (player.whipCooldown > 0) {
+  if (player.whipTimer <= 0 && player.whipCooldown > 0) {
     // The whip is recovering: a small bar under the bike fills back up.
     const ready = 1 - player.whipCooldown / WHIP_RECOVER_S;
     ctx.fillStyle = outline;

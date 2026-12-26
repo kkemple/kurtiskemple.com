@@ -42,6 +42,8 @@ export interface PersistHost {
   practice: boolean;
   /** The current stage was just cleared and the next has not begun yet. */
   betweenStages: boolean;
+  /** No ride is under way: the game state is left over from the last one. */
+  atTitle: boolean;
 }
 
 function stageKey(stageNumber: number): string {
@@ -136,6 +138,9 @@ export function checkpointFromSave(
 }
 
 function syncSaveFromHost(host: PersistHost): ChopperSave {
+  // Saving here (a hidden tab, the mute button) must not write the last ride,
+  // or a blank one just after loading, over the trip.
+  if (host.atTitle) return host.save;
   const stageNumber = host.stageIndex + 1;
   const stage = stageAt(host.stageIndex);
   const goals = { ...host.save.goals };
@@ -277,6 +282,24 @@ export function undoNewTrip(host: PersistHost): boolean {
   host.save = createFreshSave();
   host.tripId = host.save.tripId;
   return true;
+}
+
+/** The chance to undo a new trip is over: forget the trip it replaced. */
+export function endUndo(host: PersistHost): void {
+  if (!host.save.undo.available) return;
+  host.save = { ...host.save, undo: { ...host.save.undo, available: false } };
+  deletePrev();
+}
+
+/** Whether there is anything to continue. A new trip already has a checkpoint
+ * at the start of stage 1, so a checkpoint alone doesn't count. */
+export function tripStarted(save: ChopperSave): boolean {
+  if (save.cleared.length > 0 || save.run.score > 0) return true;
+  const cp = save.checkpoint;
+  if (cp != null && (cp.stage > 1 || cp.kind !== "start")) return true;
+  return Object.values(save.goals).some(
+    (goal) => goal.done.includes(true) || goal.counts.some((count) => count > 0),
+  );
 }
 
 export function tripFinished(save: ChopperSave): boolean {
