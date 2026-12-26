@@ -1,0 +1,64 @@
+---
+/**
+ * Switchback Rally: full-viewport custom element hosting the canvas race.
+ * Cover art is resolved by Astro so the game can load a hashed static URL.
+ */
+import cover from "./switchback/pine.webp";
+
+interface Props {
+  label?: string;
+  class?: string;
+}
+
+const { label = "Switchback Rally", class: className } = Astro.props;
+---
+
+<main id="rally" class="rally-shell">
+  <switchback-rally
+    class={className}
+    cover={cover.src}
+    aria-label={label}
+    role="region"
+  ></switchback-rally>
+  <noscript>
+    <p class="rally-noscript">
+      Enable JavaScript to drive Pine Pass in Switchback Rally — a 2.4 km gravel
+      time trial with cockpit driving and highlight replays.
+    </p>
+  </noscript>
+</main>
+
+<script>
+  import "./switchback/game.js";
+</script>
+
+<style>
+  .rally-shell {
+    margin: 0;
+    min-height: 100dvh;
+    background: #071422;
+    color: #e8eef8;
+  }
+
+  switchback-rally {
+    display: block;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    aspect-ratio: auto;
+    background: #071422;
+  }
+
+  .rally-noscript {
+    margin: 0;
+    padding: clamp(24px, 6vw, 48px);
+    max-width: 42rem;
+    font: 1rem/1.5 system-ui, sans-serif;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    switchback-rally {
+      scroll-behavior: auto;
+    }
+  }
+</style>
