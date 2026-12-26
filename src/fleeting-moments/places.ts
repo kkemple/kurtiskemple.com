@@ -1,6 +1,8 @@
+export type SceneArt = "street" | "nature" | "coast" | "night" | "tokyo"
+
 export type Place = {
   name: string
-  art: string
+  art: SceneArt
   base: number[]
   aim: number[]
   label: string

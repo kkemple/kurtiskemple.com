@@ -68,7 +68,8 @@ export function desktopRoutes(source: Source): DesktopRoute[] {
       code: "games",
       path: "/games/",
       title: "Games" + site,
-      description: "Games by Kurtis Kemple, starting with Chopper or Die, an 80s skate-punk arcade ride.",
+      description:
+        "Games by Kurtis Kemple — Chopper or Die, an 80s skate-punk arcade ride, and Fleeting Moments, a pixel photography game.",
     },
     {
       code: "about",

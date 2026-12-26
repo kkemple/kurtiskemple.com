@@ -1,0 +1,51 @@
+---
+/** Camera viewfinder: canvas scene, framing overlays, exposure meter, and status. */
+---
+
+<main id="finder" aria-label="Viewfinder">
+  <canvas
+    id="screen"
+    tabindex="0"
+    aria-label="Camera scene. Drag or use arrow keys to frame. Tap to focus. Space takes a photo."
+  ></canvas>
+  <div class="shading" aria-hidden="true"></div>
+  <div id="grid" hidden aria-hidden="true"></div>
+  <div class="edges">
+    <div class="corners" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+    <button
+      type="button"
+      class="onPhoto"
+      id="expand"
+      title="Hide controls (H)"
+      aria-label="Hide controls"
+      aria-pressed="false"
+    >
+      <i data-icon="expand" aria-hidden="true"></i>
+    </button>
+    <div id="info" aria-hidden="true"><span>M</span> <span id="focal">35mm</span></div>
+    <div
+      id="meter"
+      role="meter"
+      aria-label="Exposure"
+      aria-valuemin="-3"
+      aria-valuemax="3"
+      aria-valuenow="0"
+      aria-valuetext="Balanced exposure"
+    >
+      <div id="numbers" aria-hidden="true">
+        <span>−3</span><span>2</span><span>1</span><span>0</span><span>1</span><span>2</span><span>+3</span>
+      </div>
+      <div id="ticks" aria-hidden="true"></div>
+      <div id="needle" aria-hidden="true"></div>
+    </div>
+    <div id="af" aria-hidden="true"><i data-icon="focus"></i>AF-S</div>
+  </div>
+  <div id="focus" aria-hidden="true">
+    <div class="corners"><b></b><b></b><b></b><b></b></div>
+    <em></em>
+  </div>
+  <div id="flash" aria-hidden="true"></div>
+  <button type="button" id="receipt" class="onPhoto" hidden></button>
+  <div role="status" id="notice" hidden></div>
+  <div id="loading" role="status">Loading scene…</div>
+</main>

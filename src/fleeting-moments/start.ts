@@ -23,21 +23,27 @@ export function startFleetingMoments(): void {
   const world=places.map((p,i)=>new Habitat(i))
   const presets=places.map(p=>[...p.base])
   let muted=read('-muted',false),current=0,activeSetting=-1,view={},ready=false,dialogMode=''
+  let panelOpener=null
+  const reducedMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches
   setMuted(muted)
   // Keep full photographs in browser storage without using the small settings quota.
   let previous=0,lastCapture=-Infinity,receiptTimer,noticeTimer,focusTimer
   const subjects=new Image()
+  subjects.decoding='async'
   subjects.onload=()=>{
    lens.actors=subjects
    if(images[current].complete&&images[current].naturalWidth)showScene()
   }
   subjects.onerror=()=>{$('loading').textContent='The character artwork could not load.'}
   subjects.src=subjectsSrc
+  if(subjects.decode)subjects.decode().catch(()=>{})
   const images=places.map((p,i)=>{
    const img=new Image()
+   img.decoding='async'
    img.onload=()=>{if(current===i)showScene()}
    img.onerror=()=>{if(current===i){$('loading').textContent='This scene did not load. Choose another location.'}}
    img.src=sceneArt[p.art]
+   if(img.decode)img.decode().catch(()=>{})
    return img
   })
   const place=()=>places[current],habitat=()=>world[current],values=()=>presets[current]
@@ -57,9 +63,9 @@ export function startFleetingMoments(): void {
   }
   function markFocus(lock=false){
    $('focus').style.left=(view.fx*100)+'%';$('focus').style.top=(view.fy*100)+'%'
-   $('focus').classList.toggle('lock',lock)
+   $('focus').classList.toggle('lock',lock&&!reducedMotion())
    clearTimeout(focusTimer)
-   if(lock)focusTimer=setTimeout(()=>$('focus').classList.remove('lock'),850)
+   if(lock&&!reducedMotion())focusTimer=setTimeout(()=>$('focus').classList.remove('lock'),850)
   }
   function setZoom(z,px=.5,py=.5){
    const ratio=clamp(Math.round(z*10)/10,1,4)
@@ -100,7 +106,7 @@ export function startFleetingMoments(): void {
    activeSetting=index
    const setting=settings[index],currentValue=values()[index]
    $('setting'+index).setAttribute('aria-expanded','true')
-   $('popup').innerHTML='<div class="popupIntro"><span>'+setting.name+'</span><button class="link" id="reset">Reset all</button></div><p>'+setting.hint+'</p><div class="options">'+setting.values.map((_,j)=>'<button class="option '+(j===currentValue?'chosen':'')+'" aria-pressed="'+(j===currentValue)+'">'+valueAt(index,j)+'</button>').join('')+'</div>'
+   $('popup').innerHTML='<div class="popupIntro"><span>'+setting.name+'</span><button type="button" class="link" id="reset">Reset all</button></div><p>'+setting.hint+'</p><div class="options">'+setting.values.map((_,j)=>'<button type="button" class="option '+(j===currentValue?'chosen':'')+'" aria-pressed="'+(j===currentValue)+'">'+valueAt(index,j)+'</button>').join('')+'</div>'
    $('popup').hidden=false
    $('popup').querySelectorAll('.option').forEach((button,j)=>button.onclick=()=>{
      values()[index]=j;sound('dial');updateControls();showPopup(index)
@@ -218,8 +224,9 @@ export function startFleetingMoments(): void {
    if(!canSave)notice('Session only. Download favorites before closing.')
   }
   let pending=null
-  function openPanel(title,html,mode){
+  function openPanel(title,html,mode,opener){
    closePopup();$('receipt').hidden=true
+   if(!$('modal').open)panelOpener=opener||document.activeElement
    dialogMode=mode
    $('modal').className=mode;$('title').textContent=title;$('contents').innerHTML=html
    if(!$('modal').open)$('modal').showModal()
@@ -228,15 +235,18 @@ export function startFleetingMoments(): void {
   function closePanel(){
    $('modal').close()
    dialogMode='';pending=null;previous=performance.now()
+   const back=panelOpener
+   panelOpener=null
+   if(back&&typeof back.focus==='function')back.focus({preventScroll:true})
   }
   function showHelp(){
-   openPanel('Fleeting Moments','<div class="helpText"><p><strong>Find a moment</strong>Pick a location. Wait for a break in the clouds, a passing bicycle or a dolphin leaping out of the surf.</p><p><strong>Frame the photo</strong>Drag to pan and tap to focus. Zoom with the slider, mouse wheel or a pinch. Press the yellow shutter or Space. Each shot goes straight to your album.</p><p><strong>Play with light</strong>A wide aperture softens the background. A fast shutter freezes motion. Higher ISO adds brightness and grain. Aim for 0 on the meter. Choose Reset all inside a setting to restore the scene’s exposure.</p><p><strong>Shortcuts</strong>Arrow keys pan, + and − zoom, 1–5 switch locations, G toggles the grid, S toggles sound, H hides the controls for tap-to-shoot mode and A opens your album. Press Esc to go back.</p></div>','help')
+   openPanel('Fleeting Moments','<div class="helpText"><p><strong>Find a moment</strong>Pick a location. Wait for a break in the clouds, a passing bicycle or a dolphin leaping out of the surf.</p><p><strong>Frame the photo</strong>Drag to pan and tap to focus. Zoom with the slider, mouse wheel or a pinch. Press the yellow shutter or Space. Each shot goes straight to your album.</p><p><strong>Play with light</strong>A wide aperture softens the background. A fast shutter freezes motion. Higher ISO adds brightness and grain. Aim for 0 on the meter. Choose Reset all inside a setting to restore the scene’s exposure.</p><p><strong>Shortcuts</strong>Arrow keys pan, + and − zoom, 1–5 switch locations, G toggles the grid, S toggles sound, H hides the controls for tap-to-shoot mode and A opens your album. Press Esc to go back.</p></div>','help',$('help'))
   }
   function showAlbum(){
    if(loadingAlbum){notice('Opening album…');return}
-   const grid=album.map((p,i)=>'<button data-photo="'+i+'"><img src="'+p.src+'" alt="">'+p.title+'</button>').join('')
+   const grid=album.map((p,i)=>'<button type="button" data-photo="'+i+'"><img src="'+p.src+'" alt="">'+p.title+'</button>').join('')
    const description=canSave?'Photos stay in this browser. Download the ones you want to keep.':'Photos are in memory only. Download favorites before closing.'
-   openPanel('Album · '+album.length+' / '+MAX_PHOTOS,album.length?'<p class="description">'+description+'</p><div class="sheet">'+grid+'</div>':'<div class="empty">'+icon('prints')+'<p>Your album is empty.<br>Take a photo with the yellow shutter.</p><button id="return" class="primary">Back to camera</button></div>','album')
+   openPanel('Album · '+album.length+' / '+MAX_PHOTOS,album.length?'<p class="description">'+description+'</p><div class="sheet">'+grid+'</div>':'<div class="empty">'+icon('prints')+'<p>Your album is empty.<br>Take a photo with the yellow shutter.</p><button type="button" id="return" class="primary">Back to camera</button></div>','album',$('album'))
    if(!album.length)$('return').onclick=closePanel
    $('contents').querySelectorAll('[data-photo]').forEach(el=>el.onclick=()=>detail(+el.dataset.photo))
   }
@@ -253,11 +263,11 @@ export function startFleetingMoments(): void {
   }
   function detail(i){
    const p=album[i]
-   openPanel(p.title,'<img class="preview" alt="'+p.title+' in '+p.location+'" src="'+p.src+'"><div class="metadata"><span>'+p.location+'</span><span>'+p.mm+'mm</span><span>'+p.values[0]+'</span><span>'+p.values[1]+'s</span><span>ISO '+p.values[2]+'</span></div><p class="description">'+quality(p.ev)+'</p><div class="actionRow"><button class="secondary" id="back">Album</button><button class="link danger" id="delete">Delete</button><button class="primary" id="save">Download</button></div>','detail')
+   openPanel(p.title,'<img class="preview" alt="'+p.title+' in '+p.location+'" src="'+p.src+'"><div class="metadata"><span>'+p.location+'</span><span>'+p.mm+'mm</span><span>'+p.values[0]+'</span><span>'+p.values[1]+'s</span><span>ISO '+p.values[2]+'</span></div><p class="description">'+quality(p.ev)+'</p><div class="actionRow"><button type="button" class="secondary" id="back">Album</button><button type="button" class="link danger" id="delete">Delete</button><button type="button" class="primary" id="save">Download</button></div>','detail')
    $('back').onclick=showAlbum
    $('save').onclick=()=>download(p)
    $('delete').onclick=()=>{
-     openPanel('Delete this photo?','<p class="description">This removes the photo from your album.</p><div class="actionRow"><button class="secondary" id="cancel">Keep photo</button><button class="secondary danger" id="confirm">Delete photo</button></div>','confirm')
+     openPanel('Delete this photo?','<p class="description">This removes the photo from your album.</p><div class="actionRow"><button type="button" class="secondary" id="cancel">Keep photo</button><button type="button" class="secondary danger" id="confirm">Delete photo</button></div>','confirm')
      $('cancel').onclick=()=>detail(i)
      $('confirm').onclick=()=>{
        album.splice(i,1);persist(notice);albumButton();showAlbum()
@@ -266,7 +276,7 @@ export function startFleetingMoments(): void {
   }
   function fullAlbum(){
    const p=pending
-   openPanel('Album full','<img class="preview" alt="'+p.title+'" src="'+p.src+'"><p class="description">This photo has not been saved. Replace your oldest photo, download this one, or close to discard it.</p><div class="actionRow"><button class="secondary" id="save">Download</button><button class="primary" id="replace">Replace oldest</button></div>','detail')
+   openPanel('Album full','<img class="preview" alt="'+p.title+'" src="'+p.src+'"><p class="description">This photo has not been saved. Replace your oldest photo, download this one, or close to discard it.</p><div class="actionRow"><button type="button" class="secondary" id="save">Download</button><button type="button" class="primary" id="replace">Replace oldest</button></div>','detail')
    $('save').onclick=()=>download(p)
    $('replace').onclick=()=>{
      album.pop();album.unshift(p);persist(notice);albumButton();closePanel();notice(canSave?'Photo saved':'Session only. Download favorites before closing.')
@@ -358,7 +368,7 @@ export function startFleetingMoments(): void {
   $('scenes').innerHTML=places.map(p=>'<button type="button">'+icon(p.art)+p.name+'</button>').join('')
   $('scenes').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{sound('dial');selectScene(i)})
   $('ticks').innerHTML='<b></b>'.repeat(25)
-  $('settings').innerHTML=settings.map((s,i)=>'<button class="setting" id="setting'+i+'" aria-controls="popup" aria-expanded="false"><span class="legend">'+icon(s.glyph)+s.name.toUpperCase()+'</span><span class="reading"><span id="value'+i+'"></span>'+icon('up')+'</span></button>').join('')
+  $('settings').innerHTML=settings.map((s,i)=>'<button type="button" class="setting" id="setting'+i+'" aria-controls="popup" aria-expanded="false"><span class="legend">'+icon(s.glyph)+s.name.toUpperCase()+'</span><span class="reading"><span id="value'+i+'"></span>'+icon('up')+'</span></button>').join('')
   settings.forEach((s,i)=>{
    $('setting'+i).onclick=()=>{
     sound('dial')
