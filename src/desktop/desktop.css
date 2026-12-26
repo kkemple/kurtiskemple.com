@@ -2468,10 +2468,6 @@ main {
   padding: clamp(16px,4.8cqw,26px) 0;
 }
 
-.gameRow:last-child {
-  border-bottom: 1.5px solid;
-}
-
 .gameThumb {
   display: block;
   aspect-ratio: 40/21;
