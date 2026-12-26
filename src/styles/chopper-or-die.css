@@ -849,15 +849,6 @@ canvas {
   font-weight: 900;
 }
 
-.undo-toast.ride-undo {
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
-  z-index: 25;
-  margin-top: 0;
-}
-
 /* .undo-toast sets display after .hidden at equal specificity, so without this
    the toast always shows (and sits over the route map's RIDE button). */
 .undo-toast.hidden {

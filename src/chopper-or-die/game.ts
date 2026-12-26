@@ -100,6 +100,7 @@ import {
   markStageCleared,
   persistHost,
   restartStageGoals,
+  endUndo as endUndoPersist,
   undoNewTrip as undoNewTripPersist,
   type PersistHost,
 } from "./persist";
@@ -223,6 +224,7 @@ function createGameState(): GameState {
     shakeMag: 0,
     wipeoutDelay: 0,
     spawnTimer: INITIAL_SPAWN_TIMER,
+    dropTimer: DROP_EVERY_S,
     trafficTimer: INITIAL_TRAFFIC_TIMER,
     dissolveTime: 0,
     dissolveFromIndex: 0,
@@ -279,6 +281,7 @@ function asPersistHost(session: Session): PersistHost {
       session.game.mode === "stageClear" ||
       session.game.mode === "rest" ||
       session.game.mode === "dissolve",
+    atTitle: session.game.mode === "title",
   };
 }
 
@@ -736,6 +739,7 @@ function beginStage(
   session.game.shakeTime = 0;
   session.game.wipeoutDelay = 0;
   session.game.spawnTimer = RUN_SPAWN_TIMER;
+  session.game.dropTimer = DROP_EVERY_S;
   session.game.trafficTimer = RUN_TRAFFIC_TIMER;
   session.game.dissolveTime = 0;
   session.game.dissolveShort = false;
@@ -759,6 +763,8 @@ function beginStage(
   hideRideOverlays(session);
   renderHealthBar(session);
   updateHud(session);
+  // Riding the new trip settles it.
+  if (!session.cheatRide) endUndo(session);
   addPopup(
     session,
     VIEW_W / 2,
@@ -871,8 +877,16 @@ export function confirmNewTrip(session: Session): { ok: boolean; message?: strin
     session.save = host.save;
     session.tripId = host.tripId;
     session.saveStatus = "ok";
+    session.wipeouts = host.save.run.wipeouts;
+    session.outOfGasCount = host.save.run.outOfGas;
   }
   return result;
+}
+
+export function endUndo(session: Session): void {
+  const host = asPersistHost(session);
+  endUndoPersist(host);
+  session.save = host.save;
 }
 
 export function undoNewTrip(session: Session): boolean {
@@ -1596,12 +1610,17 @@ function weighted<T>(weights: readonly (readonly [T, number])[]): T {
 
 // Soda and wrench come at most this often, whatever the spawn rate: as a flat
 // share of spawns, fast late stages handed out soda for most of the ride.
-const SODA_GAP_S = 25;
-const WRENCH_GAP_S = 45;
+/** Seconds between the pickups that spawnDrop adds, on average. */
+const DROP_EVERY_S = 3.5;
+const SODA_GAP_S = 18;
+const WRENCH_GAP_S = 32;
 
 function nextRoadType(session: Session): RoadType {
+  return heldBack(session, rollRoadType(session));
+}
+
+function heldBack(session: Session, type: RoadType): RoadType {
   const game = session.game;
-  const type = rollRoadType(session);
   if (type === "soda") {
     if (game.sodaCooldown > 0) return "pick";
     game.sodaCooldown = SODA_GAP_S;
@@ -1662,15 +1681,36 @@ function nearStation(session: Session): boolean {
   return false;
 }
 
+function laneCrowded(session: Session, y: number, gap: number): boolean {
+  return session.entities.some(
+    (entity) =>
+      Math.abs(entity.x - (VIEW_W + 85)) < gap && Math.abs(entity.y - y) < 34,
+  );
+}
+
 function spawnAheadEntity(session: Session): void {
   if (nearStation(session)) return;
   const y = laneCenterY(randomLane());
   const type = nextRoadType(session);
-  const crowded = session.entities.some(
-    (entity) =>
-      Math.abs(entity.x - (VIEW_W + 85)) < 110 && Math.abs(entity.y - y) < 34,
+  if (laneCrowded(session, y, 110)) return;
+  pushRoadEntity(session, type, y);
+}
+
+// Pickups on their own clock, on top of the ones mixed in with the hazards.
+// Those come in droughts, and the start of stage 1 has none. A drop takes a
+// lane with room around it, so it is never bait sitting in a pothole.
+function spawnDrop(session: Session): void {
+  if (nearStation(session)) return;
+  const lanes = Array.from({ length: LANE_COUNT }, (_, lane) => laneCenterY(lane)).filter(
+    (y) => !laneCrowded(session, y, 170),
   );
-  if (crowded) return;
+  const y = lanes[Math.floor(Math.random() * lanes.length)];
+  if (y === undefined) return;
+  const type = weighted<RoadType>([["pick", 4], ["gas", 1], ["soda", 3], ["wrench", 2]]);
+  pushRoadEntity(session, heldBack(session, type), y);
+}
+
+function pushRoadEntity(session: Session, type: RoadType, y: number): void {
   session.entities.push({
     type,
     x: VIEW_W + 90,
@@ -2180,6 +2220,12 @@ export function update(session: Session, dt: number): void {
   if (game.spawnTimer <= 0) {
     spawnAheadEntity(session);
     game.spawnTimer = rand(pace.spawn * 0.72, pace.spawn * 1.28);
+  }
+
+  game.dropTimer -= dt;
+  if (game.dropTimer <= 0) {
+    spawnDrop(session);
+    game.dropTimer = rand(DROP_EVERY_S * 0.72, DROP_EVERY_S * 1.28);
   }
 
   game.trafficTimer -= dt;

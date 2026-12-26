@@ -140,6 +140,7 @@ export interface GameState {
   shakeMag: number;
   wipeoutDelay: number;
   spawnTimer: number;
+  dropTimer: number;
   trafficTimer: number;
   dissolveTime: number;
   dissolveFromIndex: number;
@@ -250,8 +251,6 @@ export interface HudNodes {
   pauseMapBtn: HTMLButtonElement;
   pauseMuteBtn: HTMLButtonElement;
   pauseTitleBtn: HTMLButtonElement;
-  rideUndoToast: HTMLElement;
-  rideUndoBtn: HTMLButtonElement;
   tabChangedOverlay: HTMLElement;
   tabChangedBtn: HTMLButtonElement;
   controlsPanel: HTMLElement;
