@@ -1,4 +1,4 @@
-import { control, keyboardControl, mountFeelControls } from "./feel-controls";
+import { control, keyboardControl } from "./ride-input";
 import { SoundEngine } from "./audio";
 import { SAVE_KEY, TOTAL_ROUTE_MILES } from "./constants";
 import {
@@ -312,8 +312,7 @@ function syncTitle(session: Session, playButton: HTMLButtonElement): void {
     hud.titleNote.classList.remove("hidden");
   }
 
-  const undo = save.undo.available;
-  hud.titleUndoToast.classList.toggle("hidden", !undo);
+  hud.titleUndoToast.classList.toggle("hidden", !save.undo.available);
 }
 
 function openMap(session: Session, selected: number): void {
@@ -429,8 +428,6 @@ export function startChopper(): ReturnType<typeof createSession> {
       !tripFinished(session.save)
     ) {
       continueGame(session);
-    } else if (tripFinished(session.save)) {
-      startGame(session);
     } else {
       startGame(session);
     }
@@ -914,10 +911,6 @@ export function startChopper(): ReturnType<typeof createSession> {
     }
   });
 
-  const env = (import.meta as { env?: { DEV?: boolean } }).env;
-  if (env?.DEV && new URLSearchParams(window.location.search).has("feel")) {
-    mountFeelControls(session);
-  }
   const jump = readDevJump();
   if (jump != null) {
     applyDevJump(session, jump.stage, jump.p);

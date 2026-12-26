@@ -1,5 +1,5 @@
-import { clearRideInput, consumeWhip, createRideInput } from "./feel-controls";
-import { switches, tuning } from "./feel-tuning";
+import { clearRideInput, consumeWhip, createRideInput } from "./ride-input";
+import { tuning } from "./feel-tuning";
 import { SoundEngine } from "./audio";
 import {
   at,
@@ -154,7 +154,6 @@ export interface Session {
   keys: InputKeys;
   rideInput: ReturnType<typeof createRideInput>;
   spacePressed: boolean;
-  whipPressed: boolean;
   stateSigns: StateSign[];
   save: ChopperSave;
   saveStatus: SaveReadStatus;
@@ -344,7 +343,6 @@ export function createSession(audio: SoundEngine, hud: HudNodes): Session {
       whip: false,
     },
     spacePressed: false,
-    whipPressed: false,
     stateSigns: [],
     save: initial.save,
     saveStatus: initial.status,
@@ -848,11 +846,6 @@ export function restartCurrentStage(session: Session): void {
  * and the matching keyup will never arrive. */
 export function releaseAllInput(session: Session): void {
   clearRideInput(session);
-  for (const key of Object.keys(session.keys) as (keyof Session["keys"])[]) {
-    session.keys[key] = false;
-  }
-  session.spacePressed = false;
-  session.whipPressed = false;
 }
 
 export function persistSession(session: Session): void {
@@ -1511,8 +1504,8 @@ function damagePlayer(session: Session, reason = "WIPEOUT!"): void {
   session.game.combo = INITIAL_COMBO;
   session.game.comboTimer = 0;
   clearRideInput(session, session.game.health > 0);
-  session.player.wipeoutTimer = switches.quickRecovery && session.game.health > 0
-    ? tuning.nonfatalLockS : tuning.originalLockS;
+  session.player.wipeoutTimer =
+    session.game.health > 0 ? tuning.nonfatalLockS : tuning.fatalLockS;
   session.player.invulnTimer = tuning.protectionS;
   session.player.z = 0;
   session.player.vz = 0;
@@ -1907,8 +1900,6 @@ export function update(session: Session, dt: number): void {
   // A press made off the road (paused, on a menu) must not fire on resume.
   if (game.mode !== "playing") {
     clearRideInput(session);
-    session.spacePressed = false;
-    session.whipPressed = false;
   }
 
   if (game.mode === "title") {
@@ -2004,7 +1995,6 @@ export function update(session: Session, dt: number): void {
       game.wipeoutDelay = 0;
       showWipeout(session);
       session.spacePressed = false;
-      session.whipPressed = false;
       return;
     }
   }
@@ -2026,7 +2016,6 @@ export function update(session: Session, dt: number): void {
     if (game.sputterTimer >= SPUTTER_DURATION) {
       showOutOfGas(session);
       session.spacePressed = false;
-      session.whipPressed = false;
       return;
     }
   } else if (player.wipeoutTimer > 0) {
@@ -2109,7 +2098,8 @@ export function update(session: Session, dt: number): void {
 
   if (player.wipeoutTimer <= 0 && !game.outOfGasPending) {
     if (player.z === 0) {
-      const tapped = switches.wheelieTap && game.time <= session.rideInput.wheelieUntilS + tuning.clockToleranceS;
+      const tapped =
+        game.time <= session.rideInput.wheelieUntilS + tuning.clockToleranceS;
       if (keys.space || tapped) {
         if (!player.wheelie) {
           player.wheelie = true;
@@ -2160,12 +2150,12 @@ export function update(session: Session, dt: number): void {
   }
 
   if (player.z > 0 || player.vz > 0) {
-    // The old explicit Euler samples at the reference rate lie on a
-    // parabola with an extra half-tick of initial vertical speed.
+    // The same arc at any frame rate: the one that stepping at the reference
+    // rate used to draw, a parabola with an extra half-tick of launch speed.
     const g = tuning.gravityPxPerS2;
     const startZ = player.z;
     const v = player.vz + g / (2 * tuning.referenceHz);
-    player.z += switches.steadyRamp ? (v - g * dt / 2) * dt : player.vz * dt;
+    player.z += (v - (g * dt) / 2) * dt;
     player.vz -= g * dt;
     if (player.z <= 0) {
       player.z = 0;
@@ -2173,12 +2163,11 @@ export function update(session: Session, dt: number): void {
       player.vz = 0;
       // Landing while a trick is still being held is a bail: combo and speed
       // go, health doesn't.
-      // The trick timer was decremented for the entire tick. Restore the
-      // part after touchdown for the landing decision only.
-      const contactS = switches.steadyRamp ? (v + Math.sqrt(v * v + 2 * g * startZ)) / g : dt;
-      const bailed = switches.steadyRamp
-        ? player.trickTimer + Math.max(0, dt - contactS) > BAIL_WINDOW_S + tuning.clockToleranceS
-        : player.trickTimer > BAIL_WINDOW_S;
+      // The timer already ran for the whole tick, so give back the part after
+      // the wheels touched down.
+      const contactS = (v + Math.sqrt(v * v + 2 * g * startZ)) / g;
+      const bailed =
+        player.trickTimer + Math.max(0, dt - contactS) > BAIL_WINDOW_S + tuning.clockToleranceS;
       player.trickPose = "none";
       player.trickTimer = 0;
       player.airTricks = 0;
@@ -2499,5 +2488,4 @@ export function update(session: Session, dt: number): void {
   updateHud(session);
 
   session.spacePressed = false;
-  session.whipPressed = false;
 }
