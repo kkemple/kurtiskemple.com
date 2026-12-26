@@ -38,5 +38,8 @@ export const switchbackRally: Game = {
   shot: switchbackRallyShot,
 };
 
-/** The Games app's list, in order. */
+/** Full Games hub list, in order. */
 export const games: Game[] = [chopperOrDie, fleetingMoments, switchbackRally];
+
+/** Compact desktop pocket: two games only (hub still lists all three). */
+export const pocketGames: Game[] = [chopperOrDie, switchbackRally];
