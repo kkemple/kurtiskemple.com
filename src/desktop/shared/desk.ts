@@ -90,6 +90,8 @@ export const viewTitles: Record<string, string> = {
   archive: "Writing",
   bookmarks: "Bookmarks",
   gallery: "Photography",
+  photoTable: "Photography",
+  photoMap: "Photography",
   library: "Library",
   volume: "Library",
   vinyl: "Vinyl",
@@ -116,9 +118,12 @@ export const parentView: Record<string, string> = {
   record: "vinyl",
   experiment: "labs",
 };
+/** Addresses that show another view in a different state: they share its element. */
+const sameView: Record<string, string> = { bookmarks: "archive", photoTable: "gallery", photoMap: "gallery" };
+export const viewKey = (code: string) => sameView[code] ?? code;
 export const appFor = (code: string): AppId => {
-  const kind = code.split(":")[0];
-  return (kind === "bookmarks" ? "archive" : parentView[kind] || kind) as AppId;
+  const kind = viewKey(code.split(":")[0]);
+  return (parentView[kind] || kind) as AppId;
 };
 
 /** Desktop icons: the left column, then the right. */

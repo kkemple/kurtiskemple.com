@@ -35,6 +35,18 @@ export function desktopRoutes(source: Source): DesktopRoute[] {
         "Street and portrait photography by Kurtis Kemple. Gallery-featured work exploring urban life, people, and place.",
     },
     {
+      code: "photoTable",
+      path: "/photography/table/",
+      title: "Photographs on a table | Photography" + site,
+      description: "Kurtis Kemple’s street and portrait photographs as loose prints on a table: push them around, stack them, or turn on the red light.",
+    },
+    {
+      code: "photoMap",
+      path: "/photography/map/",
+      title: "Photographs by place | Photography" + site,
+      description: "Kurtis Kemple’s street and portrait photographs on a map, from New York and Virginia Beach to Las Vegas and San Francisco.",
+    },
+    {
       code: "library",
       path: "/library/",
       title: "Library" + site,

@@ -11,7 +11,9 @@ import { saveJPG, saveSVG } from './shared/save';
 import { diagram, figureDefaults, figureDownload, figureNumbers, paramLabel } from './shared/figures';
 import { getState as grooveState, stopGroove, subscribe as onGroove } from '../groovebox/store';
 import { initVinyl, mountVinyl, mountVinylMini, stopVinyl } from '../vinyl/mount';
-import { appFor, initialOrder, parentView as sectionsParent, sections as sections6, startOpen, viewTitles as menus } from './shared/desk';
+import { appFor, initialOrder, parentView as sectionsParent, sections as sections6, startOpen, viewKey as nodeKey, viewTitles as menus } from './shared/desk';
+import { arrangePrints, closePhoto, closePhotos, leavingView, openPhoto, showGallery, showPlace } from '../photography/gallery';
+import { photoMode } from '../photography/views';
 
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
@@ -124,7 +126,6 @@ function loadPath() {
 /* Views. Each view is the element its address renders in its app window. The
    page brings one; the others are read from their pages the first time they
    open, and kept, so a view keeps its searches and its place. */
-const nodeKey = (code) => (code === 'bookmarks' ? 'archive' : code);
 const viewNodes = new Map(),
   loading = new Map();
 function loadView(code) {
@@ -255,7 +256,7 @@ const paintStars = (root) => root.querySelectorAll('[data-action^="save:"]').for
 
 /* The address's parent view, and the way back */
 function upTo(parent) {
-  const index = trail.map((item) => item[0]).lastIndexOf(parent);
+  const index = trail.map((item) => nodeKey(item[0])).lastIndexOf(nodeKey(parent));
   if (index >= 0) {
     trail.length = index + 1;
     goBack();
@@ -273,71 +274,9 @@ function returnToWriting(view) {
 }
 
 /* Photography */
-const photoDesc = SOURCE.descriptions;
-let photoSequence = [...film],
-  photoQuery = '',
-  photoOrder = 'original',
-  photoMode = 'grid';
-const frameOf = (el) => +el.dataset.action.split(':')[1];
-function paintGallery() {
-  const q = foldSearch8(photoQuery),
-    grid = $('#frames');
-  if (!grid) return;
-  const ids = film.filter((n) => foldSearch8(T[n] + ' ' + (photoDesc[T[n]] || '')).includes(q));
-  if (photoOrder === 'title') ids.sort((a, b) => T[a].localeCompare(T[b]));
-  photoSequence = ids;
-  $('#photoCount').textContent = ids.length + ' ' + (ids.length === 1 ? 'frame' : 'frames');
-  grid.setAttribute('class', 'contact ' + (photoMode === 'rows' ? 'photoRows' : ''));
-  const links = new Map([...grid.querySelectorAll('.frameLink')].map((a) => [frameOf(a), a]));
-  for (const [n, a] of links) a.hidden = !ids.includes(n);
-  const end = grid.querySelector('.noMatch');
-  for (const n of ids) grid.insertBefore(links.get(n), end);
-  end.hidden = !!ids.length;
-  $$('.photoMode button').forEach((b) =>
-    b.setAttribute('aria-pressed', String(b.dataset.action === 'photoView:' + photoMode)),
-  );
-}
-function initGallery() {
-  const field = $('#gallerySearch'),
-    order = $('#photoSort');
-  field.value = photoQuery;
-  order.value = photoOrder;
-  field.oninput = (e) => {
-    photoQuery = e.target.value;
-    paintGallery();
-    holder.scrollTop = 0;
-  };
-  order.onchange = (e) => {
-    photoOrder = e.target.value;
-    paintGallery();
-    holder.scrollTop = 0;
-  };
-  paintGallery();
-}
-// The film strip follows the contact sheet: its search, its order, seven frames around this one.
-function syncPicture(view) {
-  const n = film[idx];
-  if (!photoSequence.includes(n)) photoSequence = [...film];
-  const pos = photoSequence.indexOf(n),
-    count = photoSequence.length,
-    start = bound(pos - 3, 0, Math.max(0, count - 7));
-  view.querySelector('.filmNum').textContent = pad(pos + 1) + ' / ' + pad(count);
-  const strip = view.querySelector('.filmStrip');
-  const cells = new Map([...strip.children].map((c) => [frameOf(c), c]));
-  for (const c of cells.values()) c.hidden = true;
-  photoSequence.forEach((id, i) => {
-    const cell = cells.get(id);
-    strip.append(cell);
-    cell.hidden = i < start || i >= start + 7;
-  });
-  strip.hidden = count < 2;
-  // With one frame the arrows give way to spacers that keep the title centered.
-  for (const b of view.querySelectorAll('.caption > [data-action^="step:"]')) b.hidden = count < 2;
-  for (const i of view.querySelectorAll('.caption > i')) i.hidden = count > 1;
-  if (count > 1) {
-    prefetch('picture:' + photoSequence[(pos + 1) % count]);
-    prefetch('picture:' + photoSequence[(pos - 1 + count) % count]);
-  }
+// The next and the previous photograph are read ahead.
+function syncPicture() {
+  for (const d of [1, -1]) prefetch('picture:' + film[(idx + d + film.length) % film.length]);
 }
 function swipePhoto() {
   const target = $('.bigPhoto');
@@ -354,7 +293,7 @@ function swipePhoto() {
     x = null;
   };
   target.ontouchend = (e) => {
-    if (x == null || e.touches?.length || !e.changedTouches.length || photoSequence.length < 2) return;
+    if (x == null || e.touches?.length || !e.changedTouches.length) return;
     const t = e.changedTouches[0],
       d = t.clientX - x;
     if (Math.abs(d) > 48 && Math.abs(d) > 1.4 * Math.abs(t.clientY - y)) advance(d > 0 ? -1 : 1);
@@ -396,6 +335,7 @@ function drawRoute(next, back = false) {
   const focused = document.activeElement,
     focusAction = focused && holder.contains(focused) ? focused.dataset?.action : '';
   const view = viewNodes.get(nodeKey(next));
+  if (photoMode(name)) leavingView();
   route = next;
   holder.onscroll = null;
   paintStars(view);
@@ -421,7 +361,7 @@ function afterPage(view, node) {
   const id = Number(route.split(':')[1]);
   if (view === 'library') shelfApp.init();
   if (view === 'volume') shelfApp.place(node);
-  if (view === 'gallery') initGallery();
+  if (photoMode(view)) showGallery(node, photoMode(view));
   if (view === 'vinyl') mountVinyl(node);
   if (view === 'record') mountVinyl(node, id);
   if (view === 'figure') figures6.mount(id);
@@ -432,7 +372,7 @@ function afterPage(view, node) {
     prefetch('read:' + ((id + 1) % P.length));
   }
   if (view === 'picture') {
-    syncPicture(node);
+    syncPicture();
     swipePhoto();
   }
 }
@@ -459,8 +399,7 @@ function goBack() {
   holder.scrollTop = y;
 }
 function advance(d) {
-  let pos = (photoSequence.indexOf(film[idx]) + d + photoSequence.length) % photoSequence.length;
-  drawRoute('picture:' + photoSequence[pos], true);
+  drawRoute('picture:' + film[(idx + d + film.length) % film.length], true);
 }
 function navigate(a) {
   const [kind, v] = a.split(':'),
@@ -522,6 +461,8 @@ document.addEventListener('click', (e) => {
       dest.session.returnTo = source || null;
     }
     e.preventDefault();
+    // On a large screen a photograph opens in a window of its own; on a small one, in the app.
+    if (a.matches('.frameLink') && !small()) return openPhoto(a, IMAGES[a.dataset.action.split(':')[1]]);
     if (a.closest('.space nav.apps') && Object.values(sections6).includes(a.dataset.action))
       return showWindow(a.dataset.action);
     navigate(a.dataset.action);
@@ -550,7 +491,7 @@ document.addEventListener('click', (e) => {
 // Read a view while the pointer or focus is on its way to it.
 const aimedAt = (e) => {
   const a = e.target.closest?.('[data-action]');
-  if (a) prefetch(a.dataset.action);
+  if (a && (small() || !a.matches('.frameLink'))) prefetch(a.dataset.action);
 };
 document.addEventListener('pointerover', aimedAt);
 document.addEventListener('focusin', aimedAt);
@@ -610,7 +551,6 @@ addEventListener('keydown', (e) => {
     pageVisible() &&
     active === pageWin.id &&
     route.startsWith('picture:') &&
-    photoSequence.length > 1 &&
     ['ArrowRight', 'ArrowLeft'].includes(e.key)
   ) {
     e.preventDefault();
@@ -1263,6 +1203,7 @@ function front(w, lift = true) {
 // A closed app lets go of its view; the view is kept for when it opens again.
 function releaseApp(w) {
   if (w.id === 'app-figures') figures6.stop();
+  if (w.id === 'app-gallery') closePhotos();
   const body = w.querySelector('.content');
   body.onscroll = null;
   body.replaceChildren();
@@ -1468,7 +1409,8 @@ function escapeView() {
     const control = $('[data-action="menu:' + menu + '"]');
     closeMenu();
     control?.focus({ preventScroll: true });
-  } else if (active && active !== 'science' && $('#' + active).classList.contains('enlarged'))
+  } else if (pageVisible() && active === pageWin.id && photoMode(route) && closePhoto()) return;
+  else if (active && active !== 'science' && $('#' + active).classList.contains('enlarged'))
     zoom($('#' + active));
   else if (!$('#science').hidden && $('#science').classList.contains('enlarged'))
     Science.setExpanded(false);
@@ -1495,17 +1437,10 @@ function act(k, v) {
   if (appAction(k, v)) return;
   if (k === 'section') return upTo(v);
   if (['shelf', 'shelfView', 'turnbook', 'clearbooks'].includes(k)) return shelfApp.action(k, v);
-  if (k === 'photoView') {
-    photoMode = v;
-    paintGallery();
-    return;
-  }
-  if (k === 'clearGallery') {
-    photoQuery = '';
-    $('#gallerySearch').value = '';
-    paintGallery();
-    holder.scrollTop = 0;
-    $('#gallerySearch').focus({ preventScroll: true });
+  if (k === 'prints') return arrangePrints(v);
+  if (k === 'place') {
+    showPlace(v);
+    if (route !== 'photoMap') openPage('photoMap');
     return;
   }
   if (k.startsWith('fig')) return figures6.action(k, v);
