@@ -1,32 +1,93 @@
 ---
-/** Photography: the contact sheet. The desktop searches and sorts these frames in place. */
+/**
+ * Photography: one list of the photographs, laid out three ways. Grid is the
+ * contact sheet, Table is loose prints to push around, Map groups them by
+ * place. The page arrives in the view its address names; from then on
+ * src/photography/gallery.ts switches between them in place.
+ */
 import Key from "../Key.astro";
 import ViewLink from "../ViewLink.astro";
-import FindField from "../FindField.astro";
-import Glyph from "../Glyph.astro";
+import PhotoThumb from "../PhotoThumb.astro";
 import { buildSource } from "../../../desktop/source";
+import { photoFiles } from "../../../photography/files";
+import { landPath, mapHeight, mapWidth, pinOf, pins } from "../../../photography/places";
+import { photoViews, type PhotoMode } from "../../../photography/views";
 import { pad } from "../lib";
 
-const { data, images, descriptions, order } = await buildSource();
-const titles = data.pics;
+interface Props {
+  mode?: PhotoMode;
+}
+const { mode = "grid" } = Astro.props;
+const { order } = await buildSource();
+const files = await photoFiles();
+const photos = order.map((id) => ({ ...files[id - 1], pin: pinOf(files[id - 1].place).name }));
+const places = pins.map((pin) => ({ ...pin, photos: photos.filter((photo) => photo.pin === pin.name) }));
+const [first] = places;
 ---
 
-<section class="appPage imageIndex">
-  <div class="darkroomHead"><span id="photoCount" role="status">{order.length} frames</span></div>
-  <div class="catalogTools">
-    <FindField id="gallerySearch" placeholder="Search the collection" label="Search photography" />
-    <select id="photoSort" aria-label="Sort photographs"><option value="original">Portfolio order</option><option value="title">Title</option></select>
-    <div class="lrView photoMode">
-      <Key action="photoView:grid" label="Contact sheet" pressed={true}><Glyph icon="grid" /></Key>
-      <Key action="photoView:rows" label="List view" pressed={false}><Glyph glyph="rows" /></Key>
+<section class="photoApp" data-view={mode}>
+  <div class="photoDesk"></div>
+  <div class="photoTools">
+    <nav class="photoViews" aria-label="Photography views">
+      {photoViews.map((view) => <ViewLink code={view.code} aria-current={view.mode === mode ? "page" : undefined}>{view.name}</ViewLink>)}
+    </nav>
+    <p class="photoHint" hidden={mode !== "table"}>Drag to move, click to open</p>
+    <div class="printKeys" hidden={mode !== "table"}>
+      <Key action="prints:toss">Toss</Key><Key action="prints:stack">Stack</Key><Key action="prints:light" pressed={false}>Red light</Key>
     </div>
   </div>
-  <div id="frames" class="contact ">
-    {
-      order.map((n, i) => (
-        <ViewLink code={`picture:${n}`} class="frameLink"><span class="negative"><img alt={descriptions[titles[n]] || titles[n]} src={images[n]} loading="lazy" /></span><span class="filmTitle"><small>{pad(i + 1)}</small>{titles[n]}</span></ViewLink>
-      ))
-    }
-    <div class="noMatch" hidden><Glyph glyph="search" /><strong>No photographs found</strong><span>Try a different title or subject.</span><Key action="clearGallery" class="sectionBack">Show all</Key></div>
+  <div class="photoStage">
+    <div class="photoMap" role="group" aria-label="Places" hidden={mode !== "map"}>
+      <div class="photoLand" style={`--land: ${mapWidth} / ${mapHeight}`}>
+        <svg viewBox={`0 0 ${mapWidth} ${mapHeight}`} aria-hidden="true" shape-rendering="crispEdges"><path d={landPath} /></svg>
+        {
+          places.map((place) => (
+            <button
+              class="photoPin"
+              data-action={`place:${place.name}`}
+              data-place={place.name}
+              aria-label={`${place.name}, ${place.photos.length} photographs`}
+              aria-pressed={place === first ? "true" : "false"}
+              style={`left: ${((place.x / mapWidth) * 100).toFixed(2)}%; top: ${((place.y / mapHeight) * 100).toFixed(2)}%`}
+            >
+              <PhotoThumb photo={place.photos[0]} alt="" sizes="87px" />
+              <b>{place.photos.length}</b>
+              <span>{place.name}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <div class="photoSheet">
+      <h2 class="photoPlace" aria-live="polite" hidden={mode !== "map"}>{first.name} <small>{first.photos.length}</small></h2>
+      <div id="frames">
+        {
+          photos.map((photo, i) => (
+            <ViewLink
+              code={`picture:${photo.id}`}
+              class="frameLink"
+              data-pin={photo.pin}
+              data-place={photo.place}
+              data-taken={photo.taken}
+              hidden={mode === "map" && photo.pin !== first.name}
+            >
+              <span class="negative" style={`--shape: ${photo.width} / ${photo.height}`}><PhotoThumb photo={photo} eager={i < 5} sizes="(max-width: 560px) 46vw, 260px" /></span>
+              <span class="filmTitle"><small>{pad(i + 1)}</small><span>{photo.title}</span></span>
+            </ViewLink>
+          ))
+        }
+      </div>
+    </div>
+    <svg class="printLine" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5Q50 10 100 5" vector-effect="non-scaling-stroke" /></svg>
+    <div class="redLight" aria-hidden="true"></div>
   </div>
+  <template>
+    <section class="photoWindow" role="dialog" tabindex="-1">
+      <div class="photoWindowBar">
+        <button type="button" class="photoWindowClose">×</button><i></i><h2><a draggable="false"></a></h2><i></i>
+      </div>
+      <img draggable="false" />
+      <p><a data-action="place" draggable="false"></a><time></time></p>
+    </section>
+  </template>
 </section>

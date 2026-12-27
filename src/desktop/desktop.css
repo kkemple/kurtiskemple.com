@@ -158,7 +158,7 @@ button:disabled {
   margin-bottom: 6px;
 }
 
-.entry small,.paper header small,.contact span,.caption,.articleend,.texttools {
+.entry small,.paper header small,.caption,.articleend,.texttools {
   font: 12px/1.4 var(--mono);
 }
 
@@ -261,31 +261,6 @@ button:disabled {
   margin-top: 42px;
   padding-top: 20px;
   border-top: 1px solid var(--rule);
-}
-
-.contact {
-  display: grid;
-  grid-template-columns: repeat(auto-fill,minmax(min(190px,100%),1fr));
-  gap: 25px 15px;
-}
-
-.contact button {
-  align-self: start;
-}
-
-.contact button:hover {
-  opacity: .82;
-}
-
-.contact img {
-  aspect-ratio: 1;
-  width: 100%;
-  object-fit: cover;
-  margin-bottom: 7px;
-}
-
-.contact span {
-  font-size: 11px;
 }
 
 .fullpic {
@@ -397,15 +372,6 @@ button:disabled {
     grid-column: 1/-1;
     width: 100%;
     font-size: 16px;
-  }
-  .contact {
-    grid-template-columns: 1fr 1fr;
-    gap: 14px 10px;
-  }
-
-  .contact span {
-    font-size: 10px;
-    display: block;
   }
   .fullpic {
     padding: 10px;
@@ -3638,7 +3604,7 @@ main {
   min-width: 0;
 }
 
-.monoLine,.sectionBack,.pageTag,.sampleTag,.projectLink small,.frameLink small,.fineNote,.waxCard small {
+.monoLine,.sectionBack,.pageTag,.sampleTag,.projectLink small,.fineNote,.waxCard small {
   font: 12px/1.45 var(--mono);
 }
 
@@ -3684,58 +3650,9 @@ main {
   height: 100%;
 }
 
-.frameLink {
-  display: block;
-  min-width: 0;
-  align-self: start;
-}
-
-.frameLink img {
-  transition: filter .2s;
-}
-
-.frameLink:hover img {
-  filter: brightness(1.13);
-}
-
-.frameLink span {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  font: 500 14px/1.25 var(--sans);
-}
-
-.frameLink small {
-  opacity: .68;
-}
-
-.frameLink:hover span,.waxCard:hover>strong,.projectLink:hover h3 {
+.waxCard:hover>strong,.projectLink:hover h3 {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-.photoRows {
-  display: block;
-}
-
-.photoRows .frameLink {
-  display: flex;
-  border-top: 1px solid var(--rule);
-  padding-block: 12px;
-  align-items: center;
-  gap: 17px;
-}
-
-.photoRows .frameLink span {
-  font: 600 clamp(16px,2.6cqw,27px)/1.2 var(--sans);
-  letter-spacing: -.035em;
-  gap: 15px;
-}
-
-.photoRows .frameLink img {
-  width: 74px;
-  height: 64px;
-  margin: 0;
 }
 
 :is(#pages,.appWindow) .fullpic {
@@ -4520,7 +4437,7 @@ main {
 }
 
 @container (max-width:525px) {
-  #crate,.imageIndex .contact:not(.photoRows) {
+  #crate {
     grid-template-columns: repeat(2,minmax(0,1fr));
     gap: 21px 14px;
   }
@@ -4565,14 +4482,6 @@ main {
     position: static;
   }
   :is(#pages,.appWindow) .lrNav .pageTag {
-    font-size: 10px;
-  }
-  .imageIndex .frameLink span {
-    display: block;
-    font-size: 13px;
-  }
-  .imageIndex .frameLink small {
-    display: block;
     font-size: 10px;
   }
   :is(#pages,.appWindow) .entry .itemTitle {
@@ -5420,86 +5329,10 @@ main {
 
 /* Photography — contact sheet and darkroom */
 
-#app-gallery .content {
-}
-
-.darkroomHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 0 0 5px;
-}
-
-#photoCount,.filmNum,.crateCount {
+.filmNum,.crateCount {
   font: 12px var(--mono);
   color: color-mix(in srgb, var(--ink) 70%, transparent);
   white-space: nowrap;
-}
-
-#app-gallery .catalogTools {
-  position: sticky;
-  top: -1px;
-  z-index: 2;
-  padding: 17px 0;
-  background: var(--appBG);
-}
-
-#app-gallery .contact:not(.photoRows) {
-  display: grid;
-  grid-template-columns: repeat(auto-fill,minmax(175px,1fr));
-  gap: 21px 13px;
-  border-top: 1px solid #555d66;
-  padding-top: 18px;
-}
-
-#app-gallery .negative {
-  display: block;
-  background: #050608;
-  overflow: hidden;
-  border: 4px solid #080b0f;
-  box-shadow: 0 0 0 1px #444b55;
-}
-
-#app-gallery .negative img {
-  margin: 0;
-  aspect-ratio: 1.12;
-  display: block;
-  object-fit: cover;
-  width: 100%;
-  height: auto;
-}
-
-#app-gallery .frameLink:hover .negative,#app-gallery .frameLink:focus-visible .negative {
-  box-shadow: 0 0 0 2px #a6efd4;
-}
-
-#app-gallery .filmTitle {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  margin-top: 9px;
-  font: 500 14px/1.25 var(--sans);
-  letter-spacing: -.02em;
-}
-
-#app-gallery .filmTitle small {
-  opacity: 1;
-  font: 11px var(--mono);
-}
-
-#app-gallery .photoRows .frameLink {
-  border-top-color: #474c56;
-}
-
-#app-gallery .photoRows .negative {
-  width: 92px;
-  flex: none;
-}
-
-#app-gallery .photoRows .filmTitle {
-  font-size: clamp(16px,2.6cqw,28px);
-  margin: 0;
 }
 
 #app-gallery .fullpic {
@@ -5556,9 +5389,6 @@ main {
 .filmCell.current,.filmCell:hover {
   border-color: #9fe2c8;
   opacity: 1;
-}
-
-#app-gallery .noMatch button {
 }
 
 #app-gallery :focus-visible {
@@ -5779,10 +5609,6 @@ main {
   #app-library .lrSpread>.lrCover {
     width: min(48%,180px);
   }
-
-  #app-gallery .contact:not(.photoRows) {
-    grid-template-columns: repeat(auto-fill,minmax(142px,1fr));
-  }
   #app-vinyl .albumSpread {
     display: block;
   }
@@ -5798,7 +5624,7 @@ main {
 }
 
 @container(max-width:520px) {
-  #app-gallery .contact:not(.photoRows),#app-vinyl #crate,#app-library .lrGrid {
+  #app-vinyl #crate,#app-library .lrGrid {
     display: grid;
     grid-template-columns: repeat(2,minmax(0,1fr));
     gap: 18px 12px;
@@ -5821,17 +5647,6 @@ main {
   #app-library .lrFind {
     display: grid;
     grid-template-columns: 1fr auto;
-  }
-
-  #app-gallery .darkroomHead {
-    display: block;
-  }
-  #app-gallery .negative {
-    border-width: 2px;
-  }
-  #app-gallery .filmTitle {
-    font-size: 13px;
-    gap: 5px;
   }
   #app-gallery .fullpic {
     padding-inline: 12px;
@@ -5896,7 +5711,7 @@ main {
   .fileRail,.shelfRail {
     position: relative;
   }
-  .appWindow .fileTools,#app-library .lrTools,#app-gallery .catalogTools {
+  .appWindow .fileTools,#app-library .lrTools {
     position: relative;
   }
 }
@@ -7151,11 +6966,11 @@ main {
   scroll-padding-block: 58px 20px;
 }
 
-.appWindow .content :is(h2,h3,strong,p,dd,.filmTitle,.lrMeta,.itemTitle,.fileWords) {
+.appWindow .content :is(h2,h3,strong,p,dd,.lrMeta,.itemTitle,.fileWords) {
   overflow-wrap: anywhere;
 }
 
-.appWindow .content :is(.fileWords,.fileRail,.shelfBody,.catalogTools,.tweak,.params,.toolSplit,.toolSplit>div,.lrFind,.lrMeta,.filmTitle) {
+.appWindow .content :is(.fileWords,.fileRail,.shelfBody,.catalogTools,.tweak,.params,.toolSplit,.toolSplit>div,.lrFind,.lrMeta) {
   min-width: 0;
 }
 
@@ -7331,10 +7146,6 @@ main {
   min-width: 0;
 }
 
-#app-gallery .negative img {
-  max-height: none;
-}
-
 #app-vinyl .waxDetail .sideTracks>div {
   display: grid;
   grid-template-columns: 2em minmax(0,1fr);
@@ -7480,18 +7291,18 @@ main {
     padding-inline: var(--appPad);
   }
 
-  #app-library .lrFind,#app-archive .fileTools,#app-gallery .catalogTools {
+  #app-library .lrFind,#app-archive .fileTools {
     gap: 9px;
   }
-  #app-gallery .catalogTools,#app-library .lrFind {
+  #app-library .lrFind {
     display: grid;
     grid-template-columns: minmax(0,1fr) auto;
   }
-  #app-gallery .catalogTools select,#app-library .lrFind select {
+  #app-library .lrFind select {
     width: 100%;
     max-width: none;
   }
-  #app-gallery .finder7,#app-library .finder7 {
+  #app-library .finder7 {
     grid-column: 1/-1;
   }
   #app-archive .fileTools select {
@@ -7513,7 +7324,7 @@ main {
 }
 
 @container application (max-height:510px) {
-  #app-library .shelfRail,#app-archive .fileRail,#app-archive .fileTools,#app-library .lrMain .lrTools,#app-gallery .catalogTools {
+  #app-library .shelfRail,#app-archive .fileRail,#app-archive .fileTools,#app-library .lrMain .lrTools {
     position: static;
   }
   #app-gallery .fullpic {
@@ -7683,7 +7494,7 @@ main {
   .dock button {
     min-height: 36px;
   }
-  #app-gallery .catalogTools,#app-archive .fileTools {
+  #app-archive .fileTools {
     padding-block: 10px;
   }
 }

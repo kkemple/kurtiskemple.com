@@ -1,13 +1,13 @@
 ---
 /**
- * One photograph. The film strip holds every frame; the build shows the seven
- * around this one in portfolio order, and the desktop re-cuts the strip to
- * follow the contact sheet's search and sort.
+ * One photograph, with a film strip of the seven around it in portfolio order.
  */
 import Key from "../Key.astro";
 import SectionBack from "../SectionBack.astro";
 import Glyph from "../Glyph.astro";
+import PhotoThumb from "../PhotoThumb.astro";
 import { buildSource } from "../../../desktop/source";
+import { photoFiles } from "../../../photography/files";
 import { pad } from "../lib";
 
 interface Props {
@@ -15,6 +15,7 @@ interface Props {
 }
 const { id } = Astro.props;
 const { data, images, descriptions, order } = await buildSource();
+const files = await photoFiles();
 const titles = data.pics;
 const pos = order.indexOf(id),
   count = order.length,
@@ -23,12 +24,12 @@ const pos = order.indexOf(id),
 
 <section class="fullpic">
   <div class="between"><SectionBack parent="gallery" label="Photography" /><span class="filmNum">{`${pad(pos + 1)} / ${pad(count)}`}</span></div>
-  <div class="bigPhoto"><img alt={descriptions[titles[id]] || titles[id]} src={images[id]} /></div>
-  <div class="caption"><Key action="step:-1" label="Previous photograph"><Glyph icon="l" /></Key><i hidden></i><span aria-live="polite">{titles[id]}</span><i hidden></i><Key action="step:1" label="Next photograph"><Glyph icon="r" /></Key></div>
+  <div class="bigPhoto"><img alt={descriptions[titles[id]] || titles[id]} src={images[id]} width={files[id - 1].width} height={files[id - 1].height} fetchpriority="high" /></div>
+  <div class="caption"><Key action="step:-1" label="Previous photograph"><Glyph icon="l" /></Key><span aria-live="polite">{titles[id]}</span><Key action="step:1" label="Next photograph"><Glyph icon="r" /></Key></div>
   <div class="filmStrip">
     {
-      order.map((n, i) => (
-        <Key action={`frame:${n}`} class={"filmCell" + (n === id ? " current" : "")} label={titles[n]} hidden={i < start || i >= start + 7}><img src={images[n]} alt="" /></Key>
+      order.slice(start, start + 7).map((n) => (
+        <Key action={`frame:${n}`} class={"filmCell" + (n === id ? " current" : "")} label={titles[n]}><PhotoThumb photo={files[n - 1]} alt="" sizes="95px" /></Key>
       ))
     }
   </div>

@@ -18,6 +18,7 @@ import Experiment from "./views/Experiment.astro";
 import About from "./views/About.astro";
 import Research from "./views/Research.astro";
 import Book from "./views/Book.astro";
+import { photoMode } from "../../photography/views";
 import Help from "./views/Help.astro";
 import Games from "./views/Games.astro";
 
@@ -31,7 +32,7 @@ const n = Number(key);
 {kind === "archive" && <Archive />}
 {kind === "bookmarks" && <Archive bookmarks />}
 {kind === "read" && <Reader i={n}><slot /></Reader>}
-{kind === "gallery" && <Gallery />}
+{photoMode(kind) && <Gallery mode={photoMode(kind)} />}
 {kind === "picture" && <Picture id={n} />}
 {kind === "library" && <Library />}
 {kind === "volume" && <Volume id={key} />}

@@ -1,0 +1,798 @@
+/*
+ * Photography (src/components/desktop/views/Gallery.astro): one list of
+ * photographs laid out as a grid, as loose prints on a table, or beside a
+ * map; and the windows single photographs open in.
+ */
+
+.photoApp {
+  --edge: light-dark(#22223d, #0d0c1a);
+  --key: #fffbed;
+  --keyHover: #fff1c4;
+  --keyInk: #22223d;
+  --hot: #ff7a66;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  /* Windows dragged past the edge are cut off there, and add no scrolling. */
+  overflow: clip;
+}
+
+/* The table and the map fill the app; the grid scrolls it. */
+.photoApp:is([data-view="table"], [data-view="map"]) {
+  height: 100%;
+}
+
+/* Toolbar */
+
+.photoTools {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 9px 14px 12px;
+  background: var(--appBG);
+  border-bottom: 2px solid var(--edge);
+}
+
+.photoViews,
+.printKeys button {
+  border: 2px solid var(--keyInk);
+  border-radius: 3px;
+  background: var(--key);
+  color: var(--keyInk);
+  box-shadow: 2px 3px 0 var(--keyInk);
+  font: 600 13px/1.1 var(--mono);
+}
+
+.photoViews {
+  flex: none;
+  display: flex;
+}
+
+.photoViews a {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0 18px;
+}
+
+.photoViews a + a {
+  border-left: 2px solid var(--keyInk);
+}
+
+.photoViews a:hover,
+.printKeys button:hover {
+  background: var(--keyHover);
+}
+
+.photoViews a[aria-current="page"] {
+  background: var(--mint);
+}
+
+.photoHint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+}
+
+.printKeys {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+.printKeys button {
+  min-height: 44px;
+  padding: 0 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.printKeys button:active {
+  transform: translate(1px, 2px);
+  box-shadow: 1px 1px 0 var(--keyInk);
+}
+
+.printKeys button[aria-pressed="true"] {
+  background: var(--hot);
+}
+
+.photoStage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.photoStage > :is(.printLine, .redLight) {
+  display: none;
+}
+
+/* Grid: the contact sheet */
+
+.photoSheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--appWide);
+  margin: 0 auto;
+  padding: 22px var(--appPad) var(--appPad);
+}
+
+#frames {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 21px 13px;
+}
+
+.frameLink {
+  display: block;
+  min-width: 0;
+  align-self: start;
+}
+
+.negative {
+  display: block;
+  overflow: hidden;
+  background: #050608;
+  border: 4px solid #080b0f;
+  box-shadow: 0 0 0 1px #444b55;
+}
+
+.negative img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.12;
+  object-fit: cover;
+  transition: filter 0.2s;
+}
+
+.frameLink:hover img {
+  filter: brightness(1.13);
+}
+
+.frameLink:is(:hover, :focus-visible) .negative {
+  box-shadow: 0 0 0 2px #a6efd4;
+}
+
+/* Its photograph is open in a window. */
+.frameLink.out img {
+  opacity: 0.3;
+}
+
+.filmTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin-top: 9px;
+  font: 500 14px/1.25 var(--sans);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.filmTitle small {
+  flex: none;
+  font: 11px var(--mono);
+}
+
+.frameLink:hover .filmTitle > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Table. The prints are placed by src/photography/table.ts; until it has run
+   they are kept out of sight, and without scripts they stay a grid. */
+
+.photoApp[data-view="table"]:not(.laid) #frames {
+  visibility: hidden;
+}
+
+@media (scripting: none) {
+  .photoApp[data-view="table"] {
+    height: auto;
+  }
+
+  .photoApp[data-view="table"] #frames {
+    visibility: visible !important;
+  }
+
+  .photoApp :is(.printKeys, .photoHint) {
+    display: none;
+  }
+
+  /* The pins need a script, so the map lists every place's photographs. */
+  .photoApp[data-view="map"] .frameLink[hidden] {
+    display: block !important;
+  }
+
+  .photoApp .photoPlace {
+    display: none;
+  }
+}
+
+.laid .photoStage {
+  isolation: isolate;
+  overflow: hidden;
+  background: #2b2a33;
+  transition: background 0.35s;
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.laid .photoSheet {
+  position: absolute;
+  inset: 0;
+  max-width: none;
+  padding: 0;
+}
+
+.laid #frames {
+  display: block;
+}
+
+.laid .frameLink {
+  position: absolute;
+  left: 0;
+  top: 0;
+  cursor: grab;
+  touch-action: pinch-zoom;
+  will-change: transform;
+  -webkit-touch-callout: none;
+}
+
+.laid .negative {
+  border: var(--printBorder) solid #fdfcf8;
+  border-radius: 1px;
+  background: #fdfcf8;
+  box-shadow:
+    0 1px 2px #0008,
+    0 3px 9px #0006;
+}
+
+/* From the build, so a print has its shape before its image arrives. */
+.laid .negative img {
+  aspect-ratio: var(--shape);
+}
+
+.laid .frameLink:hover img {
+  filter: none;
+}
+
+.laid .frameLink:hover .negative {
+  box-shadow:
+    0 1px 2px #0008,
+    0 6px 16px #0009;
+}
+
+.laid .frameLink:focus-visible .negative {
+  box-shadow: 0 0 0 4px #a6efd4;
+}
+
+.laid .frameLink:focus-visible {
+  outline: 0;
+}
+
+.laid .frameLink.held {
+  cursor: grabbing;
+}
+
+.laid .frameLink.held .negative {
+  box-shadow:
+    0 2px 4px #0006,
+    0 22px 40px #000a;
+}
+
+/* The titles stay the links' names. */
+.laid .filmTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Red light */
+
+.laid :is(.printLine, .redLight) {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.printLine path {
+  fill: none;
+  stroke: #f3c7a8;
+  stroke-width: 3px;
+}
+
+.laid .printLine {
+  z-index: -1;
+}
+
+.laid .redLight {
+  z-index: 1;
+  background: radial-gradient(circle at 50% 30%, #ff5a42, #d92a20 60%, #7d0f12);
+  mix-blend-mode: multiply;
+  transition: opacity 0.35s;
+}
+
+.laid .photoSheet {
+  isolation: isolate;
+}
+
+.laid.darkroom .photoStage {
+  background: #4a3a38;
+}
+
+.laid.darkroom :is(.printLine, .redLight) {
+  opacity: 1;
+}
+
+.laid.darkroom .negative img {
+  filter: grayscale(1);
+}
+
+.laid .hung::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 7px);
+  top: -7px;
+  width: 10px;
+  height: 22px;
+  background: #ffd9a8;
+  border: 2px solid #22223d;
+  border-radius: 2px;
+}
+
+/* Map */
+
+.photoApp[data-view="map"] .photoStage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+}
+
+.photoMap {
+  container: photomap / size;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: light-dark(#bfe6f2, #26305a);
+}
+
+.photoLand {
+  position: relative;
+  aspect-ratio: var(--land);
+  width: min(80cqw, 134cqh);
+}
+
+.photoLand svg {
+  width: 100%;
+  overflow: visible;
+}
+
+.photoLand path {
+  fill: light-dark(#fff1c4, #6f6aa8);
+  filter: drop-shadow(0 0.6px 0 light-dark(#22223d55, #0c0b18));
+}
+
+.photoPin {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  padding: 0;
+  translate: -50% -50%;
+  z-index: 1;
+  cursor: pointer;
+}
+
+/* A larger target than the pin looks. */
+.photoPin::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+
+.photoPin img {
+  display: none;
+}
+
+.photoPin b {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  background: #fffbed;
+  color: #22223d;
+  border: 2px solid #22223d;
+  box-shadow: 2px 2px 0 #22223d;
+  font: 700 13px var(--mono);
+}
+
+.photoPin span {
+  position: absolute;
+  top: calc(100% + 4px);
+  white-space: nowrap;
+  color: light-dark(#22223d, #fff);
+  font: 600 13px/1.2 var(--mono);
+}
+
+.photoPin:hover b {
+  background: var(--keyHover);
+}
+
+.photoPin[aria-pressed="true"] {
+  z-index: 2;
+}
+
+.photoPin[aria-pressed="true"] b {
+  background: var(--hot);
+}
+
+/* Each pin leans away from its neighbors, so none covers another. */
+.photoPin[data-place="San Francisco"] span {
+  top: auto;
+  bottom: calc(100% + 4px);
+  left: 0;
+}
+
+.photoPin[data-place="New York"] {
+  translate: -50% -90%;
+}
+
+.photoPin[data-place="New York"] span {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.photoPin[data-place="Virginia Beach"] {
+  translate: -5% -50%;
+}
+
+.photoPin[data-place="Virginia Beach"] span {
+  left: 0;
+  width: min-content;
+  white-space: normal;
+  text-align: left;
+}
+
+.photoPin[data-place="Raleigh"] {
+  translate: -100% -40%;
+}
+
+.photoPin[data-place="Raleigh"] span {
+  top: -1px;
+  right: calc(100% + 5px);
+}
+
+.photoPin[data-place="Atlanta"] {
+  translate: -65% 12%;
+}
+
+.photoPin:is([data-place="Atlanta"], [data-place="Raleigh"], [data-place="Virginia Beach"])::after {
+  inset: -3px;
+}
+
+/* With room, a pin is a small stack of prints. */
+@container photomap (min-width: 620px) and (min-height: 380px) {
+  .photoPin img {
+    display: block;
+    width: auto;
+    max-width: none;
+    height: 58px;
+    border: 4px solid #fff;
+    box-shadow:
+      0 0 0 2px #22223d,
+      5px 5px 0 0 #fff,
+      5px 5px 0 2px #22223d;
+  }
+
+  .photoPin[aria-pressed="true"] img {
+    border-color: var(--hot);
+  }
+
+  .photoPin b {
+    position: absolute;
+    right: -16px;
+    top: -12px;
+  }
+
+  .photoPin span {
+    top: calc(100% + 11px);
+  }
+
+  .photoPin[data-place="San Francisco"] {
+    translate: -70% -70%;
+  }
+
+  .photoPin:is([data-place="San Francisco"], [data-place="New York"]) span {
+    bottom: calc(100% + 16px);
+  }
+
+  .photoPin[data-place="Las Vegas"] {
+    translate: -34% -44%;
+  }
+
+  .photoPin[data-place="New York"] {
+    translate: -50% -100%;
+  }
+
+  .photoPin[data-place="Virginia Beach"] {
+    translate: 9% -35%;
+  }
+
+  .photoPin[data-place="Virginia Beach"] span {
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .photoPin[data-place="Raleigh"] {
+    translate: -100% -60%;
+  }
+
+  .photoPin[data-place="Raleigh"] span {
+    top: 22px;
+    right: calc(100% + 7px);
+  }
+
+  .photoPin[data-place="Atlanta"] {
+    translate: -50% 25%;
+  }
+}
+
+.photoApp[data-view="map"] .photoSheet {
+  padding: 0 14px 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-left: 2px solid var(--edge);
+}
+
+.photoApp[data-view="map"] #frames {
+  grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+}
+
+.photoPlace {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -14px 14px;
+  padding: 13px 14px;
+  background: var(--appBG);
+  border-bottom: 2px solid var(--edge);
+  font: 700 19px/1.3 var(--sans);
+  letter-spacing: -0.02em;
+}
+
+.photoPlace small {
+  margin-left: 4px;
+  opacity: 0.75;
+  font: 600 13px var(--mono);
+  letter-spacing: 0;
+}
+
+/* Photo windows: children of a layer that stays put while the grid scrolls. */
+
+.photoDesk {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: none;
+  height: 0;
+}
+
+.photoWindow {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 210px;
+  overflow: hidden;
+  resize: horizontal;
+  background: var(--appBG);
+  color: var(--ink);
+  border: 2px solid var(--edge);
+  border-radius: 7px;
+  box-shadow: 5px 6px 0 var(--edge);
+}
+
+.photoApp .photoWindow:focus {
+  outline: 0;
+}
+
+.photoWindowBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 8px;
+  background: #d9f1e9;
+  color: #22223d;
+  border-bottom: 2px solid var(--edge);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.photoWindow.front .photoWindowBar {
+  background: var(--mint);
+}
+
+.photoWindow:focus-visible .photoWindowBar h2 {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.photoWindowBar i {
+  flex: 1;
+  height: 13px;
+  background: repeating-linear-gradient(#22223d 0 1px, transparent 1px 3px);
+  opacity: 0.75;
+}
+
+.photoWindowBar h2 {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 700 13px var(--mono);
+}
+
+.photoWindowBar a::after {
+  content: " ↗" / "";
+}
+
+.photoWindowBar a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.photoWindowClose {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: #fffbed;
+  border: 1.5px solid;
+  border-radius: 2px;
+  font: bold 16px/0.7 var(--sans);
+  cursor: pointer;
+}
+
+.photoWindowClose:hover {
+  background: #22223d;
+  color: #fffbed;
+}
+
+.photoWindowClose::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+.photoWindow > img {
+  width: 100%;
+  height: auto;
+  background: #111 center / cover;
+  cursor: grab;
+  touch-action: none;
+}
+
+.photoWindow > p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 34px;
+  padding: 0 26px 0 10px;
+  border-top: 2px solid var(--edge);
+  font: 600 13px var(--mono);
+  white-space: nowrap;
+}
+
+.photoWindow > p a {
+  padding: 5px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.photoWindow > p a:hover {
+  background: var(--sun);
+  color: #22223d;
+}
+
+/* Narrow: the toolbar wraps, and the map sits above its photographs. */
+
+@container application (max-width: 775px) {
+  .photoTools {
+    flex-wrap: wrap;
+    padding: 8px 10px 11px;
+  }
+
+  .photoViews {
+    flex: 1 1 100%;
+  }
+
+  .photoViews a {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .photoHint {
+    flex: 1 1 0;
+    height: 2.6em;
+    white-space: normal;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .printKeys {
+    gap: 6px;
+  }
+
+  .printKeys button {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  #frames {
+    grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+  }
+
+  .photoApp[data-view="map"] {
+    height: auto;
+  }
+
+  .photoApp[data-view="map"] .photoStage {
+    display: block;
+  }
+
+  .photoMap {
+    height: clamp(230px, 42cqh, 420px);
+  }
+
+  .photoApp[data-view="map"] .photoSheet {
+    overflow: visible;
+    border-left: 0;
+    border-top: 2px solid var(--edge);
+  }
+
+  .photoPlace {
+    position: static;
+  }
+
+  .photoPin span {
+    font-size: 12px;
+  }
+}
+
+@container application (max-width: 525px) {
+  .photoApp:not(.laid) #frames {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+  }
+
+  .photoApp:not(.laid) .negative {
+    border-width: 2px;
+  }
+
+  .filmTitle {
+    gap: 5px;
+    font-size: 13px;
+  }
+}

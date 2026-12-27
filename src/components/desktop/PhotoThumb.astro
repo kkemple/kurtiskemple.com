@@ -1,0 +1,28 @@
+---
+/** A small copy of a photograph, in the sizes a tile, a print or a film frame needs. */
+import { Image } from "astro:assets";
+import type { PhotoFile } from "../../photography/files";
+
+interface Props {
+  photo: PhotoFile;
+  sizes: string;
+  alt?: string;
+  /** Set for the first few in view, which shouldn't wait for layout. */
+  eager?: boolean;
+}
+const { photo, sizes, alt = photo.alt, eager = false } = Astro.props;
+---
+
+<Image
+  src={photo.src}
+  alt={alt}
+  width={photo.width}
+  height={photo.height}
+  widths={[240, 360, 540, 800]}
+  sizes={sizes}
+  format="webp"
+  quality={80}
+  loading={eager ? "eager" : "lazy"}
+  decoding="async"
+  draggable="false"
+/>

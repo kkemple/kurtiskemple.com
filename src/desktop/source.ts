@@ -12,7 +12,6 @@ import { compareByDate, isPublishedPost } from "../blog";
 import { blogCategories } from "../content.config";
 import books from "../data/library-books.json";
 import vinyl from "../data/vinyl-records.json";
-import { photographs } from "../data/photography";
 import briefs from "./data/current-reading.json";
 import episode from "./data/episode.json";
 import labs from "./data/labs.json";
@@ -22,6 +21,7 @@ import figures from "./data/figures.json";
 import soundLab from "./data/sound-lab.json";
 import themes from "./data/themes.json";
 import { desktopRoutes, routeMap } from "./routes";
+import { photoFiles } from "../photography/files";
 import { vinylRecords, type VinylSource } from "../vinyl/data";
 
 /** Words per minute used for the reading-time estimate shown in Writing. */
@@ -63,18 +63,6 @@ async function webp(src: string, width: number, height: number, maxEdge: number)
   return image.src;
 }
 
-async function photoImages() {
-  const sharp = (await import("sharp")).default;
-  const { join } = await import("node:path");
-  return Promise.all(
-    photographs.map(async (photo) => {
-      const src = `/images/photography/${photo.file}`;
-      const meta = await sharp(join(process.cwd(), "public", src)).metadata();
-      return webp(src, meta.width ?? 1680, meta.height ?? 1680, 1680);
-    }),
-  );
-}
-
 async function buildBase() {
   const entries = (await getCollection("blog", ({ data }) => isPublishedPost(data))).sort(
     compareByDate,
@@ -93,7 +81,8 @@ async function buildBase() {
     .slice(0, 3);
   const bySlug = (slug: string) => posts.findIndex((post) => post.slug === slug);
 
-  const photoSrcs = await photoImages();
+  const photographs = await photoFiles();
+  const photoSrcs = await Promise.all(photographs.map((photo) => webp(photo.src, photo.width, photo.height, 1680)));
   const images: Record<number, string> = { 0: "/images/profile-pc/kurtis-kemple.webp" };
   const descriptions: Record<string, string> = {};
   photographs.forEach((photo, i) => {
