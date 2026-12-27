@@ -2430,8 +2430,16 @@ main {
   grid-template-columns: minmax(0,40%) minmax(0,1fr) 22px;
   column-gap: clamp(12px,4cqw,22px);
   align-items: center;
-  border-top: 1.5px solid;
+  border-top: 1px solid;
   padding: clamp(16px,4.8cqw,26px) 0;
+}
+
+.gameRow:first-child {
+  border-top: 0;
+}
+
+.gameRow:last-child {
+  border-bottom: 0;
 }
 
 .gameThumb {

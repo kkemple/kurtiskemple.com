@@ -1,0 +1,84 @@
+---
+import BaseHead from "../../components/BaseHead.astro";
+import SwitchbackRally from "../../components/SwitchbackRally.astro";
+import cover from "../../components/switchback/pine.webp";
+import { role, summary } from "../../data/bio";
+import { switchbackRally } from "../../data/games";
+import { requireSite } from "../../site";
+
+const pageTitle = switchbackRally.title;
+const description = switchbackRally.description;
+const siteUrl = requireSite(Astro.site);
+const canonicalUrl = new URL("/games/switchback-rally/", siteUrl).href;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: pageTitle,
+  description,
+  url: canonicalUrl,
+  author: {
+    "@type": "Person",
+    name: "Kurtis Kemple",
+    description: summary,
+    jobTitle: role,
+    url: siteUrl.origin,
+  },
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead
+      title={`${pageTitle} | Kurtis Kemple`}
+      ogTitle={pageTitle}
+      description={description}
+      image="/images/og/switchback-rally.jpg"
+      jsonLd={jsonLd}
+      preloadSiteFonts={false}
+      canonical={canonicalUrl}
+      viewport="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#071422" />
+    <link rel="preload" href={cover.src} as="image" type="image/webp" />
+  </head>
+  <body>
+    <a class="rally-skip" href="#rally">Skip to race</a>
+    <SwitchbackRally class="full" />
+  </body>
+</html>
+
+<style is:global>
+  html,
+  body {
+    margin: 0;
+    background: #071422;
+    color: #e8eef8;
+  }
+
+  .rally-skip {
+    position: absolute;
+    left: -10000px;
+    top: 0;
+    z-index: 10;
+    padding: 10px 14px;
+    background: #ffca39;
+    color: #071422;
+    font: 600 14px/1.2 system-ui, sans-serif;
+    text-decoration: none;
+  }
+
+  .rally-skip:focus,
+  .rally-skip:focus-visible {
+    left: 12px;
+    top: 12px;
+    outline: 3px solid #fffadd;
+    outline-offset: 2px;
+  }
+
+  switchback-rally.full {
+    height: 100dvh;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+</style>
