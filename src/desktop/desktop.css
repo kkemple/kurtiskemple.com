@@ -2815,7 +2815,7 @@ main {
   scrollbar-width: thin;
 }
 
-.lrView button:focus-visible,.lrShelf:focus-visible,.lrCard:focus-visible,.labRow:focus-visible {
+.lrView button:focus-visible,.lrShelf:focus-visible,.lrPersonal:focus-visible,.lrCard:focus-visible,.labRow:focus-visible {
   outline-offset: -2px;
 }
 
@@ -5205,6 +5205,42 @@ main {
   font-weight: 700;
 }
 
+#app-library .lrPersonalRow {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #9d815a66;
+}
+
+#app-library .lrPersonal {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 45px;
+  padding: 10px 9px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font: 500 14px/1.18 var(--sans);
+  letter-spacing: -.02em;
+  text-align: left;
+}
+
+#app-library .lrPersonal b {
+  margin-left: auto;
+  font: 11px var(--mono);
+  color: #63442a;
+}
+
+#app-library .lrPersonal[aria-pressed=true],
+#app-library .lrPersonal:hover {
+  background: #fffcf6b8;
+  border-color: #9d815a;
+}
+
+#app-library .lrPersonal[aria-pressed=true] {
+  font-weight: 700;
+}
+
 .shelfRail>a {
   display: inline-block;
   margin: 29px 8px 0;
@@ -5591,6 +5627,18 @@ main {
     gap: 6px;
     margin-top: 14px;
   }
+  #app-library .lrPersonalRow {
+    margin-top: 10px;
+    padding-top: 0;
+    border-top: 0;
+  }
+  #app-library .lrPersonal {
+    width: auto;
+    min-height: 37px;
+    padding: 7px 9px;
+    border-color: #a47d5677;
+    font-size: 13px;
+  }
   #app-library .lrShelf {
     flex: none;
     min-height: 37px;
@@ -5599,11 +5647,13 @@ main {
     gap: 6px;
     font-size: 13px;
   }
-  #app-library .lrShelf[aria-pressed=true] {
+  #app-library .lrShelf[aria-pressed=true],
+  #app-library .lrPersonal[aria-pressed=true] {
     background: #603d2a;
     color: #fff9ea;
   }
-  #app-library .lrShelf[aria-pressed=true] b {
+  #app-library .lrShelf[aria-pressed=true] b,
+  #app-library .lrPersonal[aria-pressed=true] b {
     color: #fff9ea;
   }
   #app-library .lrShelf .miniGlyph {
@@ -7487,7 +7537,7 @@ main {
   .space #photo .caption button,.space #music .transport button {
     min-height: 40px;
   }
-  .space .appWindow .content :is(.lrShelf,.toolBtns button,.patternChoice,.scopeStrip button,.studyRow,.star,.lrView button) {
+  .space .appWindow .content :is(.lrShelf,.lrPersonal,.toolBtns button,.patternChoice,.scopeStrip button,.studyRow,.star,.lrView button) {
     min-height: 44px;
   }
   .space .appWindow .content :is(.lrView button,.star) {

@@ -14,6 +14,7 @@ import { byTitle, credit, shelfStatus, shelves } from "../books";
 const { books } = await buildSource();
 const current = books.filter((b) => b.shelf === "currently-reading");
 const sorted = [...books].sort(byTitle);
+const personalCount = books.filter((b) => b.personalLibrary).length;
 ---
 
 <section class="lrMain bookRoom">
@@ -24,6 +25,9 @@ const sorted = [...books].sort(byTitle);
           <Key action={`shelf:${id}`} class="lrShelf" pressed={id === "all"} data-status={id === "all" ? "All books" : shelfStatus[id]}><Fragment set:html={glyph(mark)} /><span>{name}</span><b>{books.filter((b) => id === "all" || b.shelf === id).length}</b></Key>
         ))
       }
+    </div>
+    <div class="lrPersonalRow">
+      <Key action="personalLibrary" class="lrPersonal" pressed={false} label="Personal library">Personal library <b>{personalCount}</b></Key>
     </div>
   </aside>
   <div class="shelfBody">

@@ -327,14 +327,21 @@
     box-shadow: 0 0 0 100vmax #2b241c;
   }
 
-  #app-library .lrShelf b {
+  #app-library .lrShelf b,
+  #app-library .lrPersonal b {
     color: #dcbb90;
   }
 
   #app-library .lrShelf[aria-pressed=true],
-  #app-library .lrShelf:hover {
+  #app-library .lrShelf:hover,
+  #app-library .lrPersonal[aria-pressed=true],
+  #app-library .lrPersonal:hover {
     background: #3a3024;
     border-color: #8c7151;
+  }
+
+  #app-library .lrPersonalRow {
+    border-top-color: #8c715155;
   }
 
   #app-library .lrTools {
@@ -631,14 +638,17 @@
   }
 
   @container (max-width: 850px) {
-    #app-library .lrShelf {
+    #app-library .lrShelf,
+    #app-library .lrPersonal {
       border-color: #8c715177;
     }
-    #app-library .lrShelf[aria-pressed=true] {
+    #app-library .lrShelf[aria-pressed=true],
+    #app-library .lrPersonal[aria-pressed=true] {
       background: #f1d8a8;
       color: #201b16;
     }
-    #app-library .lrShelf[aria-pressed=true] b {
+    #app-library .lrShelf[aria-pressed=true] b,
+    #app-library .lrPersonal[aria-pressed=true] b {
       color: #201b16;
     }
   }
