@@ -19,7 +19,8 @@
       "src": "/images/library/103974.webp",
       "w": 240,
       "h": 234
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "31018268",
@@ -47,7 +48,8 @@
       "src": "/images/library/31018268.webp",
       "w": 240,
       "h": 381
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "287341",
@@ -69,7 +71,8 @@
       "src": "/images/library/287341.webp",
       "w": 240,
       "h": 297
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "18107896",
@@ -93,7 +96,8 @@
       "src": "/images/library/18107896.webp",
       "w": 240,
       "h": 324
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "24886914",
@@ -118,7 +122,8 @@
       "src": "/images/library/24886914.webp",
       "w": 240,
       "h": 368
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "33785435",
@@ -140,11 +145,12 @@
       "src": "/images/library/33785435.webp",
       "w": 240,
       "h": 312
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "4593403",
-    "title": "The Big Book of Words You Should Know: Over 3,000 Words Every Person Should be Able to Use (And a few that you probably shouldn't)",
+    "title": "The Big Book of Words You Should Know: Over 3,000 Words Every Person Should be Able to Use",
     "titleOriginal": "The Big Book of Words You Should Know: Over 3,000 Words Every Person Should be Able to Use (And a few that you probably shouldn't)",
     "author": "David Olsen",
     "authorSort": "Olsen, David",
@@ -165,14 +171,15 @@
       "src": "/images/library/4593403.webp",
       "w": 240,
       "h": 312
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "2249341",
     "title": "Butterflies and Moths: A Guide to the More Common American Species",
     "titleOriginal": "Butterflies and Moths: A Guide to the More Common American Species (Golden Guides)",
-    "author": "Robert T. Mitchell",
-    "authorSort": "Mitchell, Robert T.",
+    "author": "Robert T. Mitchell (Author)",
+    "authorSort": "(Author), Robert T. Mitchell",
     "additionalAuthors": [
       "Herbert S. Zim",
       "André Durenceau"
@@ -190,7 +197,8 @@
       "src": "/images/library/2249341.webp",
       "w": 240,
       "h": 362
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "2172399",
@@ -211,7 +219,8 @@
     "publisher": "Golden Press",
     "isbn13": null,
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "1017253",
@@ -233,7 +242,8 @@
       "src": "/images/library/1017253.webp",
       "w": 240,
       "h": 376
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "4542190",
@@ -255,7 +265,8 @@
       "src": "/images/library/4542190.webp",
       "w": 240,
       "h": 315
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "51550",
@@ -280,7 +291,8 @@
       "src": "/images/library/51550.webp",
       "w": 240,
       "h": 362
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "79427",
@@ -302,13 +314,14 @@
       "src": "/images/library/79427.webp",
       "w": 240,
       "h": 365
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "17212231",
     "title": "Inferno",
     "titleOriginal": "Inferno (Robert Langdon, #4)",
-    "author": "Dan Brown",
+    "author": "Dan    Brown",
     "authorSort": "Brown, Dan",
     "additionalAuthors": [],
     "shelf": "read",
@@ -324,13 +337,14 @@
       "src": "/images/library/17212231.webp",
       "w": 240,
       "h": 375
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "6411961",
     "title": "The Lost Symbol",
     "titleOriginal": "The Lost Symbol (Robert Langdon, #3)",
-    "author": "Dan Brown",
+    "author": "Dan    Brown",
     "authorSort": "Brown, Dan",
     "additionalAuthors": [],
     "shelf": "read",
@@ -346,13 +360,14 @@
       "src": "/images/library/6411961.webp",
       "w": 240,
       "h": 363
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "968",
     "title": "The Da Vinci Code",
     "titleOriginal": "The Da Vinci Code (Robert Langdon, #2)",
-    "author": "Dan Brown",
+    "author": "Dan    Brown",
     "authorSort": "Brown, Dan",
     "additionalAuthors": [],
     "shelf": "read",
@@ -364,13 +379,14 @@
     "publisher": "Anchor",
     "isbn13": null,
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": false
   },
   {
     "id": "960",
     "title": "Angels & Demons",
     "titleOriginal": "Angels & Demons (Robert Langdon, #1)",
-    "author": "Dan Brown",
+    "author": "Dan    Brown",
     "authorSort": "Brown, Dan",
     "additionalAuthors": [],
     "shelf": "read",
@@ -378,7 +394,7 @@
     "review": null,
     "pages": 736,
     "year": 2000,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Pocket Books",
     "isbn13": "9781416524793",
     "dateAdded": "2026-12-18",
@@ -386,7 +402,8 @@
       "src": "/images/library/960.webp",
       "w": 240,
       "h": 455
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "179133",
@@ -408,7 +425,8 @@
       "src": "/images/library/179133.webp",
       "w": 240,
       "h": 318
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "23322716",
@@ -430,7 +448,8 @@
       "src": "/images/library/23322716.webp",
       "w": 240,
       "h": 370
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "58613224",
@@ -454,7 +473,8 @@
       "src": "/images/library/58613224.webp",
       "w": 240,
       "h": 370
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "58613345",
@@ -474,7 +494,8 @@
     "publisher": "Scholastic Inc.",
     "isbn13": null,
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": false
   },
   {
     "id": "58613451",
@@ -494,7 +515,8 @@
     "publisher": "Scholastic Inc.",
     "isbn13": null,
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": false
   },
   {
     "id": "58613424",
@@ -514,7 +536,8 @@
     "publisher": "Scholastic Inc.",
     "isbn13": null,
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": false
   },
   {
     "id": "5",
@@ -530,7 +553,7 @@
     "review": null,
     "pages": 547,
     "year": 1999,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Scholastic Inc.",
     "isbn13": "9780439655484",
     "dateAdded": "2026-12-18",
@@ -538,41 +561,30 @@
       "src": "/images/library/5.webp",
       "w": 240,
       "h": 393
-    }
+    },
+    "personalLibrary": false
   },
   {
-    "id": "239754337",
+    "id": "17347384",
     "title": "Harry Potter and the Chamber of Secrets",
     "titleOriginal": "Harry Potter and the Chamber of Secrets (Harry Potter, #2)",
     "author": "J.K. Rowling",
     "authorSort": "Rowling, J.K.",
     "additionalAuthors": [
-      "Hugh Laurie",
-      "Matthew MacFadyen",
-      "Kit Harington",
-      "Riz Ahmed",
-      "Michelle Gomez",
-      "Daniel Mays",
-      "Mark Addy",
-      "Simon Pegg",
-      "Cush Jumbo",
-      "Alex Hassell",
-      "Gemma Whelan",
-      "Indira Varma",
-      "Frankie Treadaway",
-      "Max Lester",
-      "Arabella Stanton"
+      "Kazu Kibuishi",
+      "Mary GrandPré"
     ],
     "shelf": "read",
     "rating": null,
     "review": null,
-    "pages": 10,
+    "pages": 341,
     "year": 1998,
-    "format": "Audiobook",
-    "publisher": "Pottermore Publishing and Audible Studios",
-    "isbn13": null,
+    "format": "Paperback",
+    "publisher": "Scholastic Inc.",
+    "isbn13": "9780545582926",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": false
   },
   {
     "id": "3",
@@ -594,7 +606,8 @@
       "src": "/images/library/3.webp",
       "w": 240,
       "h": 362
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "7664041",
@@ -616,7 +629,8 @@
       "src": "/images/library/7664041.webp",
       "w": 240,
       "h": 355
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "2248573",
@@ -638,7 +652,8 @@
       "src": "/images/library/2248573.webp",
       "w": 240,
       "h": 355
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "45978",
@@ -660,7 +675,8 @@
       "src": "/images/library/45978.webp",
       "w": 240,
       "h": 374
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "113436",
@@ -682,7 +698,8 @@
       "src": "/images/library/113436.webp",
       "w": 240,
       "h": 380
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "43886",
@@ -696,7 +713,7 @@
     "review": null,
     "pages": 160,
     "year": 1998,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Fantasy",
     "isbn13": "9780765351548",
     "dateAdded": "2026-12-18",
@@ -704,7 +721,8 @@
       "src": "/images/library/43886.webp",
       "w": 240,
       "h": 388
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "23848607",
@@ -718,7 +736,7 @@
     "review": null,
     "pages": 464,
     "year": 2015,
-    "format": "Leather Bound",
+    "format": "Hardcover",
     "publisher": "Tor Books",
     "isbn13": "9780765383181",
     "dateAdded": "2026-12-18",
@@ -726,7 +744,8 @@
       "src": "/images/library/23848607.webp",
       "w": 240,
       "h": 364
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "19477973",
@@ -748,7 +767,8 @@
       "src": "/images/library/19477973.webp",
       "w": 240,
       "h": 363
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "17317908",
@@ -770,25 +790,27 @@
       "src": "/images/library/17317908.webp",
       "w": 240,
       "h": 340
-    }
+    },
+    "personalLibrary": false
   },
   {
-    "id": "15707526",
-    "title": "The First Confessor",
-    "titleOriginal": "The First Confessor (The Legend of Magda Searus, #1)",
+    "id": "246920679",
+    "title": "The First Confessor: The Legend of Magda Searus - A Sword of Truth Prequel",
+    "titleOriginal": "The First Confessor: The Legend of Magda Searus - A Sword of Truth Prequel",
     "author": "Terry Goodkind",
     "authorSort": "Goodkind, Terry",
     "additionalAuthors": [],
     "shelf": "read",
     "rating": null,
     "review": null,
-    "pages": 481,
+    "pages": 608,
     "year": 2012,
-    "format": "Ebook",
-    "publisher": "FINE Group",
-    "isbn13": "9780615651019",
+    "format": "Paperback",
+    "publisher": "Tor Books",
+    "isbn13": "9781250456779",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": false
   },
   {
     "id": "8598554",
@@ -810,7 +832,8 @@
       "src": "/images/library/8598554.webp",
       "w": 240,
       "h": 363
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "604803",
@@ -832,7 +855,8 @@
       "src": "/images/library/604803.webp",
       "w": 240,
       "h": 365
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "43884",
@@ -854,7 +878,8 @@
       "src": "/images/library/43884.webp",
       "w": 240,
       "h": 365
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "43887",
@@ -868,7 +893,7 @@
     "review": null,
     "pages": 748,
     "year": 2005,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Fantasy",
     "isbn13": "9780765344311",
     "dateAdded": "2026-12-18",
@@ -876,7 +901,8 @@
       "src": "/images/library/43887.webp",
       "w": 240,
       "h": 421
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "43893",
@@ -890,7 +916,7 @@
     "review": null,
     "pages": 725,
     "year": 2003,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Fantasy",
     "isbn13": "9780765344304",
     "dateAdded": "2026-12-18",
@@ -898,7 +924,8 @@
       "src": "/images/library/43893.webp",
       "w": 240,
       "h": 380
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "5038",
@@ -912,7 +939,7 @@
     "review": null,
     "pages": 725,
     "year": 2001,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Books",
     "isbn13": "9780765340740",
     "dateAdded": "2026-12-18",
@@ -920,7 +947,8 @@
       "src": "/images/library/5038.webp",
       "w": 240,
       "h": 396
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "121127",
@@ -934,7 +962,7 @@
     "review": null,
     "pages": 785,
     "year": 2000,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor",
     "isbn13": "9780812576399",
     "dateAdded": "2026-12-18",
@@ -942,7 +970,8 @@
       "src": "/images/library/121127.webp",
       "w": 180,
       "h": 272
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "761732",
@@ -956,7 +985,7 @@
     "review": null,
     "pages": 788,
     "year": 1999,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Fantasy",
     "isbn13": "9780812551495",
     "dateAdded": "2026-12-18",
@@ -964,28 +993,27 @@
       "src": "/images/library/761732.webp",
       "w": 240,
       "h": 397
-    }
+    },
+    "personalLibrary": false
   },
   {
-    "id": "253058",
-    "title": "Temple of the Winds",
-    "titleOriginal": "Temple of the Winds (Sword of Truth, #4)",
+    "id": "60784483",
+    "title": "Temple of the Winds: Book Four of The Sword of Truth",
+    "titleOriginal": "Temple of the Winds: Book Four of The Sword of Truth",
     "author": "Terry Goodkind",
     "authorSort": "Goodkind, Terry",
-    "additionalAuthors": [
-      "Dick Hill",
-      "Ferhan Ertürk"
-    ],
+    "additionalAuthors": [],
     "shelf": "read",
     "rating": null,
     "review": null,
-    "pages": 822,
+    "pages": 544,
     "year": 1997,
-    "format": "Audio CD",
-    "publisher": "Brilliance Audio",
-    "isbn13": null,
+    "format": "Paperback",
+    "publisher": "Tor Books",
+    "isbn13": "9781250869272",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": false
   },
   {
     "id": "43892",
@@ -999,7 +1027,7 @@
     "review": null,
     "pages": 623,
     "year": 1996,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Books",
     "isbn13": "9780812551471",
     "dateAdded": "2026-12-18",
@@ -1007,7 +1035,8 @@
       "src": "/images/library/43892.webp",
       "w": 240,
       "h": 383
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "234184",
@@ -1029,7 +1058,8 @@
       "src": "/images/library/234184.webp",
       "w": 240,
       "h": 350
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "43889",
@@ -1043,7 +1073,7 @@
     "review": null,
     "pages": 836,
     "year": 1994,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Books",
     "isbn13": "9780765346520",
     "dateAdded": "2026-12-18",
@@ -1051,7 +1081,8 @@
       "src": "/images/library/43889.webp",
       "w": 240,
       "h": 393
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "187065",
@@ -1073,7 +1104,8 @@
       "src": "/images/library/187065.webp",
       "w": 95,
       "h": 156
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "7743175",
@@ -1097,7 +1129,8 @@
       "src": "/images/library/7743175.webp",
       "w": 240,
       "h": 331
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "8253920",
@@ -1121,7 +1154,8 @@
       "src": "/images/library/8253920.webp",
       "w": 240,
       "h": 362
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "1166599",
@@ -1145,7 +1179,8 @@
       "src": "/images/library/1166599.webp",
       "w": 234,
       "h": 350
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "13888",
@@ -1159,7 +1194,7 @@
     "review": null,
     "pages": 860,
     "year": 2005,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tom Doherty Associates",
     "isbn13": "9780812577563",
     "dateAdded": "2026-12-18",
@@ -1167,7 +1202,8 @@
       "src": "/images/library/13888.webp",
       "w": 240,
       "h": 387
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "113435",
@@ -1189,7 +1225,8 @@
       "src": "/images/library/113435.webp",
       "w": 240,
       "h": 367
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "13891",
@@ -1203,7 +1240,7 @@
     "review": null,
     "pages": 780,
     "year": 2000,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Fantasy",
     "isbn13": "9780812575583",
     "dateAdded": "2026-12-18",
@@ -1211,7 +1248,8 @@
       "src": "/images/library/13891.webp",
       "w": 240,
       "h": 401
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "140974",
@@ -1225,7 +1263,7 @@
     "review": null,
     "pages": 685,
     "year": 1998,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Books",
     "isbn13": "9780812550290",
     "dateAdded": "2026-12-18",
@@ -1233,7 +1271,8 @@
       "src": "/images/library/140974.webp",
       "w": 240,
       "h": 396
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "13890",
@@ -1247,7 +1286,7 @@
     "review": null,
     "pages": 880,
     "year": 1996,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Books",
     "isbn13": "9780812550283",
     "dateAdded": "2026-12-18",
@@ -1255,7 +1294,8 @@
       "src": "/images/library/13890.webp",
       "w": 240,
       "h": 399
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "35231",
@@ -1269,7 +1309,7 @@
     "review": null,
     "pages": 1011,
     "year": 1994,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tom Doherty Associates",
     "isbn13": "9780812513752",
     "dateAdded": "2026-12-18",
@@ -1277,7 +1317,8 @@
       "src": "/images/library/35231.webp",
       "w": 240,
       "h": 397
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "13895",
@@ -1299,7 +1340,8 @@
       "src": "/images/library/13895.webp",
       "w": 240,
       "h": 393
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "9539",
@@ -1313,7 +1355,7 @@
     "review": null,
     "pages": 1007,
     "year": 1992,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tom Doherty Tor Fantasy",
     "isbn13": "9780812513738",
     "dateAdded": "2026-12-18",
@@ -1321,7 +1363,8 @@
       "src": "/images/library/9539.webp",
       "w": 240,
       "h": 388
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "34897",
@@ -1335,7 +1378,7 @@
     "review": null,
     "pages": 624,
     "year": 1991,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Fantasy",
     "isbn13": "9780765305114",
     "dateAdded": "2026-12-18",
@@ -1343,7 +1386,8 @@
       "src": "/images/library/34897.webp",
       "w": 240,
       "h": 380
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "233649",
@@ -1357,7 +1401,7 @@
     "review": null,
     "pages": 705,
     "year": 1990,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Books",
     "isbn13": "9780812517729",
     "dateAdded": "2026-12-18",
@@ -1365,7 +1409,8 @@
       "src": "/images/library/233649.webp",
       "w": 240,
       "h": 393
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "228665",
@@ -1379,7 +1424,7 @@
     "review": null,
     "pages": 800,
     "year": 1990,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Tor Books",
     "isbn13": "9780812511819",
     "dateAdded": "2026-12-18",
@@ -1387,10 +1432,11 @@
       "src": "/images/library/228665.webp",
       "w": 240,
       "h": 392
-    }
+    },
+    "personalLibrary": false
   },
   {
-    "id": "223904597",
+    "id": "223946151",
     "title": "Mathematics of Machine Learning: Master linear algebra, calculus, and probability for machine learning",
     "titleOriginal": "Mathematics of Machine Learning: Master linear algebra, calculus, and probability for machine learning",
     "author": "Tivadar Danka",
@@ -1399,31 +1445,35 @@
     "shelf": "currently-reading",
     "rating": null,
     "review": null,
-    "pages": 732,
+    "pages": 730,
     "year": 2025,
-    "format": "Kindle",
+    "format": "Paperback",
     "publisher": "Packt Publishing",
-    "isbn13": "9781837027866",
-    "dateAdded": "2026-12-18",
-    "cover": null
+    "isbn13": "9781837027873",
+    "dateAdded": "2026-12-28",
+    "cover": null,
+    "personalLibrary": true
   },
   {
-    "id": "253247747",
-    "title": "Leonardo's Painting Treatise by Galobart",
-    "titleOriginal": "Leonardo's Painting Treatise by Galobart",
-    "author": "",
-    "authorSort": "",
-    "additionalAuthors": [],
+    "id": "1244989",
+    "title": "A Treatise on Painting",
+    "titleOriginal": "A Treatise on Painting (Dover Fine Art, History of Art)",
+    "author": "Leonardo da Vinci",
+    "authorSort": "Vinci, Leonardo da",
+    "additionalAuthors": [
+      "John Francis Rigaud"
+    ],
     "shelf": "to-read",
     "rating": null,
     "review": null,
-    "pages": null,
-    "year": null,
-    "format": null,
-    "publisher": "Galobart",
-    "isbn13": null,
-    "dateAdded": "2026-12-18",
-    "cover": null
+    "pages": 208,
+    "year": 1632,
+    "format": "Paperback",
+    "publisher": "Dover Publications",
+    "isbn13": "9780486441559",
+    "dateAdded": "2026-12-28",
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "2602650",
@@ -1445,29 +1495,31 @@
       "src": "/images/library/2602650.webp",
       "w": 240,
       "h": 366
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "19795",
-    "title": "Power vs. Force: The Hidden Determinants of Human Behavior",
-    "titleOriginal": "Power vs. Force: The Hidden Determinants of Human Behavior (Paperback)",
+    "id": "19300392",
+    "title": "Power vs. Force",
+    "titleOriginal": "Power vs. Force",
     "author": "David R. Hawkins",
     "authorSort": "Hawkins, David R.",
     "additionalAuthors": [],
     "shelf": "to-read",
     "rating": null,
     "review": null,
-    "pages": 341,
+    "pages": 416,
     "year": 1985,
-    "format": null,
-    "publisher": "Hay House",
-    "isbn13": "9781561709335",
+    "format": "Paperback",
+    "publisher": "Hay House LLC",
+    "isbn13": "9781401945077",
     "dateAdded": "2026-12-18",
     "cover": {
-      "src": "/images/library/19795.webp",
+      "src": "/images/library/19300392.webp",
       "w": 240,
       "h": 385
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "2543099",
@@ -1492,7 +1544,8 @@
       "src": "/images/library/2543099.webp",
       "w": 240,
       "h": 341
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "24730545",
@@ -1516,7 +1569,8 @@
       "src": "/images/library/24730545.webp",
       "w": 240,
       "h": 360
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "35960717",
@@ -1545,7 +1599,8 @@
       "src": "/images/library/35960717.webp",
       "w": 240,
       "h": 349
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "25744928",
@@ -1567,7 +1622,8 @@
       "src": "/images/library/25744928.webp",
       "w": 240,
       "h": 361
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "13122323",
@@ -1589,7 +1645,8 @@
       "src": "/images/library/13122323.webp",
       "w": 240,
       "h": 369
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "17296910",
@@ -1611,7 +1668,8 @@
       "src": "/images/library/17296910.webp",
       "w": 240,
       "h": 360
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "530415",
@@ -1633,10 +1691,11 @@
       "src": "/images/library/530415.webp",
       "w": 240,
       "h": 296
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "11721966",
+    "id": "10320180",
     "title": "Good Strategy Bad Strategy: The Difference and Why It Matters",
     "titleOriginal": "Good Strategy Bad Strategy: The Difference and Why It Matters",
     "author": "Richard P. Rumelt",
@@ -1645,13 +1704,14 @@
     "shelf": "read",
     "rating": null,
     "review": null,
-    "pages": 320,
+    "pages": 323,
     "year": 2011,
-    "format": null,
-    "publisher": "Crown Business",
-    "isbn13": "9780307886255",
+    "format": "Hardcover",
+    "publisher": "Currency",
+    "isbn13": "9780307886231",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "2302856",
@@ -1678,10 +1738,11 @@
       "src": "/images/library/2302856.webp",
       "w": 240,
       "h": 284
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "18991901",
+    "id": "132918703",
     "title": "The Butterfly Book A Popular Guide to a Knowledge of the Butterflies of North America",
     "titleOriginal": "The Butterfly Book A Popular Guide to a Knowledge of the Butterflies of North America",
     "author": "William J. Holland",
@@ -1690,33 +1751,33 @@
     "shelf": "to-read",
     "rating": null,
     "review": null,
-    "pages": 604,
+    "pages": 382,
     "year": 2008,
-    "format": "Kindle",
-    "publisher": null,
+    "format": "Hardcover",
+    "publisher": "Doubleday & McClure Co.",
     "isbn13": null,
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
-    "id": "18902186",
-    "title": "The Notebooks of Leonardo Da Vinci Complete",
-    "titleOriginal": "The Notebooks of Leonardo Da Vinci Complete",
+    "id": "133069894",
+    "title": "The Notebooks of Leonardo Da Vinci, Arranged, Rendered into English and Introduced by Edward MacCurdy.",
+    "titleOriginal": "The Notebooks of Leonardo Da Vinci, Arranged, Rendered into English and Introduced by Edward MacCurdy.",
     "author": "Leonardo da Vinci",
     "authorSort": "Vinci, Leonardo da",
-    "additionalAuthors": [
-      "Jean Paul Friedrich Richter"
-    ],
+    "additionalAuthors": [],
     "shelf": "to-read",
     "rating": null,
     "review": null,
-    "pages": 271,
+    "pages": 610,
     "year": 1519,
-    "format": "Kindle",
-    "publisher": null,
+    "format": "Hardcover",
+    "publisher": "George Braziller",
     "isbn13": null,
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "244809427",
@@ -1734,11 +1795,12 @@
     "publisher": "Iskra Books",
     "isbn13": "9798330613342",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "236911313",
-    "title": "How Paris Made the Revolution and the Revolution Made Paris: From France's Royal City to Bourgeois Babylon, 1789-1889",
+    "title": "How Paris Made the Revolution and the Revolution Made Paris: From France's Royal City to Bourgeois Babylon, 1789-1889",
     "titleOriginal": "How Paris Made the Revolution and the Revolution Made Paris: From France's Royal City to Bourgeois Babylon, 1789-1889",
     "author": "Jacques R. Pauwels",
     "authorSort": "Pauwels, Jacques R.",
@@ -1752,7 +1814,8 @@
     "publisher": "Iskra Books",
     "isbn13": "9798349375873",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "108314",
@@ -1776,7 +1839,8 @@
       "src": "/images/library/108314.webp",
       "w": 240,
       "h": 341
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "869299",
@@ -1798,10 +1862,11 @@
       "src": "/images/library/869299.webp",
       "w": 240,
       "h": 359
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "209386528",
+    "id": "210534084",
     "title": "Angel Numbers: Unlock the Secrets of Angels, Divine Messages, Numerology, Synchronicity, and Symbolism",
     "titleOriginal": "Angel Numbers: Unlock the Secrets of Angels, Divine Messages, Numerology, Synchronicity, and Symbolism",
     "author": "Mari Silva",
@@ -1810,13 +1875,14 @@
     "shelf": "currently-reading",
     "rating": null,
     "review": null,
-    "pages": 134,
+    "pages": 118,
     "year": 2024,
-    "format": "Kindle",
-    "publisher": "Independently Published",
-    "isbn13": null,
+    "format": "Hardcover",
+    "publisher": "Primasta",
+    "isbn13": "9781638183174",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "199798157",
@@ -1838,27 +1904,41 @@
       "src": "/images/library/199798157.webp",
       "w": 240,
       "h": 362
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "199508515",
-    "title": "The Book. The Ultimate Guide to Rebuilding a Civilization - Inspirational Science Books for Adults - Unique Artifact - Knowledge Encyclopedia with Over 400 Pages of Detailed & Catchy Illustrations",
-    "titleOriginal": "The Book. The Ultimate Guide to Rebuilding a Civilization - Inspirational Science Books for Adults - Unique Artifact - Knowledge Encyclopedia with Over 400 Pages of Detailed & Catchy Illustrations",
-    "author": "Hungry Minds",
-    "authorSort": "Minds, Hungry",
+    "id": "138825075",
+    "title": "The Book: The Ultimate Guide To Rebuilding Civilization",
+    "titleOriginal": "The Book: The Ultimate Guide To Rebuilding Civilization",
+    "author": "Timur Kadyrov",
+    "authorSort": "Kadyrov, Timur",
     "additionalAuthors": [
-      "Timur Kadyrov"
+      "Vsevolod Batischev",
+      "Lev Kaplan",
+      "Oksana Alexeevskaya",
+      "Tatyana Knonokhova",
+      "Irina Vinnik",
+      "Marina Rudko",
+      "Gleb Konsulov",
+      "Olga Khodchenko",
+      "Marina Kupkina",
+      "Yaroslava Bogorodskaya",
+      "Sergey Vorobyev",
+      "Victor Zaburdayev",
+      "Hungry Minds"
     ],
     "shelf": "read",
     "rating": null,
     "review": null,
-    "pages": null,
+    "pages": 409,
     "year": 2023,
-    "format": "Kindle",
-    "publisher": null,
-    "isbn13": null,
+    "format": "Hardcover",
+    "publisher": "Hungry Minds LLC",
+    "isbn13": "9780578377452",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "255335726",
@@ -1876,7 +1956,8 @@
     "publisher": "Iskra Books",
     "isbn13": "9798295840579",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "61144936",
@@ -1894,7 +1975,8 @@
     "publisher": "Iskra Books",
     "isbn13": null,
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "255335683",
@@ -1912,7 +1994,8 @@
     "publisher": "Iskra Books",
     "isbn13": "9798295829208",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "223360211",
@@ -1930,7 +2013,8 @@
     "publisher": "Iskra Books",
     "isbn13": "9798348299675",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "223360024",
@@ -1948,7 +2032,8 @@
     "publisher": "Iskra Books",
     "isbn13": "9798348135805",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "217368374",
@@ -1966,7 +2051,8 @@
     "publisher": "Iskra Books",
     "isbn13": "9798330284214",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "34061011",
@@ -1984,7 +2070,8 @@
     "publisher": "Createspace Independent Publishing Platform",
     "isbn13": "9781542700641",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "214988491",
@@ -2006,7 +2093,8 @@
       "src": "/images/library/214988491.webp",
       "w": 240,
       "h": 357
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "410810",
@@ -2028,7 +2116,8 @@
       "src": "/images/library/410810.webp",
       "w": 240,
       "h": 364
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "60784614",
@@ -2050,7 +2139,8 @@
       "src": "/images/library/60784614.webp",
       "w": 240,
       "h": 360
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "222376640",
@@ -2072,7 +2162,8 @@
       "src": "/images/library/222376640.webp",
       "w": 240,
       "h": 360
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "30659",
@@ -2096,7 +2187,8 @@
       "src": "/images/library/30659.webp",
       "w": 240,
       "h": 369
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "97411",
@@ -2118,25 +2210,27 @@
       "src": "/images/library/97411.webp",
       "w": 240,
       "h": 367
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "6407383",
-    "title": "The Art of War by Sun Tzu",
-    "titleOriginal": "The Art of War by Sun Tzu",
+    "id": "18406683",
+    "title": "The Art of War",
+    "titleOriginal": "The Art of War (Word Cloud Classics)",
     "author": "Sun Tzu",
     "authorSort": "Tzu, Sun",
     "additionalAuthors": [],
     "shelf": "read",
     "rating": null,
     "review": null,
-    "pages": 77,
+    "pages": 232,
     "year": -500,
-    "format": "Kindle",
-    "publisher": null,
-    "isbn13": null,
+    "format": "Paperback",
+    "publisher": "Canterbury Classics",
+    "isbn13": "9781626860605",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "55629665",
@@ -2161,7 +2255,8 @@
       "src": "/images/library/55629665.webp",
       "w": 240,
       "h": 369
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "179612",
@@ -2183,25 +2278,27 @@
       "src": "/images/library/179612.webp",
       "w": 240,
       "h": 303
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "18747032",
-    "title": "Merriam-Webster's Vocabulary Builder",
-    "titleOriginal": "Merriam-Webster's Vocabulary Builder, Kindle Edition",
-    "author": "Mary Wood Cornog",
-    "authorSort": "Cornog, Mary Wood",
+    "id": "9033286",
+    "title": "Merriam-Webster’s Vocabulary Builder - Perfect for prepping for SAT, ACT, TOEFL, & TOEIC",
+    "titleOriginal": "Merriam-Webster’s Vocabulary Builder - Perfect for prepping for SAT, ACT, TOEFL, & TOEIC",
+    "author": "Merriam-Webster",
+    "authorSort": "Merriam-Webster, Merriam-Webster",
     "additionalAuthors": [],
     "shelf": "to-read",
     "rating": null,
     "review": null,
-    "pages": 721,
+    "pages": 576,
     "year": 1994,
-    "format": "Kindle",
-    "publisher": "Merriam-Webster",
-    "isbn13": null,
+    "format": "Paperback",
+    "publisher": "Merriam-Webster, Inc.",
+    "isbn13": "9780877798552",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "853232",
@@ -2217,7 +2314,7 @@
     "review": null,
     "pages": 705,
     "year": 1936,
-    "format": "Mass Market Paperback",
+    "format": "Paperback",
     "publisher": "Dell",
     "isbn13": "9780440212058",
     "dateAdded": "2026-12-18",
@@ -2225,7 +2322,8 @@
       "src": "/images/library/853232.webp",
       "w": 240,
       "h": 411
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "804065",
@@ -2247,7 +2345,8 @@
       "src": "/images/library/804065.webp",
       "w": 240,
       "h": 311
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "475900",
@@ -2271,32 +2370,32 @@
       "src": "/images/library/475900.webp",
       "w": 240,
       "h": 383
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "229240464",
-    "title": "Capital: Volumes 1, 2, & 3: A Critique of Political Economy",
-    "titleOriginal": "Capital: Volumes 1, 2, & 3: A Critique of Political Economy",
+    "id": "206205458",
+    "title": "Capital Vol. 1, 2, & 3: The Only Complete and Unabridged Edition in One Volume!",
+    "titleOriginal": "Capital Vol. 1, 2, & 3: The Only Complete and Unabridged Edition in One Volume!",
     "author": "Karl Marx",
     "authorSort": "Marx, Karl",
-    "additionalAuthors": [
-      "Malk Williams"
-    ],
+    "additionalAuthors": [],
     "shelf": "currently-reading",
     "rating": null,
     "review": null,
-    "pages": null,
+    "pages": 551,
     "year": 1867,
-    "format": "Audiobook",
-    "publisher": "SNR Audio",
-    "isbn13": null,
+    "format": "Paperback",
+    "publisher": "Grapevine",
+    "isbn13": "9789360077600",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
-    "id": "23261",
-    "title": "The Story of Philosophy: A Concise Introduction to the World's Greatest Thinkers and Their Ideas",
-    "titleOriginal": "The Story of Philosophy: A Concise Introduction to the World's Greatest Thinkers and Their Ideas",
+    "id": "23259",
+    "title": "The Story of Philosophy: 2,500 Years of Great Thinkers from Socrates to the Existentialists and Beyond",
+    "titleOriginal": "The Story of Philosophy: 2,500 Years of Great Thinkers from Socrates to the Existentialists and Beyond",
     "author": "Bryan Magee",
     "authorSort": "Magee, Bryan",
     "additionalAuthors": [],
@@ -2305,11 +2404,12 @@
     "review": null,
     "pages": 240,
     "year": 1998,
-    "format": null,
-    "publisher": "DK Publishing (Dorling Kindersley)",
-    "isbn13": null,
+    "format": "Hardcover",
+    "publisher": "Barnes & Noble",
+    "isbn13": "9780760785546",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "45006408",
@@ -2331,7 +2431,8 @@
       "src": "/images/library/45006408.webp",
       "w": 240,
       "h": 314
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "40922363",
@@ -2355,7 +2456,8 @@
       "src": "/images/library/40922363.webp",
       "w": 240,
       "h": 321
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "42346811",
@@ -2365,7 +2467,7 @@
     "authorSort": "Bizony, Piers",
     "additionalAuthors": [
       "Andrew Chaikin",
-      "Roger D. Launius"
+      "Roger D.  Launius"
     ],
     "shelf": "to-read",
     "rating": null,
@@ -2376,12 +2478,13 @@
     "publisher": "Taschen GmbH, Köln",
     "isbn13": "9783836569507",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
-    "id": "43723731",
-    "title": "The Sky Atlas: The Greatest Maps, Myths and Discoveries of the Universe",
-    "titleOriginal": "The Sky Atlas: The Greatest Maps, Myths and Discoveries of the Universe",
+    "id": "46260313",
+    "title": "The Sky Atlas: The Greatest Maps, Myths, and Discoveries of the Universe",
+    "titleOriginal": "The Sky Atlas: The Greatest Maps, Myths, and Discoveries of the Universe",
     "author": "Edward Brooke-Hitching",
     "authorSort": "Brooke-Hitching, Edward",
     "additionalAuthors": [],
@@ -2390,11 +2493,12 @@
     "review": null,
     "pages": 256,
     "year": 2019,
-    "format": "Kindle",
-    "publisher": "Simon & Schuster UK",
-    "isbn13": "9781471178948",
+    "format": "Hardcover",
+    "publisher": "Chronicle Books",
+    "isbn13": "9781797201184",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "22463",
@@ -2412,11 +2516,12 @@
     "publisher": "Castle",
     "isbn13": null,
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "61153738",
-    "title": "Flowers and Their Meanings: The Secret Language and History of Over 600 Blooms (A Flower Dictionary)",
+    "title": "Flowers and Their Meanings: The Secret Language and History of Over 600 Blooms",
     "titleOriginal": "Flowers and Their Meanings: The Secret Language and History of Over 600 Blooms (A Flower Dictionary)",
     "author": "Karen Azoulay",
     "authorSort": "Azoulay, Karen",
@@ -2430,7 +2535,8 @@
     "publisher": "Clarkson Potter",
     "isbn13": "9780593234679",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "16248246",
@@ -2454,11 +2560,12 @@
       "src": "/images/library/16248246.webp",
       "w": 240,
       "h": 313
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "136227299",
-    "title": "Seba: Cabinet of Natural Curiosities",
+    "title": "Seba: Cabinet of Natural Curiosities by Albertus Seba (April 1, 2011) Hardcover Mul",
     "titleOriginal": "Seba: Cabinet of Natural Curiosities by Albertus Seba (April 1, 2011) Hardcover Mul",
     "author": "Albertus Seba",
     "authorSort": "Seba, Albertus",
@@ -2472,7 +2579,8 @@
     "publisher": "Taschen",
     "isbn13": null,
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "307832",
@@ -2496,7 +2604,8 @@
       "src": "/images/library/307832.webp",
       "w": 240,
       "h": 375
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "245980",
@@ -2518,7 +2627,8 @@
       "src": "/images/library/245980.webp",
       "w": 240,
       "h": 300
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "24975918",
@@ -2536,7 +2646,8 @@
     "publisher": "Ginn & Company",
     "isbn13": null,
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "1108378",
@@ -2562,25 +2673,27 @@
       "src": "/images/library/1108378.webp",
       "w": 240,
       "h": 363
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "168051398",
-    "title": "Seventy Eight Degrees of Wisdom",
-    "titleOriginal": "Seventy Eight Degrees of Wisdom by Pollack. Rachel ( 1997 ) Paperback",
+    "id": "41758416",
+    "title": "Seventy-Eight Degrees of Wisdom: A Tarot Journey to Self-Awareness",
+    "titleOriginal": "Seventy-Eight Degrees of Wisdom: A Tarot Journey to Self-Awareness",
     "author": "Rachel Pollack",
     "authorSort": "Pollack, Rachel",
     "additionalAuthors": [],
     "shelf": "read",
     "rating": null,
     "review": null,
-    "pages": null,
+    "pages": 354,
     "year": 1980,
-    "format": null,
-    "publisher": "Thorsons",
-    "isbn13": null,
+    "format": "Paperback",
+    "publisher": "Weiser Books",
+    "isbn13": "9781578636655",
     "dateAdded": "2026-12-18",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "529520",
@@ -2604,11 +2717,12 @@
       "src": "/images/library/529520.webp",
       "w": 240,
       "h": 405
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "67610719",
-    "title": "Lectures on the Philosophy of Mathematics",
+    "title": "Lectures on the Philosophy of Mathematics: -1918",
     "titleOriginal": "Lectures on the Philosophy of Mathematics: -1918",
     "author": "James Byrnie Shaw",
     "authorSort": "Shaw, James Byrnie",
@@ -2622,7 +2736,8 @@
     "publisher": "Cornell University Library",
     "isbn13": "9781112318061",
     "dateAdded": "2026-07-27",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "30474",
@@ -2648,7 +2763,8 @@
       "src": "/images/library/30474.webp",
       "w": 240,
       "h": 368
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "198850022",
@@ -2670,7 +2786,8 @@
       "src": "/images/library/198850022.webp",
       "w": 240,
       "h": 273
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "202104095",
@@ -2692,7 +2809,8 @@
       "src": "/images/library/202104095.webp",
       "w": 240,
       "h": 371
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "3143472",
@@ -2710,7 +2828,8 @@
     "publisher": "Gotham Books",
     "isbn13": "9781592403950",
     "dateAdded": "2026-08-01",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "1080660",
@@ -2734,11 +2853,12 @@
       "src": "/images/library/1080660.webp",
       "w": 240,
       "h": 357
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "119544391",
-    "title": "The Coding Manual for Qualitative Researchers",
+    "title": "The Coding Manual for Qualitative Researchers - 2021, Fourth Edition [Paperback]",
     "titleOriginal": "The Coding Manual for Qualitative Researchers - 2021, Fourth Edition [Paperback]",
     "author": "Celica",
     "authorSort": "Celica, Celica",
@@ -2752,7 +2872,8 @@
     "publisher": "Independently published",
     "isbn13": "9798353797456",
     "dateAdded": "2026-08-01",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "641871",
@@ -2774,7 +2895,8 @@
       "src": "/images/library/641871.webp",
       "w": 240,
       "h": 343
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "116420",
@@ -2796,7 +2918,8 @@
       "src": "/images/library/116420.webp",
       "w": 240,
       "h": 392
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "388049",
@@ -2818,13 +2941,14 @@
       "src": "/images/library/388049.webp",
       "w": 240,
       "h": 384
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "433443",
     "title": "An Introduction to Information Theory: Symbols, Signals and Noise",
     "titleOriginal": "An Introduction to Information Theory: Symbols, Signals and Noise (Dover Books on Mathematics)",
-    "author": "John R. Pierce",
+    "author": "John R.  Pierce",
     "authorSort": "Pierce, John R.",
     "additionalAuthors": [],
     "shelf": "to-read",
@@ -2840,7 +2964,8 @@
       "src": "/images/library/433443.webp",
       "w": 240,
       "h": 381
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "585553",
@@ -2862,7 +2987,8 @@
       "src": "/images/library/585553.webp",
       "w": 240,
       "h": 377
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "202087034",
@@ -2880,7 +3006,8 @@
     "publisher": "Independently published",
     "isbn13": "9798865663959",
     "dateAdded": "2026-08-01",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "202087039",
@@ -2898,7 +3025,8 @@
     "publisher": "Independently published",
     "isbn13": "9798866598212",
     "dateAdded": "2026-08-01",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "35343022",
@@ -2922,7 +3050,8 @@
       "src": "/images/library/35343022.webp",
       "w": 240,
       "h": 363
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "222589612",
@@ -2944,7 +3073,8 @@
       "src": "/images/library/222589612.webp",
       "w": 240,
       "h": 300
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "219315027",
@@ -2966,7 +3096,8 @@
       "src": "/images/library/219315027.webp",
       "w": 240,
       "h": 300
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "211947646",
@@ -2988,7 +3119,8 @@
       "src": "/images/library/211947646.webp",
       "w": 240,
       "h": 315
-    }
+    },
+    "personalLibrary": false
   },
   {
     "id": "211743976",
@@ -3010,7 +3142,8 @@
       "src": "/images/library/211743976.webp",
       "w": 240,
       "h": 300
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "214441",
@@ -3035,7 +3168,8 @@
       "src": "/images/library/214441.webp",
       "w": 240,
       "h": 343
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "50902698",
@@ -3057,7 +3191,8 @@
       "src": "/images/library/50902698.webp",
       "w": 240,
       "h": 363
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "64555",
@@ -3079,7 +3214,8 @@
       "src": "/images/library/64555.webp",
       "w": 240,
       "h": 363
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "25433138",
@@ -3101,7 +3237,8 @@
       "src": "/images/library/25433138.webp",
       "w": 240,
       "h": 377
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "40265832",
@@ -3123,10 +3260,11 @@
       "src": "/images/library/40265832.webp",
       "w": 240,
       "h": 367
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "39706735",
+    "id": "44767237",
     "title": "Rising Out of Hatred: The Awakening of a Former White Nationalist",
     "titleOriginal": "Rising Out of Hatred: The Awakening of a Former White Nationalist",
     "author": "Eli Saslow",
@@ -3135,26 +3273,27 @@
     "shelf": "to-read",
     "rating": null,
     "review": null,
-    "pages": 291,
+    "pages": 304,
     "year": 2018,
-    "format": "Kindle",
-    "publisher": "Anchor",
-    "isbn13": "9780385542876",
+    "format": "Paperback",
+    "publisher": "Vintage",
+    "isbn13": "9780525434955",
     "dateAdded": "2026-08-01",
     "cover": {
-      "src": "/images/library/39706735.webp",
+      "src": "/images/library/44767237.webp",
       "w": 240,
       "h": 380
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "4099",
     "title": "The Pragmatic Programmer: From Journeyman to Master",
     "titleOriginal": "The Pragmatic Programmer: From Journeyman to Master",
-    "author": "Andy Hunt",
+    "author": "Andy   Hunt",
     "authorSort": "Hunt, Andy",
     "additionalAuthors": [
-      "Dave Thomas",
+      "Dave         Thomas",
       "Ward Cunningham"
     ],
     "shelf": "read",
@@ -3170,7 +3309,8 @@
       "src": "/images/library/4099.webp",
       "w": 240,
       "h": 306
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "58278048",
@@ -3181,7 +3321,7 @@
     "additionalAuthors": [
       "Zachary Sarah Corleissen",
       "Jen Lambourne",
-      "David Núñez",
+      "David   Núñez",
       "Heidi Waterhouse"
     ],
     "shelf": "read",
@@ -3197,13 +3337,14 @@
       "src": "/images/library/58278048.webp",
       "w": 240,
       "h": 363
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "44144500",
     "title": "Strategic Writing for UX: Drive Engagement, Conversion, and Retention with Every Word",
     "titleOriginal": "Strategic Writing for UX: Drive Engagement, Conversion, and Retention with Every Word",
-    "author": "Torrey Podmajersky",
+    "author": "Torrey  Podmajersky",
     "authorSort": "Podmajersky, Torrey",
     "additionalAuthors": [],
     "shelf": "read",
@@ -3215,10 +3356,11 @@
     "publisher": "O'Reilly Media",
     "isbn13": "9781492049395",
     "dateAdded": "2026-08-01",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
-    "id": "58101667",
+    "id": "58101649",
     "title": "Voice Content and Usability",
     "titleOriginal": "Voice Content and Usability",
     "author": "Preston So",
@@ -3229,17 +3371,18 @@
     "review": null,
     "pages": 131,
     "year": 2021,
-    "format": "Ebook",
+    "format": "Paperback",
     "publisher": "A Book Apart",
     "isbn13": null,
     "dateAdded": "2026-08-01",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "45767533",
     "title": "Resilient Management",
     "titleOriginal": "Resilient Management",
-    "author": "Lara Hogan",
+    "author": "Lara   Hogan",
     "authorSort": "Hogan, Lara",
     "additionalAuthors": [],
     "shelf": "read",
@@ -3255,13 +3398,14 @@
       "src": "/images/library/45767533.webp",
       "w": 240,
       "h": 371
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "55539565",
     "title": "Think Again: The Power of Knowing What You Don't Know",
     "titleOriginal": "Think Again: The Power of Knowing What You Don't Know",
-    "author": "Adam Grant",
+    "author": "Adam  Grant",
     "authorSort": "Grant, Adam",
     "additionalAuthors": [],
     "shelf": "read",
@@ -3277,7 +3421,8 @@
       "src": "/images/library/55539565.webp",
       "w": 240,
       "h": 361
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "34551009",
@@ -3299,7 +3444,8 @@
       "src": "/images/library/34551009.webp",
       "w": 240,
       "h": 373
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "18693771",
@@ -3321,28 +3467,29 @@
       "src": "/images/library/18693771.webp",
       "w": 240,
       "h": 377
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "227486625",
+    "id": "223443092",
     "title": "Wired to Feel: Autism as a Condition of Sensory Surplus",
     "titleOriginal": "Wired to Feel: Autism as a Condition of Sensory Surplus",
     "author": "Sarah Bergenfield",
     "authorSort": "Bergenfield, Sarah",
     "additionalAuthors": [
-      "Martha Sweezy",
-      "Beth Ann Malow"
+      "Martha Sweezy"
     ],
     "shelf": "to-read",
     "rating": null,
     "review": null,
-    "pages": 208,
+    "pages": 168,
     "year": 2026,
-    "format": "Kindle",
+    "format": "Hardcover",
     "publisher": "New Harbinger Publications",
-    "isbn13": "9781648486371",
+    "isbn13": "9781648486357",
     "dateAdded": "2026-07-27",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "216878419",
@@ -3360,25 +3507,27 @@
     "publisher": "Jessica Kingsley Publishers",
     "isbn13": null,
     "dateAdded": "2026-07-27",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
-    "id": "12807015",
-    "title": "Critical and Historical Essays, Vol 3 of 3",
-    "titleOriginal": "Critical and Historical Essays, Vol 3 of 3",
+    "id": "37092483",
+    "title": "Critical and Historical Essays, Contributed to the Edinburgh Review, Vol. 3 of 3",
+    "titleOriginal": "Critical and Historical Essays, Contributed to the Edinburgh Review, Vol. 3 of 3 (Classic Reprint)",
     "author": "Thomas Babington Macaulay",
     "authorSort": "Macaulay, Thomas Babington",
     "additionalAuthors": [],
     "shelf": "to-read",
     "rating": null,
     "review": null,
-    "pages": null,
+    "pages": 526,
     "year": 2006,
-    "format": "Nook",
-    "publisher": "Quality Classics",
-    "isbn13": null,
+    "format": "Hardcover",
+    "publisher": "Forgotten Books",
+    "isbn13": "9780266654254",
     "dateAdded": "2026-07-27",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "8171378",
@@ -3400,7 +3549,8 @@
       "src": "/images/library/8171378.webp",
       "w": 240,
       "h": 368
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "61539",
@@ -3422,10 +3572,11 @@
       "src": "/images/library/61539.webp",
       "w": 240,
       "h": 375
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "31572054",
+    "id": "38723489",
     "title": "The Imposter's Handbook",
     "titleOriginal": "The Imposter's Handbook (Imposter's Handbook, #1)",
     "author": "Rob Conery",
@@ -3434,13 +3585,14 @@
     "shelf": "read",
     "rating": 3,
     "review": null,
-    "pages": 463,
+    "pages": 434,
     "year": 2016,
-    "format": "Ebook",
+    "format": "Paperback",
     "publisher": "Big Machine",
-    "isbn13": null,
+    "isbn13": "9780692933039",
     "dateAdded": "2026-07-27",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "37588199",
@@ -3464,7 +3616,8 @@
       "src": "/images/library/37588199.webp",
       "w": 240,
       "h": 315
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "6736366",
@@ -3486,7 +3639,8 @@
       "src": "/images/library/6736366.webp",
       "w": 240,
       "h": 344
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "30835567",
@@ -3511,7 +3665,8 @@
       "src": "/images/library/30835567.webp",
       "w": 240,
       "h": 363
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "213181082",
@@ -3533,7 +3688,8 @@
       "src": "/images/library/213181082.webp",
       "w": 240,
       "h": 352
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "27968891",
@@ -3542,7 +3698,7 @@
     "author": "Betsy Beyer",
     "authorSort": "Beyer, Betsy",
     "additionalAuthors": [
-      "Chris Jones",
+      "Chris     Jones",
       "Jennifer Petoff",
       "Niall Richard Murphy"
     ],
@@ -3559,7 +3715,8 @@
       "src": "/images/library/27968891.webp",
       "w": 240,
       "h": 315
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "29200705",
@@ -3581,7 +3738,8 @@
       "src": "/images/library/29200705.webp",
       "w": 240,
       "h": 321
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "35857970",
@@ -3599,7 +3757,8 @@
     "publisher": "Smashing Magazine",
     "isbn13": null,
     "dateAdded": "2026-07-27",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "35496817",
@@ -3621,7 +3780,8 @@
       "src": "/images/library/35496817.webp",
       "w": 240,
       "h": 371
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "8520362",
@@ -3645,7 +3805,8 @@
       "src": "/images/library/8520362.webp",
       "w": 240,
       "h": 364
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "40277241",
@@ -3667,7 +3828,8 @@
       "src": "/images/library/40277241.webp",
       "w": 240,
       "h": 352
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "26960076",
@@ -3685,7 +3847,8 @@
     "publisher": "Forgotten Books",
     "isbn13": "9781330709627",
     "dateAdded": "2026-07-27",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "1381",
@@ -3710,7 +3873,8 @@
       "src": "/images/library/1381.webp",
       "w": 240,
       "h": 367
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "179744",
@@ -3732,7 +3896,8 @@
       "src": "/images/library/179744.webp",
       "w": 240,
       "h": 372
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "61505",
@@ -3754,25 +3919,30 @@
       "src": "/images/library/61505.webp",
       "w": 240,
       "h": 369
-    }
+    },
+    "personalLibrary": true
   },
   {
-    "id": "64624169",
-    "title": "Bobby Ficher Teaches Chess",
-    "titleOriginal": "Bobby Ficher Teaches Chess",
+    "id": "8050824",
+    "title": "Bobby Fischer Teaches Chess",
+    "titleOriginal": "Bobby Fischer Teaches Chess",
     "author": "Bobby Fischer",
     "authorSort": "Fischer, Bobby",
-    "additionalAuthors": [],
+    "additionalAuthors": [
+      "Stuart Margulies",
+      "Donn Mosenfelder"
+    ],
     "shelf": "to-read",
     "rating": null,
     "review": null,
-    "pages": 690,
+    "pages": 356,
     "year": 1966,
-    "format": "Kindle",
-    "publisher": "Bantam USA; Reissue edition (5 Dec. 2012)",
-    "isbn13": null,
+    "format": "Paperback",
+    "publisher": "Ishi Press",
+    "isbn13": "9780923891602",
     "dateAdded": "2026-07-27",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "26082916",
@@ -3794,7 +3964,8 @@
       "src": "/images/library/26082916.webp",
       "w": 240,
       "h": 364
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "32335700",
@@ -3816,7 +3987,8 @@
       "src": "/images/library/32335700.webp",
       "w": 240,
       "h": 360
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "202447027",
@@ -3834,7 +4006,8 @@
     "publisher": "Haley Elmendorf",
     "isbn13": "9798218303709",
     "dateAdded": "2026-07-27",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "17601",
@@ -3856,7 +4029,8 @@
       "src": "/images/library/17601.webp",
       "w": 240,
       "h": 373
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "35957157",
@@ -3878,7 +4052,8 @@
       "src": "/images/library/35957157.webp",
       "w": 240,
       "h": 360
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "29502354",
@@ -3900,7 +4075,8 @@
       "src": "/images/library/29502354.webp",
       "w": 240,
       "h": 384
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "195790588",
@@ -3927,7 +4103,8 @@
       "src": "/images/library/195790588.webp",
       "w": 240,
       "h": 371
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "3023",
@@ -3949,7 +4126,8 @@
       "src": "/images/library/3023.webp",
       "w": 240,
       "h": 361
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "218097",
@@ -3958,6 +4136,7 @@
     "author": "John D. Barrow",
     "authorSort": "Barrow, John D.",
     "additionalAuthors": [
+      "John D. Barrow",
       "Frank J. Tipler"
     ],
     "shelf": "to-read",
@@ -3973,7 +4152,8 @@
       "src": "/images/library/218097.webp",
       "w": 240,
       "h": 413
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "85091",
@@ -3995,7 +4175,8 @@
       "src": "/images/library/85091.webp",
       "w": 240,
       "h": 351
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "10884",
@@ -4017,7 +4198,8 @@
       "src": "/images/library/10884.webp",
       "w": 240,
       "h": 356
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "6371455",
@@ -4039,7 +4221,8 @@
       "src": "/images/library/6371455.webp",
       "w": 240,
       "h": 355
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "405252",
@@ -4061,7 +4244,8 @@
       "src": "/images/library/405252.webp",
       "w": 240,
       "h": 367
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "319006",
@@ -4083,7 +4267,8 @@
       "src": "/images/library/319006.webp",
       "w": 240,
       "h": 373
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "31670196",
@@ -4105,7 +4290,8 @@
       "src": "/images/library/31670196.webp",
       "w": 240,
       "h": 361
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "231083",
@@ -4131,7 +4317,8 @@
       "src": "/images/library/231083.webp",
       "w": 240,
       "h": 364
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "5546",
@@ -4156,7 +4343,8 @@
       "src": "/images/library/5546.webp",
       "w": 240,
       "h": 312
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "12672387",
@@ -4180,7 +4368,8 @@
       "src": "/images/library/12672387.webp",
       "w": 240,
       "h": 368
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "58473038",
@@ -4213,7 +4402,8 @@
       "src": "/images/library/58473038.webp",
       "w": 240,
       "h": 384
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "14142",
@@ -4235,7 +4425,8 @@
       "src": "/images/library/14142.webp",
       "w": 240,
       "h": 360
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "2902915",
@@ -4257,7 +4448,8 @@
       "src": "/images/library/2902915.webp",
       "w": 240,
       "h": 371
-    }
+    },
+    "personalLibrary": true
   },
   {
     "id": "244410246",
@@ -4275,7 +4467,8 @@
     "publisher": "Apress",
     "isbn13": "9798868823725",
     "dateAdded": "2026-07-01",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   },
   {
     "id": "43306206",
@@ -4295,6 +4488,7 @@
     "publisher": "Allen & Unwin",
     "isbn13": null,
     "dateAdded": "2026-07-01",
-    "cover": null
+    "cover": null,
+    "personalLibrary": true
   }
 ]

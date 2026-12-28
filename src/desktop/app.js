@@ -756,7 +756,8 @@ const shelfApp = (() => {
     sortBy = 'title',
     results = [],
     view = 'grid',
-    group = [];
+    group = [],
+    personalOnly = false;
   function rank(a, b) {
     let diff = 0;
     if (sortBy === 'added') diff = b.dateAdded.localeCompare(a.dateAdded);
@@ -766,25 +767,49 @@ const shelfApp = (() => {
     // Title (the default) and every other sort's tie-break ignore a leading the/a/an.
     return diff || titleKey(a).localeCompare(titleKey(b));
   }
+  function inScope(b) {
+    return !personalOnly || b.personalLibrary;
+  }
   function refresh() {
     const words = fold(search)
       .replace(/\b[\d-]{10,17}\b/g, (s) => s.replaceAll('-', ''))
       .split(/\s+/);
     results = books
-      .filter((b) => (shelf === 'all' || b.shelf === shelf) && words.every((w) => textOf(b).includes(w)))
+      .filter(
+        (b) =>
+          inScope(b) &&
+          (shelf === 'all' || b.shelf === shelf) &&
+          words.every((w) => textOf(b).includes(w)),
+      )
       .sort(rank);
-    $('#lrCurrent').hidden = !!search.trim() || shelf !== 'all';
+    const currentShown = current.filter(inScope);
+    $('#lrCurrent').hidden = !!search.trim() || shelf !== 'all' || !currentShown.length;
+    $$('#lrCurrent .lrCard').forEach((card) => {
+      const b = idMap.get(card.dataset.action.slice(7));
+      card.hidden = !b || !inScope(b);
+    });
     let label = '';
     $$('.lrShelf').forEach((el) => {
-      const on = el.dataset.action === 'shelf:' + shelf;
+      const id = el.dataset.action.slice(6);
+      const on = id === shelf;
       el.setAttribute('aria-pressed', String(on));
       if (on) label = el.dataset.status;
+      const count = books.filter((b) => inScope(b) && (id === 'all' || b.shelf === id)).length;
+      const badge = el.querySelector('b');
+      if (badge) badge.textContent = count;
     });
+    const personal = $('.lrPersonal');
+    if (personal) {
+      personal.setAttribute('aria-pressed', String(personalOnly));
+      const badge = personal.querySelector('b');
+      if (badge) badge.textContent = books.filter((b) => b.personalLibrary).length;
+    }
     $$('#app-library .lrView button').forEach((el) =>
       el.setAttribute('aria-pressed', String(el.dataset.action === 'shelfView:' + view)),
     );
+    const head = personalOnly ? 'Personal library · ' + label : label;
     $('#lrSummary').textContent =
-      label + '  /  ' + results.length + ' ' + (results.length === 1 ? 'title' : 'titles');
+      head + '  /  ' + results.length + ' ' + (results.length === 1 ? 'title' : 'titles');
     const out = $('#lrResults');
     out.setAttribute('class', 'lrBooks ' + (view === 'list' ? 'lrList' : 'lrGrid'));
     const cards = new Map([...out.querySelectorAll('.lrCard')].map((c) => [c.dataset.action.slice(7), c]));
@@ -834,6 +859,11 @@ const shelfApp = (() => {
       refresh();
       holder.scrollTop = 0;
     }
+    if (k === 'personalLibrary') {
+      personalOnly = !personalOnly;
+      refresh();
+      holder.scrollTop = 0;
+    }
     if (k === 'turnbook' && group.length) {
       const b = idMap.get(route.split(':')[1]);
       const n = (group.indexOf(b) + Number(v) + group.length) % group.length;
@@ -842,6 +872,7 @@ const shelfApp = (() => {
     if (k === 'clearbooks') {
       search = '';
       shelf = 'all';
+      personalOnly = false;
       $('#lrSearch').value = '';
       refresh();
       holder.scrollTop = 0;
@@ -1436,7 +1467,8 @@ function appAction(k, v) {
 function act(k, v) {
   if (appAction(k, v)) return;
   if (k === 'section') return upTo(v);
-  if (['shelf', 'shelfView', 'turnbook', 'clearbooks'].includes(k)) return shelfApp.action(k, v);
+  if (['shelf', 'shelfView', 'personalLibrary', 'turnbook', 'clearbooks'].includes(k))
+    return shelfApp.action(k, v);
   if (k === 'prints') return arrangePrints(v);
   if (k === 'place') {
     showPlace(v);
