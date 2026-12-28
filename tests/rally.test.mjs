@@ -1669,12 +1669,15 @@ test('hand reaches before pulling, keeps contact on release and returns to the s
     assert.deepEqual(r.lever, context.track.leverRest());
     const previousLock = r.p.lock;
     drive(r, 0.5, { brake: true }, hz);
-    assert.equal(r.lever.travel, q.brakeTravelRatio);
+    // Regular Brake keeps both hands on the wheel when brakeTravelRatio is 0.
+    assert.equal(q.brakeTravelRatio, 0);
+    assert.deepEqual(r.lever, context.track.leverRest());
     assert.ok(r.p.lock <= previousLock);
     drive(r, 0.5, { brake: true, drift: true }, hz);
     assert.equal(r.lever.travel, 1);
+    assert.equal(r.lever.reach, 1);
     drive(r, 0.5, { brake: true }, hz);
-    assert.equal(r.lever.travel, q.brakeTravelRatio);
+    assert.deepEqual(r.lever, context.track.leverRest());
     drive(r, 0.5, {}, hz);
     assert.deepEqual(r.lever, context.track.leverRest());
   }
@@ -1700,11 +1703,13 @@ test('touch and keyboard pulls share the same path, including pre-start, pause, 
   pressGameKey(g, 'KeyS');
   for (let i = 0; i < 24; i++) g.step(dt);
   assert.equal(g.run.p.time, 0);
-  assert.equal(g.run.lever.travel, tuning.handbrake.brakeTravelRatio);
+  // Regular Brake alone never reaches for the hydraulic lever.
+  assert.deepEqual(g.run.lever, context.track.leverRest());
   g.setSource('KeyS', null, 500);
   g.setSource(1, 'drift', 520);
   for (let i = 0; i < 24; i++) g.step(dt);
   assert.equal(g.run.lever.travel, 1);
+  assert.equal(g.run.lever.reach, 1);
   const stage = g.run;
   g.pause();
   g.step(dt);
@@ -1714,7 +1719,12 @@ test('touch and keyboard pulls share the same path, including pre-start, pause, 
   assert.equal(g.run.lever.reach, 0);
   g.setSource(2, 'brake', 1000);
   for (let i = 0; i < 20; i++) g.step(dt);
-  assert.equal(g.run.lever.travel, tuning.handbrake.brakeTravelRatio);
+  assert.deepEqual(g.run.lever, context.track.leverRest());
+  g.setSource(2, null, 1200);
+  g.setSource(3, 'drift', 1220);
+  for (let i = 0; i < 24; i++) g.step(dt);
+  assert.equal(g.run.lever.travel, 1);
+  assert.equal(g.run.lever.reach, 1);
   g.retryDrill();
   assert.equal(g.run.lever.reach, 0);
   g.leaveDrill();
@@ -1795,7 +1805,8 @@ test('the animation switch leaves physics, the clock and replay samples identica
     drive(r, 0.3, { brake: true });
     drive(r, 0.5, { gas: true, steer: -1 });
     drive(r, 0.25, { drift: true, steer: -1 });
-    drive(r, 0.25, { steer: 1, brake: true });
+    // End on Slide so the lever is still held; regular Brake alone would rest.
+    drive(r, 0.25, { steer: 1, brake: true, drift: true });
     return r;
   };
   const q = tuning.handbrake,

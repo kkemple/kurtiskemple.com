@@ -194,7 +194,7 @@ export default {
   // Cockpit animation only. Set brakeTravelRatio to 0 for Slide alone.
   handbrake: {
     enabled: true,
-    brakeTravelRatio: 0.54,
+    brakeTravelRatio: 0,
     reachSec: 0.117,
     pullSec: 0.083,
     minGripSec: 0.058,
