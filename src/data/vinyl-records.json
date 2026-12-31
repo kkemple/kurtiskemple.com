@@ -385,6 +385,22 @@
     }
   },
   {
+    "id": "9258642",
+    "artist": "Drake",
+    "title": "Views",
+    "year": 2016,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album",
+    "discogsUrl": "https://www.discogs.com/release/9258642",
+    "spotifyUrl": "https://open.spotify.com/album/40GMAhriYJRO1rsY4YdrZb",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/9258642.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
     "id": "25134451",
     "artist": "Dropkick Murphys",
     "title": "This Machine Still Kills Fascists",
@@ -1118,6 +1134,22 @@
     }
   },
   {
+    "id": "32903040",
+    "artist": "Nirvana",
+    "title": "MTV Unplugged In New York",
+    "year": 2024,
+    "format": "LP",
+    "formatDetail": "Vinyl, LP, Album, Reissue, Opaque Purple, Obi",
+    "discogsUrl": "https://www.discogs.com/release/32903040",
+    "spotifyUrl": "https://open.spotify.com/album/1To7kv722A8SpZF789MZy7",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/32903040.webp",
+      "w": 597,
+      "h": 600
+    }
+  },
+  {
     "id": "28937638",
     "artist": "Noah Kahan",
     "title": "Dial Drunk",
@@ -1515,6 +1547,22 @@
     "spotifyMatch": "exact",
     "cover": {
       "src": "/images/vinyl/2864911.webp",
+      "w": 600,
+      "h": 600
+    }
+  },
+  {
+    "id": "39096714",
+    "artist": "Various Artists",
+    "title": "Grand Theft Auto VI (The Album)",
+    "year": 2026,
+    "format": "2×LP",
+    "formatDetail": "2 x Vinyl, LP, Album, Compilation",
+    "discogsUrl": "https://www.discogs.com/release/39096714",
+    "spotifyUrl": "https://open.spotify.com/album/5BYKG4MHfySZthe2W6r7n4",
+    "spotifyMatch": "exact",
+    "cover": {
+      "src": "/images/vinyl/39096714.webp",
       "w": 600,
       "h": 600
     }
